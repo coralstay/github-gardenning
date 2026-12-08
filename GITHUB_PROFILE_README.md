@@ -6,7 +6,7 @@
 
 [![저장소](./badges/repos.svg)](https://github.com/coralstay?tab=repositories)
 [![런타임 환경](./badges/runtime.svg)](https://github.com/coralstay/dev-toolchain)
-[![작업 방식](./badges/languages.svg)](#1-런타임-환경과-코드베이스-구성-직접-코딩이-아닌-프롬프트-제어)
+[![작업 방식](./badges/languages.svg)](https://github.com/coralstay/coralstay-software-factory)
 [![추적 기록](./badges/archive.svg)](https://github.com/coralstay/central-docs)
 
 </div>
@@ -17,21 +17,7 @@
 
 ---
 
-## 1. 런타임 환경과 코드베이스 구성 (`직접 코딩이 아닌 프롬프트 제어`)
-
-손으로 직접 코딩하지 않은 지 오래되었기 때문에, 파이썬을 포함한 아래 언어들은 제 손에 익어 직접 타이핑하는 언어가 아닙니다. 제가 직접 다루는 것은 **`CLI` 환경에서의 자연어 프롬프트·태스크 카드·검증 결과 독해와 제어**이며, 아래 언어들은 그 제어를 통해 이 시스템 안에 생성·검증된 코드들의 실제 분포입니다.
-
-- **런타임 환경**: `macOS arm64` 로컬 호스트 + 커널·클러스터 실측용 `Rocky Linux` VM (`eBPF` · `k3s`) + [`dev-toolchain`](https://github.com/coralstay/dev-toolchain) 버전 고정 런타임(`asdf` + 오프라인 `@oss` 번들 `48종`)
-
-| 구분 | 항목 | 시스템 내 실제 역할과 제어 방식 (코드 실측 기준) |
-| :--- | :--- | :--- |
-| **직접 다루는 조작 계층**<br>*(직접 읽고 판단·승인·통제)* | **`CLI` · `자연어 프롬프트` · `Backlog.md` · `Touch ID 서명`** | • 코드를 직접 타이핑하는 대신 요구사항과 반증 조건을 자연어 프롬프트([`4,770건`](https://github.com/coralstay/central-docs))와 `Backlog.md` 카드로 정의하고, 계획 승인(`Plan-Approved` 하드웨어 서명)과 실행 로그·주석 독해로 제어 |
-| **본체 구현에 주로 생성된 언어**<br>*(프롬프트로 제어·검수하는 본체 코드)* | **`Python` · `Java` · `C`** | • **`Python` (`9.2만 줄`, 14개 저장소)**: 손에 익어 직접 짜는 언어가 아니며, 도서·프롬프트 수집기([`doctree`](https://github.com/coralstay/doctree), [`central-docs-collector`](https://github.com/coralstay/central-docs-collector))·39종 훅([`claude-code-agile-hooks`](https://github.com/coralstay/claude-code-agile-hooks))·린터를 에이전트로 구현하고 `[왜·동작·확인·한계]` 주석과 테스트로 읽으며 제어<br>• **`Java` (`3.6만 줄`, 3개 저장소)**: 프로세스 격리 오케스트레이터([`agent-orchestrator`](https://github.com/coralstay/agent-orchestrator)), JLS 25 명세 검증, Spring 백엔드<br>• **`C` (`8.4천 줄`, 3개 저장소)**: 리눅스 커널 `eBPF` L2~L7 트레이서([`ebpf-wire-to-code-tracer`](https://github.com/coralstay/ebpf-wire-to-code-tracer)), `SOCK_STREAM` short read 프레임 재조립 재현([`troubleshooting`](https://github.com/coralstay/troubleshooting)) |
-| **특정 검증 · 명세 · 타겟에 동원한 언어**<br>*(실험 목적별로 가져다 쓴 도구)* | **`POSIX sh` · `SQL` · `TLA+` · `TypeScript` · `C++` · `Terraform`** | • **`POSIX sh` (`2.2만 줄`)**: 런타임 부트스트랩([`dev-toolchain`](https://github.com/coralstay/dev-toolchain)), 운영 재초기화 가드([`upkeep`](https://github.com/coralstay/upkeep)), 저장소 진입 스크립트<br>• **`SQL` · `TLA+`**: 7종 DBMS 실행계획·락 비교([`databases`](https://github.com/coralstay/databases)), 고의 버그 주입 상태 전이 붕괴 반증([`devOps-LifeCycle`](https://github.com/coralstay/devOps-LifeCycle))<br>• **`TypeScript` · `C++` · `Terraform`**: 풀스택 타겟 UI([`react-next-spring-postgresql-terraform-aws`](https://github.com/coralstay/react-next-spring-postgresql-terraform-aws)), GTest `0.1초` 러너([`handcrafted-cpp`](https://github.com/coralstay/handcrafted-cpp)), 클라우드 비용·모의 배포 검증 |
-
----
-
-## 2. 전체 시스템 흐름도 (지식 코드화 ➔ 자연어 태스크 반영 ➔ 붕괴·변화 측정)
+## 1. 전체 시스템 흐름도 (지식 코드화 ➔ 자연어 태스크 반영 ➔ 붕괴·변화 측정)
 
 ```mermaid
 flowchart TD
@@ -84,7 +70,7 @@ flowchart TD
 
 ---
 
-## 3. 23개 프로젝트 요약 명세 (만든 의도 · 역할과 책임 · 입력 · 출력)
+## 2. 23개 프로젝트 요약 명세 (만든 의도 · 역할과 책임 · 입력 · 출력)
 
 ### [기반 환경] 런타임 고정 · 서명 분리 · 대문 (`3개`)
 
@@ -141,7 +127,7 @@ flowchart TD
 
 ---
 
-## 4. 로컬 워크스페이스 디렉터리 구조 (`~/githubs`)
+## 3. 로컬 워크스페이스 디렉터리 구조 (`~/githubs`)
 
 로컬 루트(`~/githubs`)는 단일 `PATH` 진입점(`bin/` 55종 CLI)과 포크 없는 오프라인 오픈소스 번들 보관소(`opensource/` 48종, `Backlog.md`·`ruff`·`googletest`·`shellspec` 등 포함)로 묶여 재현됩니다.
 
