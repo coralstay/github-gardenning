@@ -38,12 +38,13 @@ flowchart TD
 
     subgraph FOUNDRY["2. Sigkill Foundry 승인 · 격리 실행 파이프라인 (coralstay-software-factory)"]
         PHASE_B["Phase B 백로깅 · 1차 사람 초안 승인<br/>Backlog.md CLI (@oss 번들): draft create (SOAP 계획 · AC · DoD)<br/>➔ 사람 초안 승인 ➔ draft promote (task-ID.md) + work-order 위상 정렬 검증"]
+        KILL_PLAN["작성 세션 프로세스 킬 · 이전 문맥 완전 소거<br/>태스크 카드(task-ID.md) 확정 후 Claude / CLI 에이전트 프로세스를 kill(SIGTERM ➔ SIGKILL)로 종료해 문맥 제거"]
         APPROVE["2차 하드웨어 서명 계획 승인 게이트 (upkeep · require_implementation_plan)<br/>사람 키(Touch ID human-signers)로 서명한 Plan-Approved: ID 커밋 확인 전 착수 차단"]
-        SPAWN["Phase C 격리 스폰 · 컨텍스트 주입 (agent-orchestrator)<br/>전용 git worktree (task/ID 브랜치 · git push 차단) 생성 후 claude -p 독립 프로세스 기동<br/>조상 설계 문서 + task-ID.md + 선택된 카타 산출물 결합 주입"]
-        AC_LOOP["AC 구현 루프 · 39종 물리 게이트 · 컨텍스트 격리 병렬 판정<br/>• Implementer: 선행 테스트(ID#n) · source-header([왜·동작·확인·한계]) 통과 후 커밋<br/>• coding-agent-git-commit-tool: prepare-commit-msg에서 Task-Id · AI-Agent 트레일러 기록<br/>• Reviewer · Verifier: 격리 프로세스에서 코드 리뷰 및 100% 커버리지 병렬 검증"]
-        RETIRE["프로세스 강제 회수 · Verdict 판정 · 3차 사람 최종 병합<br/>SIGTERM ➔ SIGKILL로 세션·컨텍스트 폐기 및 독립 Verdict 판정<br/>➔ 사람 코드 리뷰 후 target-project (예: react-next-spring-postgresql-terraform-aws) PR 병합"]
+        SPAWN["Phase C JVM 오케스트레이터 스폰 · 태스크 카드 프롬프트 주입 (agent-orchestrator)<br/>단일 JVM agent-orchestrator(Java 25)가 전용 git worktree (task/ID · git push 차단) 생성 후<br/>문맥이 비워진 새 CLI 에이전트 프로세스(claude -p 등) 호출 시 task-ID.md + 조상 문서 + 카타 산출물을 프롬프트(-p)로 주입"]
+        AC_LOOP["AC 구현 루프 · 39종 물리 게이트 · 컨텍스트 격리 병렬 판정<br/>• Implementer: 선행 테스트(ID#n) · source-header([왜·동작·확인·한계]) 통과 후 커밋<br/>• coding-agent-git-commit-tool: prepare-commit-msg에서 Task-Id · AI-Agent 트레일러 기록<br/>• Reviewer · Verifier: 별도 격리 프로세스에서 코드 리뷰 및 100% 커버리지 병렬 검증"]
+        RETIRE["JVM 오케스트레이터 프로세스 킬 회수 · Verdict 판정 · 3차 사람 최종 병합<br/>작업 종료 시 SIGTERM ➔ SIGKILL로 에이전트 프로세스 제거·문맥 폐기 및 독립 Verdict 판정<br/>➔ 사람 코드 리뷰 후 target-project (예: react-next-spring-postgresql-terraform-aws) PR 병합"]
 
-        PHASE_B --> APPROVE --> SPAWN --> AC_LOOP --> RETIRE
+        PHASE_B --> KILL_PLAN --> APPROVE --> SPAWN --> AC_LOOP --> RETIRE
     end
 
     subgraph EBPF["3. 실커널 나노초 계측 · 반증 (ebpf-wire-to-code-tracer · kray / krayctl)"]
@@ -53,14 +54,10 @@ flowchart TD
         TRACE --> BOTTLENECK
     end
 
-    PICK -->|"--doc / --add-ref 및 구현 컨텍스트 주입"| SPAWN
+    PICK -->|"--doc / --add-ref 및 프롬프트(-p) 주입"| SPAWN
     RETIRE -->|"구동 중인 target-project 프로세스 관측"| TRACE
     BOTTLENECK -->|"실측 병목 · 반증 근거를 다음 Backlog.md 태스크로 환류"| PHASE_B
 ```
-
-- **3단계 사람 승인 경계 (`human-signers`)**: ① 초안(`draft`)에서 정식 태스크(`task-<ID>`)로의 승격 승인, ② Secure Enclave Touch ID로 직접 서명하는 착수 승인(`Plan-Approved: <ID>`), ③ 완료 판정(`Verdict`) 이후 최종 코드 리뷰 및 PR 병합(에이전트 프로세스는 `git push` 물리 차단)은 항상 사람이 수행합니다.
-- **Sigkill Foundry 프로세스·컨텍스트 격리**: `Implementer`(구현)와 `Reviewer`·`Verifier`(판정)가 추론 컨텍스트를 공유하며 자기합리화하지 못하도록 독립 헤드리스 프로세스(`claude -p`)와 전용 `git worktree`로 격리하고, 태스크가 끝나면 `SIGTERM ➔ SIGKILL`로 프로세스와 세션 컨텍스트를 즉시 폐기합니다.
-- **eBPF 측정기 (`ebpf-wire-to-code-tracer` · `kray` / `krayctl`)의 역할**: 애플리케이션 언어 런타임(JVM·Node·Go 등)의 시계가 켜지기 전후에 리눅스 커널 내부에서 발생하는 4대 사각지대—① 소켓 수신 버퍼 적체(`L5 sk_rcvbuf` Dwell), ② 스레드 핸드오프 `futex` 락·CPU 런큐 대기(`L6 Pre-Compute`), ③ 함수 실행 중 페이지 폴트·블록 I/O·스케줄러 선점 착시(`L7` On/Off-CPU 분리), ④ 송신 반환 후 커널 내부 드롭·재전송(`L4 kfree_skb`)—를 `L2 XDP ~ L7 Uprobe` 전 구간 단일 64비트 `req_id` 나노초 타임스탬프로 실측해, 유저스페이스 로그·시뮬레이터의 ‘가짜 정상 판정’을 반증하고 다음 `Backlog.md` 태스크의 정량 근거(`[VERDICT]`)를 공급합니다.
 
 ---
 
