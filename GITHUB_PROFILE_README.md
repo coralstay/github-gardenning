@@ -15,27 +15,38 @@
 
 이 공간의 23개 저장소는 대학 시절 만들던 **발화 의도 추론 시스템(당시 앞단 STT는 완성하지 못함)** 에서 품었던 질문—*“사람의 자연어 발화 속 의도를 어떻게 놓치지 않고 시스템 동작으로 옮길 것인가”*—의 연장선에 있습니다.
 
-### 프로그램 기본 동작 흐름 (문서 ➔ 코드 템플릿 · 직접 타이핑 ➔ 어플리케이션 참조)
+### 프로그램 기본 동작 흐름 (독트리 문서·코드화 ➔ 소프트웨어 팩토리 태스크 카드 · 프롬프트 주입)
 
 ```mermaid
 flowchart TD
-    DOC["입력 문서<br/>원본 문서 · 도서 PDF (contents/)"]
-    IR["OCR · 구조화 (doctree ocr · vlm · parse)<br/>Apple Vision OCR · 2단 VLM 정제 ➔ 섹션형 IR (content_data/*.txt)"]
+    subgraph DOCTREE["1. 독트리(doctree) 계열 — 문서 구조화 및 코드 파일 생성"]
+        DOC["입력 문서<br/>원본 문서 · 도서 PDF (contents/)"]
+        IR["OCR · 구조화 (doctree ocr · vlm · parse)<br/>Apple Vision OCR · 2단 VLM 정제 ➔ 섹션형 IR (content_data/*.txt)"]
 
-    subgraph KATA["실습(Kata) 패키지 생성 (doctree practice ➔ practice/도서/장/절/)"]
-        LLM_TPL["코드 템플릿 (.skeleton/ · README.md target_code)<br/>정의: LLM이 해석한 '자연어 - 코드'"]
-        HUMAN_CODE["사람이 직접 타이핑하는 파일 (main.py 등 main.*)<br/>정의: 실제 동작 가능한 코드"]
+        subgraph KATA["실습(Kata) 패키지 생성 (doctree practice ➔ practice/도서/장/절/)"]
+            LLM_TPL["코드 템플릿 (.skeleton/ · README.md · PITFALLS.md)<br/>정의: LLM이 해석한 '자연어 - 코드'"]
+            HUMAN_CODE["사람이 직접 타이핑하는 파일 (main.py 등 main.* · @snippet)<br/>정의: 실제 동작 가능한 코드"]
+        end
+
+        SELECT{"참조 파일 탐색 · 선택<br/>(사람쪽 파일 vs LLM 파일 택일)"}
+
+        DOC --> IR
+        IR --> LLM_TPL
+        IR --> HUMAN_CODE
+        LLM_TPL -->|"LLM이 만든 파일 선택"| SELECT
+        HUMAN_CODE -->|"사람쪽 파일 선택"| SELECT
     end
 
-    SELECT{"참조 데이터 선택<br/>(사람쪽 파일 vs LLM 파일 택일)"}
-    APP["어플리케이션에서 참고하는 데이터<br/>(예: React Simple Web App 등)"]
+    subgraph FACTORY["2. 소프트웨어 팩토리 계열 — 태스크 카드 생성 · 검증 · 프롬프트 주입"]
+        PROJ["소프트웨어 프로젝트 진행<br/>(예: React Simple Web App 등 대상 저장소)"]
+        GATES["카드 생성 및 사전 검증 장치<br/>• Backlog.md CLI (@oss 번들: draft ➔ promote)<br/>• claude-code-agile-hooks (초안 강제 · SOAP/AC/DoD · 단독 커밋 검증)<br/>• work-order (의존성 위상 정렬 · SHA-256 신선도 검증)<br/>• upkeep Touch ID 서명 (사람 키 Plan-Approved: ID 승인 검증)"]
+        CARD["Backlog.md 포맷 태스크 카드 확정<br/>backlog/tasks/task-ID.md (SOAP 계획 · AC · DoD · --doc/--add-ref)"]
+        PROMPT["태스크 ID 카드 구현 시 프롬프트로 주입<br/>격리 워크트리(task/ID · agent-orchestrator / claude -p) 실행 시<br/>태스크 ID 카드 + 찾아온 독트리 파일을 프롬프트로 결합 입력"]
 
-    DOC --> IR
-    IR --> LLM_TPL
-    IR --> HUMAN_CODE
-    LLM_TPL -->|"LLM이 만든 파일 선택"| SELECT
-    HUMAN_CODE -->|"사람쪽 파일 선택"| SELECT
-    SELECT --> APP
+        PROJ --> GATES --> CARD --> PROMPT
+    end
+
+    SELECT -->|"독트리 산출 파일 탐색 · 참조 추출"| PROMPT
 ```
 
 ---
