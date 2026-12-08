@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="273" height="22" role="img" aria-label="런타임 환경: macOS arm64 · Linux VM (eBPF)">
+  <title>런타임 환경: macOS arm64 · Linux VM (eBPF)</title>
+  <clipPath id="r">
+    <rect width="273" height="22" rx="4" fill="#fff"/>
+  </clipPath>
+  <g clip-path="url(#r)">
+    <rect width="80" height="22" fill="#24292f"/>
+    <rect x="80" width="193" height="22" fill="#334155"/>
+  </g>
+  <g fill="#ffffff" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Apple SD Gothic Neo','Noto Sans KR',sans-serif" font-size="11" font-weight="600">
+    <text x="40.0" y="15">런타임 환경</text>
+    <text x="176.5" y="15">macOS arm64 · Linux VM (eBPF)</text>
+  </g>
+</svg>
