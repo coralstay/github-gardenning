@@ -15,48 +15,53 @@
 
 이 공간의 23개 저장소는 대학 시절 만들던 **발화 의도 추론 시스템(당시 앞단 STT는 완성하지 못함)** 에서 품었던 질문—*“사람의 자연어 발화 속 의도를 어떻게 놓치지 않고 시스템 동작으로 옮길 것인가”*—의 연장선에 있습니다.
 
-### 프로그램 동작 흐름 (카타 지식 파이프라인 ➔ Sigkill Foundry 승인·실행 ➔ eBPF 실커널 계측)
+### 전체 프로그램 동작 흐름 (저장소별 실제 역할과 연결 과정)
 
 ```mermaid
 flowchart TD
-    subgraph KATA_PIPE["1. 카타 지식 파이프라인 (freeride · doctree · handcrafted-*)"]
-        PDF["원서 · 기술 문서 PDF<br/>contents/도서명/*.pdf (SHA-256 동기화 · 바이트 위협 감사)"]
-        IR["전사 · 섹션 IR 구조화 (doctree ocr · vlm · parse)<br/>Apple Vision OCR · 2단 VLM 정제 ➔ content_data/*.txt"]
+    subgraph BASE["0. 기반 환경과 서명 분리 (dev-toolchain · upkeep)"]
+        ENV["dev-toolchain · upkeep<br/>모든 저장소의 언어 버전과 오프라인 오픈소스 도구(Backlog.md 등 48종)를 고정하고<br/>사람(Touch ID 하드웨어 키)과 AI 에이전트의 서명 키를 물리적으로 분리"]
+    end
 
-        subgraph PKG["실습(Kata) 패키지 (doctree practice ➔ practice/도서/장/절/)"]
-            REF_CODE["원문 · LLM 근거 목표 코드 및 오답 경계<br/>README.md (target_code) · .generated/*.json · PITFALLS.md · .skeleton/"]
-            VERIFIED_CODE["손코딩 검증 구현체 · 승인 스니펫<br/>main.* (실행·테스트 통과) · tips/snippets.md (@snippet VERIFIED)"]
+    subgraph STEP1["1. 문서를 읽고 두 갈래 코드로 축적 (freeride · doctree · 실습 저장소들)"]
+        DOCTREE["doctree<br/>기술 서적·문서(PDF)를 광학 인식(OCR)과 시각 모델(VLM)로 깨짐 없이 읽어 구조화하고<br/>장·절별 코드 실습 뼈대를 자동 생성"]
+
+        subgraph TRACKS["freeride 하위 실습 저장소 (handcrafted-python/cpp/java · databases · devOps-LifeCycle · coding-style-refactoring-principles)"]
+            LLM_DOC["갈래 A · LLM이 해석한 자연어-코드 파일<br/>문서 내용을 바탕으로 정리한 목표 코드와 자주 틀리는 주의사항"]
+            HUMAN_DOC["갈래 B · 사람이 직접 타이핑한 동작 코드<br/>빈 뼈대 위에 직접 손으로 치고(omnivim) 테스트까지 통과시킨 검증된 코드"]
         end
 
-        PICK{"참조 산출물 선택<br/>(target_code vs @snippet main.*)"}
+        PICK{"참고할 코드 선택<br/>(LLM 정리본 vs 사람 작성본)"}
 
-        PDF --> IR
-        IR --> REF_CODE & VERIFIED_CODE
-        REF_CODE -->|"목표 코드 · PITFALLS 선택"| PICK
-        VERIFIED_CODE -->|"손코딩 @snippet 선택"| PICK
+        DOCTREE --> LLM_DOC & HUMAN_DOC
+        LLM_DOC -->|"LLM 정리본 선택"| PICK
+        HUMAN_DOC -->|"사람 작성본 선택"| PICK
     end
 
-    subgraph FOUNDRY["2. Sigkill Foundry 승인 · 격리 실행 파이프라인 (coralstay-software-factory)"]
-        PHASE_B["Phase B 백로깅 · 1차 사람 초안 승인<br/>Backlog.md CLI (@oss 번들): draft create (SOAP 계획 · AC · DoD)<br/>➔ 사람 초안 승인 ➔ draft promote (task-ID.md) + work-order 위상 정렬 검증"]
-        KILL_PLAN["작성 세션 프로세스 킬 · 이전 문맥 완전 소거<br/>태스크 카드(task-ID.md) 확정 후 Claude / CLI 에이전트 프로세스를 kill(SIGTERM ➔ SIGKILL)로 종료해 문맥 제거"]
-        APPROVE["2차 하드웨어 서명 계획 승인 게이트 (upkeep · require_implementation_plan)<br/>사람 키(Touch ID human-signers)로 서명한 Plan-Approved: ID 커밋 확인 전 착수 차단"]
-        SPAWN["Phase C JVM 오케스트레이터 스폰 · 태스크 카드 프롬프트 주입 (agent-orchestrator)<br/>단일 JVM agent-orchestrator(Java 25)가 전용 git worktree (task/ID · git push 차단) 생성 후<br/>문맥이 비워진 새 CLI 에이전트 프로세스(claude -p 등) 호출 시 task-ID.md + 조상 문서 + 카타 산출물을 프롬프트(-p)로 주입"]
-        AC_LOOP["AC 구현 루프 · 39종 물리 게이트 · 컨텍스트 격리 병렬 판정<br/>• Implementer: 선행 테스트(ID#n) · source-header([왜·동작·확인·한계]) 통과 후 커밋<br/>• coding-agent-git-commit-tool: prepare-commit-msg에서 Task-Id · AI-Agent 트레일러 기록<br/>• Reviewer · Verifier: 별도 격리 프로세스에서 코드 리뷰 및 100% 커버리지 병렬 검증"]
-        RETIRE["JVM 오케스트레이터 프로세스 킬 회수 · Verdict 판정 · 3차 사람 최종 병합<br/>작업 종료 시 SIGTERM ➔ SIGKILL로 에이전트 프로세스 제거·문맥 폐기 및 독립 Verdict 판정<br/>➔ 사람 코드 리뷰 후 target-project (예: react-next-spring-postgresql-terraform-aws) PR 병합"]
+    subgraph STEP2["2. 태스크 승인 · 프로세스 킬 문맥 초기화 · 격리 구현 (coralstay-software-factory 계열)"]
+        PLAN["Backlog.md + claude-code-agile-hooks (태스크 초안 작성 · 1차 사람 승인)<br/>구현 계획·완료 조건·작업 순서를 훅으로 검사한 뒤 사람이 승인해야 정식 태스크 카드로 확정"]
+        KILL1["작성 에이전트 프로세스 강제 종료 (coralstay-software-factory 원칙)<br/>태스크 카드가 확정되면 카드를 쓰던 Claude / CLI 에이전트 프로세스를 kill로 종료해 이전 문맥을 비움"]
+        SIGN["upkeep + claude-code-agile-hooks (2차 Touch ID 착수 승인)<br/>사람이 하드웨어 키(Touch ID)로 직접 계획 승인 서명 커밋을 남겨야 코드 작업 착수 허용"]
+        ORCH["agent-orchestrator (단일 JVM 오케스트레이터 스폰 · 프롬프트 주입)<br/>전용 작업 공간(git worktree)을 열고 문맥이 비워진 새 CLI 에이전트 프로세스를 부를 때<br/>확정된 태스크 카드 + 1단계에서 고른 참고 코드 파일을 프롬프트로 함께 주입"]
+        GATE["claude-code-agile-hooks · source-header · coding-agent-git-commit-tool<br/>선행 테스트·파일 머리말(왜·동작·확인·한계) 통과 시 태스크 ID·에이전트 출처를 커밋에 자동 기록하고<br/>문맥이 분리된 별도 검증 프로세스가 코드 리뷰와 테스트 커버리지를 독립 판정"]
+        KILL2["agent-orchestrator 프로세스 강제 회수 · 3차 사람 최종 병합<br/>작업 종료 즉시 에이전트 프로세스를 kill로 제거해 문맥을 폐기하고 완료 여부를 판정<br/>(에이전트는 원격 push 차단 ➔ 사람이 최종 코드 리뷰 후 PR 병합)"]
 
-        PHASE_B --> KILL_PLAN --> APPROVE --> SPAWN --> AC_LOOP --> RETIRE
+        PLAN --> KILL1 --> SIGN --> ORCH --> GATE --> KILL2
     end
 
-    subgraph EBPF["3. 실커널 나노초 계측 · 반증 (ebpf-wire-to-code-tracer · kray / krayctl)"]
-        TRACE["L2 XDP ~ L7 Uprobe Wire-to-Code 커널 실측 (Rocky Linux 9.8 VM · tracer_daemon)<br/>L2 XDP 수신 ➔ L3/L4 TCP·kfree_skb 드롭 ➔ L5 sk_rcvbuf 체류·페이지 폴트<br/>➔ L6 futex·스케줄러 런큐 ➔ L7 Uprobe On/Off-CPU를 단일 64비트 req_id로 추적"]
-        BOTTLENECK["유령 지연 규명 및 병목 판정 (krayctl trace · krayctl verify 1..5)<br/>언어 런타임·시뮬레이터가 못 보는 커널 사각지대 수치 판정([VERDICT])"]
+    subgraph STEP3["3. 실환경 커널 측정 및 기록 · 역추적 (타겟 서비스 · eBPF 측정기 · 중앙 아카이브)"]
+        TARGET["react-next-spring-postgresql-terraform-aws<br/>검증·병합된 코드가 리눅스 서버(Rocky Linux VM)와 풀스택 애플리케이션 환경에서 실제 구동"]
+        EBPF["ebpf-wire-to-code-tracer (리눅스 커널 나노초 측정기)<br/>애플리케이션 로그로는 보이지 않는 네트워크 패킷 수신 ➔ 커널 대기·스케줄러 지연 ➔ 실제 함수 실행까지<br/>전 구간 시간을 나노초 단위로 실측해 숨은 병목과 시뮬레이터 착시를 판별"]
+        ARCHIVE["troubleshooting · central-docs-collector ➔ central-docs · github-gardenning<br/>실측된 장애·병목은 최소 코드로 재현해 남기고, 모든 프롬프트·결정·커밋 변화를 정화·보관하여<br/>다음 태스크 카드의 개선 근거로 다시 전달"]
 
-        TRACE --> BOTTLENECK
+        TARGET --> EBPF --> ARCHIVE
     end
 
-    PICK -->|"--doc / --add-ref 및 프롬프트(-p) 주입"| SPAWN
-    RETIRE -->|"구동 중인 target-project 프로세스 관측"| TRACE
-    BOTTLENECK -->|"실측 병목 · 반증 근거를 다음 Backlog.md 태스크로 환류"| PHASE_B
+    ENV -->|"고정 런타임 · 오픈소스 번들 공급"| DOCTREE
+    ENV -->|"고정 런타임 · 분리된 서명 키 공급"| PLAN
+    PICK -->|"선택한 참고 코드를 프롬프트에 첨부"| ORCH
+    KILL2 -->|"사람 최종 리뷰 후 PR 병합"| TARGET
+    ARCHIVE -->|"실측된 병목 · 개선점을 다음 태스크 카드로 환류"| PLAN
 ```
 
 ---
