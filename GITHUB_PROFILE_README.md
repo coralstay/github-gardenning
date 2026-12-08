@@ -66,59 +66,6 @@ flowchart TD
 
 ---
 
-## 1. 전체 시스템 흐름도 (지식 코드화 ➔ 자연어 태스크 반영 ➔ 붕괴·변화 측정)
-
-```mermaid
-flowchart TD
-    subgraph L0["[기반 환경] 런타임 버전 고정 · 서명 분리 · 대문 (3개 저장소 + @oss 48종)"]
-        R01["01. dev-toolchain<br/>언어 런타임 · @oss 48종 번들 · 배치 SSOT"]
-        R02["02. upkeep<br/>인간(Touch ID)/AI 서명키 분리 · 운영 가드"]
-        R03["03. coralstay (.github-profile)<br/>시스템 전체 구조 대문 · 진입점"]
-    end
-
-    subgraph L1["[1단계 · 지식의 코드 표현] 234권 도서·논문의 내용을 짧은 코드와 실험으로 표현·검증 (9개 저장소)"]
-        R04["04. freeride<br/>카타 트랙 공통 토폴로지 (layout.yaml)"]
-        R05["05. doctree<br/>234권 대장 · 2단 VLM 추출 · 스캐폴더"]
-        R06["06. handcrafted-python<br/>100쪽 통제 실험 · CPython/ML 검증"]
-        R07["07. handcrafted-cpp<br/>C/C++17 · 알고리즘 · Linux/BPF 실험"]
-        R08["08. handcrafted-java<br/>Java 25 JLS/JVMS 원전 검증"]
-        R09["09. databases<br/>7종 DBMS 실행계획 · MVCC · 락 실험"]
-        R10["10. devOps-LifeCycle<br/>AWS IaC · 66개 TLA+ 상태 붕괴 반증"]
-        R11["11. coding-style-refactoring-principles<br/>9대 설계 고전 리팩터링 · CQS 테스트"]
-        R12["12. omnivim<br/>4대 에디터 키맵 단일화 · 144팁 바이트 채점"]
-        R04 --> R05
-        R05 --> R06 & R07 & R08 & R09 & R10 & R11
-    end
-
-    subgraph L2["[2단계 · 자연어 태스크-코드 추적] Backlog.md 자연어 카드를 격리 실행·훅·커밋으로 코드에 연결 (5개 저장소)"]
-        R13["13. coralstay-software-factory<br/>독립 프로세스 스폰·회수 설계 (SDD)"]
-        R14["14. agent-orchestrator<br/>Backlog.md 태스크별 worktree 스폰·판정"]
-        R15["15. claude-code-agile-hooks<br/>39종 절차·TDD·보안·서명 물리 게이트"]
-        R16["16. coding-agent-git-commit-tool<br/>Task-Id · 에이전트 출처 트레일러 기록"]
-        R17["17. source-header<br/>SPDX 헤더 · [왜·동작·확인·한계] 린터"]
-        R13 --> R14 & R15 & R16
-    end
-
-    subgraph L3["[3단계 · 붕괴 지점과 변화 측정] 코드 반영 후 시스템이 무너지는 조건을 실측·기록·역추적 (6개 저장소)"]
-        R18["18. react-next-spring-postgresql-terraform-aws<br/>풀스택 · Rocky VM · 월 $30 경계 검증 타겟"]
-        R19["19. ebpf-wire-to-code-tracer<br/>L2~L7 커널 추적 · 시뮬레이터 괴리 실측"]
-        R20["20. troubleshooting<br/>실전 장애(short read) 100% 재현 · C 복구"]
-        R21["21. central-docs-collector<br/>프롬프트·결정·커밋 다계층 정화 수집기"]
-        R22["22. central-docs<br/>4,770 프롬프트 · 234권 서지 검증 공개 원장"]
-        R23["23. github-gardenning<br/>프롬프트 의도 -> 코드 변화 역추적 분석"]
-        R21 --> R22
-        R22 --> R23
-    end
-
-    L0 -->|"고정 런타임 · @oss 번들 · 서명키 공급"| L1 & L2 & L3
-    L1 -->|"검증된 코드 규칙 · 오답 경계(PITFALLS) · 판정 기준"| L2
-    L2 -->|"자연어 태스크(Backlog.md) -> 코드 반영 및 게이트 검증"| L3
-    R18 & R19 & R20 -->|"붕괴 지점 · 실패 패턴 · 실행 흔적"| R21
-    R22 & R23 -->|"변화 재측정 및 다음 실험·규칙 보정"| L1 & L2
-```
-
----
-
 ## 2. 23개 프로젝트 요약 명세 (만든 의도 · 역할과 책임 · 입력 · 출력)
 
 ### [기반 환경] 런타임 고정 · 서명 분리 · 대문 (`3개`)
