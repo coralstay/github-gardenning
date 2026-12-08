@@ -15,6 +15,29 @@
 
 이 공간의 23개 저장소는 대학 시절 만들던 **발화 의도 추론 시스템(당시 앞단 STT는 완성하지 못함)** 에서 품었던 질문—*“사람의 자연어 발화 속 의도를 어떻게 놓치지 않고 시스템 동작으로 옮길 것인가”*—의 연장선에 있습니다.
 
+### 프로그램 기본 동작 흐름 (문서 ➔ 코드 템플릿 · 직접 타이핑 ➔ 어플리케이션 참조)
+
+```mermaid
+flowchart TD
+    DOC["입력 문서<br/>원본 문서 · 도서 PDF (contents/)"]
+    IR["OCR · 구조화 (doctree ocr · vlm · parse)<br/>Apple Vision OCR · 2단 VLM 정제 ➔ 섹션형 IR (content_data/*.txt)"]
+
+    subgraph KATA["실습(Kata) 패키지 생성 (doctree practice ➔ practice/도서/장/절/)"]
+        LLM_TPL["코드 템플릿 (.skeleton/ · README.md target_code)<br/>정의: LLM이 해석한 '자연어 - 코드'"]
+        HUMAN_CODE["사람이 직접 타이핑하는 파일 (main.py 등 main.*)<br/>정의: 실제 동작 가능한 코드"]
+    end
+
+    SELECT{"참조 데이터 선택<br/>(사람쪽 파일 vs LLM 파일 택일)"}
+    APP["어플리케이션에서 참고하는 데이터<br/>(예: React Simple Web App 등)"]
+
+    DOC --> IR
+    IR --> LLM_TPL
+    IR --> HUMAN_CODE
+    LLM_TPL -->|"LLM이 만든 파일 선택"| SELECT
+    HUMAN_CODE -->|"사람쪽 파일 선택"| SELECT
+    SELECT --> APP
+```
+
 ---
 
 ## 1. 전체 시스템 흐름도 (지식 코드화 ➔ 자연어 태스크 반영 ➔ 붕괴·변화 측정)
