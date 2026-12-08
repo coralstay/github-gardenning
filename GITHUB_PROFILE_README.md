@@ -15,39 +15,52 @@
 
 이 공간의 23개 저장소는 대학 시절 만들던 **발화 의도 추론 시스템(당시 앞단 STT는 완성하지 못함)** 에서 품었던 질문—*“사람의 자연어 발화 속 의도를 어떻게 놓치지 않고 시스템 동작으로 옮길 것인가”*—의 연장선에 있습니다.
 
-### 프로그램 기본 동작 흐름 (독트리 문서·코드화 ➔ 소프트웨어 팩토리 태스크 카드 · 프롬프트 주입)
+### 프로그램 동작 흐름 (카타 지식 파이프라인 ➔ Sigkill Foundry 승인·실행 ➔ eBPF 실커널 계측)
 
 ```mermaid
 flowchart TD
-    subgraph DOCTREE["1. 독트리(doctree) 계열 — 문서 구조화 및 코드 파일 생성"]
-        DOC["입력 문서<br/>원본 문서 · 도서 PDF (contents/)"]
-        IR["OCR · 구조화 (doctree ocr · vlm · parse)<br/>Apple Vision OCR · 2단 VLM 정제 ➔ 섹션형 IR (content_data/*.txt)"]
+    subgraph KATA_PIPE["1. 카타 지식 파이프라인 (freeride · doctree · handcrafted-*)"]
+        PDF["원서 · 기술 문서 PDF<br/>contents/도서명/*.pdf (SHA-256 동기화 · 바이트 위협 감사)"]
+        IR["전사 · 섹션 IR 구조화 (doctree ocr · vlm · parse)<br/>Apple Vision OCR · 2단 VLM 정제 ➔ content_data/*.txt"]
 
-        subgraph KATA["실습(Kata) 패키지 생성 (doctree practice ➔ practice/도서/장/절/)"]
-            LLM_TPL["코드 템플릿 (.skeleton/ · README.md · PITFALLS.md)<br/>정의: LLM이 해석한 '자연어 - 코드'"]
-            HUMAN_CODE["사람이 직접 타이핑하는 파일 (main.py 등 main.* · @snippet)<br/>정의: 실제 동작 가능한 코드"]
+        subgraph PKG["실습(Kata) 패키지 (doctree practice ➔ practice/도서/장/절/)"]
+            REF_CODE["원문 · LLM 근거 목표 코드 및 오답 경계<br/>README.md (target_code) · .generated/*.json · PITFALLS.md · .skeleton/"]
+            VERIFIED_CODE["손코딩 검증 구현체 · 승인 스니펫<br/>main.* (실행·테스트 통과) · tips/snippets.md (@snippet VERIFIED)"]
         end
 
-        SELECT{"참조 파일 탐색 · 선택<br/>(사람쪽 파일 vs LLM 파일 택일)"}
+        PICK{"참조 산출물 선택<br/>(target_code vs @snippet main.*)"}
 
-        DOC --> IR
-        IR --> LLM_TPL
-        IR --> HUMAN_CODE
-        LLM_TPL -->|"LLM이 만든 파일 선택"| SELECT
-        HUMAN_CODE -->|"사람쪽 파일 선택"| SELECT
+        PDF --> IR
+        IR --> REF_CODE & VERIFIED_CODE
+        REF_CODE -->|"목표 코드 · PITFALLS 선택"| PICK
+        VERIFIED_CODE -->|"손코딩 @snippet 선택"| PICK
     end
 
-    subgraph FACTORY["2. 소프트웨어 팩토리 계열 — 태스크 카드 생성 · 검증 · 프롬프트 주입"]
-        PROJ["소프트웨어 프로젝트 진행<br/>(예: React Simple Web App 등 대상 저장소)"]
-        GATES["카드 생성 및 사전 검증 장치<br/>• Backlog.md CLI (@oss 번들: draft ➔ promote)<br/>• claude-code-agile-hooks (초안 강제 · SOAP/AC/DoD · 단독 커밋 검증)<br/>• work-order (의존성 위상 정렬 · SHA-256 신선도 검증)<br/>• upkeep Touch ID 서명 (사람 키 Plan-Approved: ID 승인 검증)"]
-        CARD["Backlog.md 포맷 태스크 카드 확정<br/>backlog/tasks/task-ID.md (SOAP 계획 · AC · DoD · --doc/--add-ref)"]
-        PROMPT["태스크 ID 카드 구현 시 프롬프트로 주입<br/>격리 워크트리(task/ID · agent-orchestrator / claude -p) 실행 시<br/>태스크 ID 카드 + 찾아온 독트리 파일을 프롬프트로 결합 입력"]
+    subgraph FOUNDRY["2. Sigkill Foundry 승인 · 격리 실행 파이프라인 (coralstay-software-factory)"]
+        PHASE_B["Phase B 백로깅 · 1차 사람 초안 승인<br/>Backlog.md CLI (@oss 번들): draft create (SOAP 계획 · AC · DoD)<br/>➔ 사람 초안 승인 ➔ draft promote (task-ID.md) + work-order 위상 정렬 검증"]
+        APPROVE["2차 하드웨어 서명 계획 승인 게이트 (upkeep · require_implementation_plan)<br/>사람 키(Touch ID human-signers)로 서명한 Plan-Approved: ID 커밋 확인 전 착수 차단"]
+        SPAWN["Phase C 격리 스폰 · 컨텍스트 주입 (agent-orchestrator)<br/>전용 git worktree (task/ID 브랜치 · git push 차단) 생성 후 claude -p 독립 프로세스 기동<br/>조상 설계 문서 + task-ID.md + 선택된 카타 산출물 결합 주입"]
+        AC_LOOP["AC 구현 루프 · 39종 물리 게이트 · 컨텍스트 격리 병렬 판정<br/>• Implementer: 선행 테스트(ID#n) · source-header([왜·동작·확인·한계]) 통과 후 커밋<br/>• coding-agent-git-commit-tool: prepare-commit-msg에서 Task-Id · AI-Agent 트레일러 기록<br/>• Reviewer · Verifier: 격리 프로세스에서 코드 리뷰 및 100% 커버리지 병렬 검증"]
+        RETIRE["프로세스 강제 회수 · Verdict 판정 · 3차 사람 최종 병합<br/>SIGTERM ➔ SIGKILL로 세션·컨텍스트 폐기 및 독립 Verdict 판정<br/>➔ 사람 코드 리뷰 후 target-project (예: react-next-spring-postgresql-terraform-aws) PR 병합"]
 
-        PROJ --> GATES --> CARD --> PROMPT
+        PHASE_B --> APPROVE --> SPAWN --> AC_LOOP --> RETIRE
     end
 
-    SELECT -->|"독트리 산출 파일 탐색 · 참조 추출"| PROMPT
+    subgraph EBPF["3. 실커널 나노초 계측 · 반증 (ebpf-wire-to-code-tracer · kray / krayctl)"]
+        TRACE["L2 XDP ~ L7 Uprobe Wire-to-Code 커널 실측 (Rocky Linux 9.8 VM · tracer_daemon)<br/>L2 XDP 수신 ➔ L3/L4 TCP·kfree_skb 드롭 ➔ L5 sk_rcvbuf 체류·페이지 폴트<br/>➔ L6 futex·스케줄러 런큐 ➔ L7 Uprobe On/Off-CPU를 단일 64비트 req_id로 추적"]
+        BOTTLENECK["유령 지연 규명 및 병목 판정 (krayctl trace · krayctl verify 1..5)<br/>언어 런타임·시뮬레이터가 못 보는 커널 사각지대 수치 판정([VERDICT])"]
+
+        TRACE --> BOTTLENECK
+    end
+
+    PICK -->|"--doc / --add-ref 및 구현 컨텍스트 주입"| SPAWN
+    RETIRE -->|"구동 중인 target-project 프로세스 관측"| TRACE
+    BOTTLENECK -->|"실측 병목 · 반증 근거를 다음 Backlog.md 태스크로 환류"| PHASE_B
 ```
+
+- **3단계 사람 승인 경계 (`human-signers`)**: ① 초안(`draft`)에서 정식 태스크(`task-<ID>`)로의 승격 승인, ② Secure Enclave Touch ID로 직접 서명하는 착수 승인(`Plan-Approved: <ID>`), ③ 완료 판정(`Verdict`) 이후 최종 코드 리뷰 및 PR 병합(에이전트 프로세스는 `git push` 물리 차단)은 항상 사람이 수행합니다.
+- **Sigkill Foundry 프로세스·컨텍스트 격리**: `Implementer`(구현)와 `Reviewer`·`Verifier`(판정)가 추론 컨텍스트를 공유하며 자기합리화하지 못하도록 독립 헤드리스 프로세스(`claude -p`)와 전용 `git worktree`로 격리하고, 태스크가 끝나면 `SIGTERM ➔ SIGKILL`로 프로세스와 세션 컨텍스트를 즉시 폐기합니다.
+- **eBPF 측정기 (`ebpf-wire-to-code-tracer` · `kray` / `krayctl`)의 역할**: 애플리케이션 언어 런타임(JVM·Node·Go 등)의 시계가 켜지기 전후에 리눅스 커널 내부에서 발생하는 4대 사각지대—① 소켓 수신 버퍼 적체(`L5 sk_rcvbuf` Dwell), ② 스레드 핸드오프 `futex` 락·CPU 런큐 대기(`L6 Pre-Compute`), ③ 함수 실행 중 페이지 폴트·블록 I/O·스케줄러 선점 착시(`L7` On/Off-CPU 분리), ④ 송신 반환 후 커널 내부 드롭·재전송(`L4 kfree_skb`)—를 `L2 XDP ~ L7 Uprobe` 전 구간 단일 64비트 `req_id` 나노초 타임스탬프로 실측해, 유저스페이스 로그·시뮬레이터의 ‘가짜 정상 판정’을 반증하고 다음 `Backlog.md` 태스크의 정량 근거(`[VERDICT]`)를 공급합니다.
 
 ---
 
