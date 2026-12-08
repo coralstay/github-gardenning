@@ -123,7 +123,17 @@ flowchart TD
 
 ---
 
-## 2. 로컬 워크스페이스 디렉터리 구조 (`~/githubs`)
+## 2. 프로젝트별 미완성 한계 · 아이디어 · 향후 과제 기록
+
+각 저장소에서 아직 해결하지 못한 한계, 구상 중인 아이디어, 후속 작업은 Git 마크다운 원장([`PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md))에 통합 갈무리한 뒤, 실제 착수 시점에 대상 저장소의 `backlog/drafts/`로 승격합니다 *(GitHub Issues는 외부 문의·제보 창구로만 사용합니다)*.
+
+| 저장소 | 하지 못한 한계 (Known Limits) | 아이디어 · 해야 할 일 (Ideas & Next) |
+| :--- | :--- | :--- |
+| *(기록 대기 — `01 ~ 23`번 순차 정리 중)* | — | — |
+
+---
+
+## 3. 로컬 워크스페이스 디렉터리 구조 (`~/githubs`)
 
 로컬 루트(`~/githubs`)는 단일 `PATH` 진입점(`bin/` 55종 CLI)과 포크 없는 오프라인 오픈소스 번들 보관소(`opensource/` 48종, `Backlog.md`·`ruff`·`googletest`·`shellspec` 등 포함)로 묶여 재현됩니다.
 
