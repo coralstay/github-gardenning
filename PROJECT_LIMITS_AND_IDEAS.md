@@ -80,7 +80,26 @@
 11. **병목·장애 판정 빈도 (*Verdict Fault Rate*)**:
     $$R_{\text{verdict}} = \frac{N_{\text{VERDICT}\neq\text{OK}}}{N_{\text{traced\_req}}} \times 100\%$$
 
-### 0.4 실측 스냅샷 (`2026-12-11` 기준)
+#### 후보 지표 (미확정 · 채택 여부 미정) — 토큰량 대비 출력물 (`Token Efficiency`)
+
+> **현재 상태**: **사용 여부를 아직 정하지 않은 검토 보류 지표(`Undecided`)** 입니다. 단순 코드 줄 수 기반 토큰 효율(`LOC / Token`)은 아래 한계가 뚜렷해 채택하지 않으며, 추후 도입 여부 자체를 미결로 둡니다.
+
+- **단순 `LOC / Token`의 3가지 한계**:
+  1. **Goodhart의 법칙(코드 부풀리기)**: 출력 코드 줄 수를 분자로 놓으면 장황한 보일러플레이트·복붙 코드를 쏟아낼수록 점수가 올라가는 역효과가 생깁니다.
+  2. **리팩터링 역설**: 중복 코드 200줄을 지워 단순화한 고품질 작업이 출력량 음수·0으로 최악의 점수를 받습니다.
+  3. **토큰 성격·난이도 비대칭**: 프롬프트 캐시 입력 토큰과 신규 출력·추론 토큰의 비용·의미가 다르고, 치명적 버그 1줄 수정에 5만 토큰을 쓴 가치가 단순 CRUD 500줄 생성보다 훨씬 큽니다.
+- **추후 재검토 시 대안 후보 수식 (미확정)**:
+  $$C_{\text{verified}} = \frac{\text{유효 토큰 또는 비용(\$)}}{\text{검증 통과 완료 단위 (Done Task 또는 통과 AC 수)}}$$
+  *(이 대안도 태스크 난이도 편차 한계가 남으므로 `기둥 A·B·C` 베이스라인이 충분히 쌓인 뒤 채택 여부를 다시 판단합니다.)*
+
+### 0.4 실측 스냅샷 (`2026-12-11` 기준) · 재현 CLI ([`metrics/`](./metrics/))
+
+> 아래 기둥 A·B·C 지표와 `3×3` 판정은 외부 의존성 없는 Python 3.9+ 컴포넌트 패키지([`metrics/`](./metrics/) · [`tests/test_metrics.py`](./tests/test_metrics.py))로 언제든 다시 계산할 수 있습니다.
+> ```sh
+> python3 -m metrics --format markdown   # 3×3 표 + 3대 기둥 실측 스냅샷 출력
+> python3 -m metrics --format json       # 기계 가독 JSON 출력
+> python3 -m unittest discover -s tests  # 결정론적 단위 테스트 실행
+> ```
 
 #### ① 기둥 A 실측 — 주요 저장소 실질 변경 빈도($W_7$) · 절차 비중($O_{\text{proc}}$) · 질 지표($Q_{\text{fix}}$)
 
@@ -413,8 +432,8 @@
 - **해야 할 일**: `[P2]` `⑦` 추후 온라인 서점(알라딘·예스24·교보문고 등) 주문내역 CSV 확보 시 결제일 단위로 소장 시점 상·하한 폭 좁히기.
 
 #### 30. `github-gardenning`
-- **하지 못한 한계**: `[P2]` 상단 `0.4` 실측 스냅샷(`git log` + Claude 훅 통계)이 수동 1회 집계 표이므로 마일스톤마다 갱신이 필요함.
-- **아이디어**: `[P2]` `0.3`의 기둥 A(`W_d, O_proc, K_30, Q_fix`) · 기둥 B(`E_tool, V_plan, P_draft, B_hook`)를 단일 Python 스크립트로 자동 집계해 `0.4` 스냅샷 표를 갱신하는 구조 검토.
+- **하지 못한 한계**: `[P2]` `python3 -m metrics`는 표준출력 스냅샷 생성까지 구현되어 있으며, `PROJECT_LIMITS_AND_IDEAS.md` 본문 표를 제자리(in-place) 갱신하는 옵션 및 토큰 효율 후보 지표 채택 여부는 미확정 상태.
+- **아이디어**: `[P2]` `metrics/` 컴포넌트 패키지(`collectors/{git,hooks,ebpf}_collector.py` · `matrix.py` · `renderer.py` · `cli.py`)에 `ebpf DRAFT-4` 요약 JSON과 `agile-hooks DRAFT-15` `hook-blocks.jsonl`이 생기는 즉시 자동 연동되도록 확장 유지.
 - **해야 할 일**:
 
 </details>

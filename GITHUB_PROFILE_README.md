@@ -19,7 +19,7 @@
 
 이 공간의 30개 저장소는 대학 시절 만들던 **발화 의도 추론 시스템(당시 앞단 STT는 완성하지 못함)** 에서 품었던 질문—*“사람의 자연어 발화 속 의도를 어떻게 놓치지 않고 시스템 동작으로 옮길 것인가”*—의 연장선에 있습니다.
 
-전체 **큰 그림과 뼈대(스캐폴드 · 워킹 스켈레톤)를 먼저 세우고**, 저장소를 하나씩 훑으며 만들고·검증하고·다시 고치는 **반복적·점진적 애자일 방식**으로 완성도를 높여 가는 중입니다. 문제가 드러날 때마다 자동 검증 장치를 붙여 큰 그림 자체도 함께 다듬는 **진화적 아키텍처**를 적용해 가고 있습니다.
+전체 **큰 그림과 뼈대(스캐폴드 · 워킹 스켈레톤)를 먼저 세우고**, 저장소를 하나씩 훑으며 만들고·검증하고·다시 고치는 **반복적·점진적 애자일 방식**으로 완성도를 높여 가는 중입니다. 문제가 드러날 때마다 자동 검증 장치를 붙여 큰 그림 자체도 함께 다듬는 **진화적 아키텍처**를 적용하고 있으며, 이 프로젝트 전체는 **[`github-gardenning`](https://github.com/coralstay/github-gardenning)** 의 **[`3×3` 운영 매트릭스와 질 지표(`Q_fix` · 절차 비중 · 에이전트 훅 · 런타임 `eBPF`)](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#0-33-운영-매트릭스--학술-근거--계산식--3대-관측-실측)** 로 실측·관리하고 있습니다.
 
 상단에 **CLI · 프롬프트 제어**를 내건 이유:
 
@@ -202,7 +202,7 @@ flowchart TD
 | **27** [troubleshooting](https://github.com/coralstay/troubleshooting) | `4계층` 워크로드 | ← `03` 등 실전 장애 ➔ `1·3계층` 설계·가드 환류 | `troubleshooting-1/secretive_repro.py`, `framing_demo` *(C 릴레이)* |
 | **28** [central-docs-collector](https://github.com/coralstay/central-docs-collector) | `4계층` 워크로드 | ← `01~27` 로그·프롬프트 수집 ➔ `29` 발행 | `central-docs` *(`--git-snapshot`, `--test`, `-f`)* |
 | └─▶ **29** [central-docs](https://github.com/coralstay/central-docs) | `4계층` 워크로드 | `28` 발행 공개 Record ➔ `30` 분석 입력 | — *(`central-docs` CLI가 발행·검증)* |
-| **30** [github-gardenning](https://github.com/coralstay/github-gardenning) | `4계층` 워크로드 | ← `29`·전 저장소 참조 ➔ `04`·백로그 환류 | — *(정적 분석 및 `trace_dashboard.html` 뷰어)* |
+| **30** [github-gardenning](https://github.com/coralstay/github-gardenning) | `4계층` 워크로드 | ← `29`·전 저장소 참조 ➔ `04`·백로그 환류 | `python3 -m metrics` *(+ `trace_dashboard.html` 뷰어)* |
 
 </details>
 
@@ -463,7 +463,7 @@ flowchart TD
 - **산출물**: 저장소별 `by-repo/`, 계층별 `prompt-hierarchy/`, [`ALL_PROMPTS_TIMELINE.md`](https://github.com/coralstay/central-docs/blob/main/prompt__EXTRACTED__ALL_PROMPTS_TIMELINE.md), [`verified-library-catalog.md`](https://github.com/coralstay/central-docs/blob/main/references/verified-library-catalog.md)
 - **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #29-central-docs`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#29-central-docs)
 
-#### 30. [github-gardenning](https://github.com/coralstay/github-gardenning) · *(정적 아키텍처 분석 및 `trace_dashboard.html` 뷰어)*
+#### 30. [github-gardenning](https://github.com/coralstay/github-gardenning) · CLI: `python3 -m metrics` *(3×3·질 지표 계산기 + `trace_dashboard.html` 뷰어)*
 - **위계 · 종속**: `4계층 분석·역추적 저장소` · ← **`29 central-docs`** 및 전 저장소 소스·커밋 참조 ➔ **`04 coralstay`** 프로필 설계 반영 및 한계 Record(`PROJECT_LIMITS_AND_IDEAS.md`) ➔ 각 저장소 `backlog/drafts/` 승격
 - **설계 배경**: 자연어 프롬프트 코퍼스와 실제 코드 커밋·게이트 구현체 간의 인과 매핑 및 아키텍처 역추적 분석
 - **핵심 책임**: 전체 워크스페이스 토폴로지 맵(`maps/00~06`), 프롬프트 의도별 코드 결정·붕괴 방어 매핑(`prompt-methods/01~09`), 프로필 엔트리포인트 설계 원본 및 한계 Record 관리
