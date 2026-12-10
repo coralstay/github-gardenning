@@ -32,7 +32,7 @@
 | **5계층 맥락 · 저장소별 프롬프트** | [`PROMPT_HIERARCHY.md`](https://github.com/coralstay/central-docs/blob/main/PROMPT_HIERARCHY.md) · [`by-repo/`](https://github.com/coralstay/central-docs/tree/main/by-repo) | 시스템 정책(`L0`)~실행 궤적(`L4`) 계층 분류 및 저장소별 프롬프트·ADR·커밋 로그 |
 | **프롬프트 ➔ 코드 인과 분석** | [`github-gardenning/prompt-methods/`](https://github.com/coralstay/github-gardenning/tree/main/prompt-methods) | 프롬프트 의도가 실제 코드 결정·테스트·게이트 구현으로 이어진 9편의 분석 보고서 |
 | **234권 서재 판권지 재검증 원장** | [`verified-library-catalog.md`](https://github.com/coralstay/central-docs/blob/main/references/verified-library-catalog.md) | 보유 도서·논문 234건(`111,056p`) 전수 판권지 Vision OCR(`206권`)·`ISBN-13`·소장 추정 구간 |
-| **234권 공식문서 · 표준 · 최신 소스 허브** | [`OFFICIAL_DOCS_AND_SOURCES.md`](https://github.com/coralstay/freeride/blob/main/references/OFFICIAL_DOCS_AND_SOURCES.md) · [`index.json`](https://github.com/coralstay/freeride/blob/main/references/index.json) · [`registry.yaml`](https://github.com/coralstay/freeride/blob/main/references/registry.yaml) | 234/234권 전수 연계 업스트림 오픈소스(`70종`)·공식문서·국제/국가 표준(`54종`: RFC·ISO·POSIX·JLS·ECMA·KCS·법제처) 및 `doctree oss find\|check\|sync` 최신 릴리즈 허브 |
+| **doctree 공식문서 · 표준 · 최신 소스 허브** | [`OFFICIAL_DOCS_AND_SOURCES.md`](https://github.com/coralstay/freeride/blob/main/references/OFFICIAL_DOCS_AND_SOURCES.md) · [`index.json`](https://github.com/coralstay/freeride/blob/main/references/index.json) · [`registry.yaml`](https://github.com/coralstay/freeride/blob/main/references/registry.yaml) | `doctree` 라이브 SSOT 포인터(`81개 정준 category_id` · Drive 스냅샷 + 로컬 코퍼스 전수 동적 연동) × 업스트림 오픈소스(`70종`) · 공식문서 · 국제/국가 표준(`54종`) 및 `doctree oss find\|check\|sync` 허브 |
 
 ---
 
