@@ -3,3 +3,9 @@ __pycache__/
 *.py[cod]
 .ruff_cache/
 .pytest_cache/
+
+# 참고 논문·보고서 원문 PDF 격리 (색인 ref/README.md만 Git 추적)
+ref/*
+!ref/README.md
+*.pdf
+*.epub

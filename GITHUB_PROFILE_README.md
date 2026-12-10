@@ -15,7 +15,7 @@
 
 ---
 
-> **To-do:** 우선순위 기준([`P0 · P1 · P2` 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013)) · 통합 할 일·분기점·한계 원장([`PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) — `3×3` 운영 매트릭스 · `git log` 변경 빈도 실측 · 횡단·종단 관심사) *(저장소별 `backlog/drafts/` 11종 · 원장 앵커 19종 링크는 아래 카탈로그 참조)*
+> **To-do:** 우선순위 기준([`P0 · P1 · P2` 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013)) · 통합 할 일·분기점·한계 원장([`PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) — `3×3` 매트릭스 · `git log`/훅/`eBPF` 지표·계산식 · 횡단·종단 관심사) *(저장소별 `backlog/drafts/` 11종 · 원장 앵커 19종 링크는 아래 카탈로그 참조)*
 
 이 공간의 30개 저장소는 대학 시절 만들던 **발화 의도 추론 시스템(당시 앞단 STT는 완성하지 못함)** 에서 품었던 질문—*“사람의 자연어 발화 속 의도를 어떻게 놓치지 않고 시스템 동작으로 옮길 것인가”*—의 연장선에 있습니다.
 
@@ -161,7 +161,7 @@ flowchart TD
 [4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 원장 · 역할: 실행 ➔ 실측 ➔ 환류]
   24 react-next-spring-postgresql-terraform-aws — 풀스택 검증 타겟 (← 3계층 적용 대상)
   25 media-orchestrator — 폴리글랏 gRPC 타겟 (← 3계층 적용 대상)
-  26 ebpf-wire-to-code-tracer — 커널 나노초 계측 (← 24·25 실측 ➔ 3계층 태스크 환류)
+  26 ebpf-wire-to-code-tracer — 커널 나노초 계측 (← 24·25 연동 예정 ➔ 3계층 태스크 환류)
   27 troubleshooting — 장애 재현 · RCA (← 03 등 실전 장애 ➔ 1·3계층 설계 환류)
   28 central-docs-collector — 수집·정화 CLI (← 01~27 문서·프롬프트·Git ➔ 29 발행)
   └─▶ 29 central-docs — 공개 발행 원장 (← 28 발행)
@@ -198,7 +198,7 @@ flowchart TD
 | **23** [source-header](https://github.com/coralstay/source-header) | `3계층` 기준·OS | 독립 린터 ➔ 전 저장소 소스·테스트 헤더 검사 | `source-header` |
 | **24** [react-next-spring-postgresql-terraform-aws](https://github.com/coralstay/react-next-spring-postgresql-terraform-aws) | `4계층` 워크로드 | ← `3계층`(`19~23`) 적용 타겟 ➔ `26` 실측 대상 | `./scripts/{dev-stack,vm,k8s,deploy-backend,deploy-frontend,cost,cost-guard,test,e2e}.sh` |
 | **25** [media-orchestrator](https://github.com/coralstay/media-orchestrator) | `4계층` 워크로드 | ← `3계층`(`19~23`) 적용 타겟 ➔ `26` 실측 대상 | — *(초기 스켈레톤 · `docker-compose` 구성 예정)* |
-| **26** [ebpf-wire-to-code-tracer](https://github.com/coralstay/ebpf-wire-to-code-tracer) | `4계층` 워크로드 | ← `24·25` 커널 실측 ➔ `3계층` 병목 태스크 환류 | `krayctl`, `tracer_daemon`, `tracer_agent.py` |
+| **26** [ebpf-wire-to-code-tracer](https://github.com/coralstay/ebpf-wire-to-code-tracer) | `4계층` 워크로드 | ← `24·25` 커널 실측(연동 예정) ➔ `3계층` 병목 태스크 환류 | `krayctl`, `tracer_daemon`, `tracer_agent.py` |
 | **27** [troubleshooting](https://github.com/coralstay/troubleshooting) | `4계층` 워크로드 | ← `03` 등 실전 장애 ➔ `1·3계층` 설계·가드 환류 | `troubleshooting-1/secretive_repro.py`, `framing_demo` *(C 릴레이)* |
 | **28** [central-docs-collector](https://github.com/coralstay/central-docs-collector) | `4계층` 워크로드 | ← `01~27` 로그·프롬프트 수집 ➔ `29` 발행 | `central-docs` *(`--git-snapshot`, `--test`, `-f`)* |
 | └─▶ **29** [central-docs](https://github.com/coralstay/central-docs) | `4계층` 워크로드 | `28` 발행 공개 원장 ➔ `30` 분석 입력 | — *(`central-docs` CLI가 발행·검증)* |
@@ -416,7 +416,7 @@ flowchart TD
 <summary><strong>4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 원장 · 역할: 풀스택/폴리글랏 검증, eBPF 나노초 실측, 장애 재현, 공개 아카이브 (7개)</strong></summary>
 
 #### 24. [react-next-spring-postgresql-terraform-aws](https://github.com/coralstay/react-next-spring-postgresql-terraform-aws) · CLI: `./scripts/{dev-stack,vm,k8s,deploy-backend,deploy-frontend,cost,cost-guard,test,e2e}.sh`
-- **위계 · 종속**: `4계층 독립 검증 타겟 (toy-project/)` · ← **3계층(`19~23`) Agent OS·게이트** 적용 대상 (`11` 인프라·관찰성 참고) ➔ **`26 ebpf-wire-to-code-tracer`** 커널 실측 대상
+- **위계 · 종속**: `4계층 독립 검증 타겟 (toy-project/)` · ← **3계층(`19~23`) Agent OS·게이트** 적용 대상 (`11` 인프라·관찰성 참고) ➔ **`26 ebpf-wire-to-code-tracer`** 커널 실측 대상 *(현재 미연결 · 연동 예정)*
 - **설계 배경**: 상위 정책 게이트와 오케스트레이션 파이프라인을 실제 풀스택 웹·DB·클라우드 인프라 워크로드에서 종단간 검증
 - **핵심 책임**: Next.js 16 · Spring Boot 4(Java 25) · PostgreSQL 18(`SQLState` 분리·비풀링 마이그레이션) · Rocky VM `k3s` · 월 `$30` Spot 비용 하드 게이트 통합 타겟
 - **참조 · 트리거**: HTTP/OAuth 트래픽, DB 트랜잭션, Terraform IaC·VM 매니페스트
@@ -424,7 +424,7 @@ flowchart TD
 - **To-do (`P0·P1·P2`)**: [`backlog/drafts/`](https://github.com/coralstay/react-next-spring-postgresql-terraform-aws/tree/main/backlog/drafts)
 
 #### 25. [media-orchestrator](https://github.com/coralstay/media-orchestrator) · *(초기 스켈레톤 · `docker-compose` 구성 예정)*
-- **위계 · 종속**: `4계층 독립 검증 타겟 (루트)` · ← **3계층(`19~23`) Agent OS·게이트** 적용 대상 ➔ **`26 ebpf-wire-to-code-tracer`** 폴리글랏 gRPC 실측 대상
+- **위계 · 종속**: `4계층 독립 검증 타겟 (루트)` · ← **3계층(`19~23`) Agent OS·게이트** 적용 대상 ➔ **`26 ebpf-wire-to-code-tracer`** 폴리글랏 gRPC 실측 대상 *(현재 미연결 · 연동 예정)*
 - **설계 배경**: 다언어(Python 게이트웨이 ↔ Go 워커) 서비스 간 비정형 JSON 결합 대신 강타입 Protobuf/gRPC 경계 실험
 - **핵심 책임**: `proto/media.proto` 단일 인터페이스 계약 기반 `gateway-fastapi` ↔ `worker-gin` 폴리글랏 작업 오케스트레이션 토폴로지 *(초기 스켈레톤 단계)*
 - **참조 · 트리거**: `proto/media.proto` RPC 스키마 및 미디어 작업 요청
@@ -432,7 +432,7 @@ flowchart TD
 - **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #25-media-orchestrator`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#25-media-orchestrator)
 
 #### 26. [ebpf-wire-to-code-tracer](https://github.com/coralstay/ebpf-wire-to-code-tracer) · CLI: `krayctl`, `tracer_daemon`, `tracer_agent.py`
-- **위계 · 종속**: `4계층 독립 커널 계측 도구 (dev-tools/)` · ← **`24`·`25`** 등 리눅스 실행 워크로드 실측 (`02 bin`에 `krayctl` 등록 · `13` 프로토콜 원리 참고) ➔ 병목 `[VERDICT]`를 상류 태스크(`19~20`)로 환류
+- **위계 · 종속**: `4계층 독립 커널 계측 도구 (dev-tools/)` · ← **`24`·`25`** 등 리눅스 실행 워크로드 실측 *(현재 미연결 · 연동 예정, `02 bin`에 `krayctl` 등록 · `13` 프로토콜 원리 참고)* ➔ 병목 `[VERDICT]`를 상류 태스크(`19~20`)로 환류
 - **설계 배경**: 애플리케이션 런타임 시계가 놓치는 커널 내부 유령 지연을 나노초 단위로 계측하고 유저스페이스 시뮬레이터 착시 반증
 - **핵심 책임**: C/Python 기반 `L2 XDP ~ L7 Uprobe` 커널 eBPF 트레이서 구동 및 Rocky Linux 실커널 대조 검증 *(무음 폴백·오프셋 불일치 적발 검증 환경)*
 - **참조 · 트리거**: 리눅스 커널 BTF·트레이스포인트 이벤트(`progs/*.bpf.c`), 실커널 네트워크 패킷
@@ -487,7 +487,7 @@ flowchart TD
 | 구분 | 전담 원장 문서 | 다루는 내용 |
 | :--- | :--- | :--- |
 | **`P0 · P1 · P2` 우선순위 기준** | [`requirements-engineering` · `P0/P1/P2` 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013) · [전체 체계 요약](https://github.com/coralstay/requirements-engineering#2-p0--p1--p2-요구사항-공학-체계-요약) | `P0`(필수 불변식·결함 차단) · `P1`(핵심 운영·가독성) · `P2`(확장·실험) 결정론적 분류 기준 및 Wiegers 트리아지 |
-| **통합 할 일 · 아키텍처 분기점 · 한계 원장** | [`github-gardenning/PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) | `3×3` 매트릭스(파급×빈도) · 30개 저장소 `git log` 실측 · **횡단**(3대 공학 표준 심화 · 4대 분기점 `Why·How·Verify·Limit`) · **종단**(30개 저장소별 `[P0/P1/P2]` 한계·아이디어) 통합 정본(SSOT) |
+| **통합 할 일 · 아키텍처 분기점 · 한계 원장** | [`github-gardenning/PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) | `3×3` 매트릭스·논문 근거([`ref/`](https://github.com/coralstay/github-gardenning/blob/main/ref/README.md)) · 3대 지표 계산식(`git log`·`Q_fix`·Claude 훅·`eBPF` 미연결) · **횡단**(3대 표준·4대 분기점) · **종단**(30개 저장소 `[P0/P1/P2]`) 통합 정본(SSOT) |
 
 ---
 

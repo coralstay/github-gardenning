@@ -1,91 +1,168 @@
 # 30개 저장소 통합 할 일 · 아키텍처 분기점 · 한계 원장 (횡단 · 종단 · 3×3)
 
 > 대문([`coralstay/README.md`](https://github.com/coralstay/coralstay/blob/main/README.md))의 **단일 통합 원장(SSOT)** 입니다.
-> - **관심사 분리**: **`1. 횡단 관심사`**(전역 토대 · 구간 인터페이스)와 **`2. 종단 관심사`**(30개 저장소별 격리) 2대 영역으로 나누고, **파급 범위(3) × 변경 빈도(3) = `3×3` 운영 매트릭스**와 실제 `git log` 실측으로 통제 강도와 경계 이상 신호를 관리합니다.
+> - **관심사 분리**: **`1. 횡단 관심사`**(전역 토대 · 구간 인터페이스)와 **`2. 종단 관심사`**(30개 저장소별 격리) 2대 영역으로 나누고, **파급 범위(3) × 실질 변경 빈도(3) = `3×3` 운영 매트릭스**와 **3대 에이전틱 관측 지표(`git log` · Claude 훅 · eBPF 런타임)** 로 통제 강도와 이상 신호를 관리합니다.
+> - **학술·실증 근거 원문**: [`ref/README.md`](./ref/README.md) (`arXiv` 5편 · `DORA 2024` 공식 PDF 6종 로컬 격리 검증 + 고전 원전 DOI 원장)
 > - **우선순위 기준 (`P0 · P1 · P2`)**: [`requirements-engineering` · `P0/P1/P2` 결정론적 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013) (`[P0]` 필수 불변식·결함 차단 · `[P1]` 핵심 운영·가독성 · `[P2]` 확장·실험)
 > - **착수 승격 규칙**: 실제 고빈도 실행 항목(`⑨`)은 대상 저장소의 `Backlog.md`(`backlog draft create`)로 승격해 원장 비대화를 막습니다 *(GitHub Issues는 외부 문의·제보 창구로만 사용합니다)*.
 
 ---
 
-## 0. `3×3` 운영 매트릭스 (`파급 범위 × 변경 빈도`) 및 `git log` 실측
+## 0. `3×3` 운영 매트릭스 · 학술 근거 · 계산식 · 3대 관측 실측
 
-### 0.1 `3×3` 운영 매트릭스 (통제 강도 · 경보 판정 기준)
+### 0.1 왜 `3×3`인가 — 논문 기반 수학적·인지적 근거 ([`ref/README.md`](./ref/README.md))
 
-> **빈도 임계치 (최근 7일 커밋 기준)**: `저빈도(Slow)` `0~2회` · `중빈도(Medium)` `3~10회` · `고빈도(Fast)` `11회+` *(신규 스캐폴딩·대규모 일괄 정비 직후 7일은 예외 판독)*
+1. **일관성 공리를 만족하는 최소 격자 (`Cox 2008` · `Krisper 2021`, `GM-01` Fig. 9 p.8)**:
+   - Cox(2008)는 리스크 매트릭스가 **약한 일관성(Weak Consistency) · 중간성(Betweenness) · 일관 채색(Consistent Coloring)** 3대 공리를 만족하려면 `3×3`이 선형 척도 × 3등급(`L/M/H`) 출력의 **최소 일관 격자**임을 보였습니다.
+   - `4×4`·`5×5`로 칸을 늘려도 서열 척도의 구조적 한계(범위 압축·순위 역전)는 해결되지 않으며, 오히려 인간이 넓은 척도의 극단을 피하는 **`Centering Bias`(중앙 편향, `GM-01` p.7)** 와 경계 자의성만 커집니다.
+2. **서열 산술 금지 ➔ 비율 척도 계산식 결합 (`Krisper 2021` p.7 · `Taggart & Wilke 2025`, `GM-02`)**:
+   - 서열 라벨끼리 임의로 곱하는 계산(`High × Low`)은 수학적으로 무효이므로(`GM-01` p.7), **`3×3`은 행동·경보 분기판으로만 쓰고 실제 칸 배정과 경보는 아래 `0.3`의 비율 척도(Ratio Scale) 계산식**으로 판정합니다. 또한 경보 등급은 심각도·빈도가 오르는데 거꾸로 내려가지 않는 **단조성(`GM-02`)** 을 지켜야 합니다.
+3. **작업 기억 상한 (`Cowan 2001/2010`) & 변경 지점 분리 (`Parnas 1972`)**:
+   - 인간 작업 기억의 순수 청크 상한은 `~4`개이므로 축당 3단계(`저·중·고`)가 경계 혼동 없는 분류 상한입니다.
+4. **질(Quality) 지표와 동시 변경·에이전트 하네스 실증 (`DORA 2024` `GM-05` · `Hrishikesh 2025` `GM-04` · `Le 2021` `GM-03` · `Aliabadi 2026` `GM-06`)**:
+   - **DORA 2024 (`p.11`)** 는 `Change Failure Rate`와 **`Rework Rate`** 가 함께 **Software Delivery Stability** 단일 요인을 이룸을 실증했습니다 ➔ 고빈도 변경의 질을 `Q_fix`(실질 작업 대비 `fix:`/`revert` 비율)로 가릅니다.
+   - **동시 변경 결합(`GM-04`)** 과 **아키텍처 부식(`GM-03`)** 은 결함·변경 유발을 직접 예측하며, **AI 코딩 에이전트 하네스 6주 실증(`GM-06`, 118건 실패 원장)** 은 문서 드리프트(`48/118`)가 최대 실패 유형이고 **결정론적 자동 검사만이 재발을 100% 차단**함을 보여 줍니다.
 
-| 파급 범위 \ 변경 빈도 | **저빈도 (`Slow`, 0~2회/7d)** | **중빈도 (`Medium`, 3~10회/7d)** | **고빈도 (`Fast`, 11회+/7d)** |
+### 0.2 `3×3` 운영 매트릭스 (`파급 범위 × 실질 변경 빈도 W7`)
+
+> **임계치**: 절차 메타 커밋(`chore(backlog):` · `Plan-Approved:` · `Merge PR`)을 제외한 **7일 실질 작업 커밋 수 $W_7(r)$** 기준 — `저빈도(Slow)` $0 \le W_7 \le 2$ · `중빈도(Medium)` $3 \le W_7 \le 10$ · `고빈도(Fast)` $W_7 \ge 11$ *(고빈도 저장소는 질 지표 $Q_{\text{fix}}$로 “좋은 고빈도” vs “나쁜 고빈도”를 추가 판별)*
+
+| 파급 범위 \ 실질 변경 빈도 ($W_7$) | **저빈도 (`Slow`, 0~2회/7d)** | **중빈도 (`Medium`, 3~10회/7d)** | **고빈도 (`Fast`, 11회+/7d)** |
 | :--- | :--- | :--- | :--- |
-| **전역 횡단**<br>*(전 저장소 공통 파급)* | **① 헌법 · 토대 (정상 · 안정)**<br>3대 표준 · `P0/P1/P2` · 3신원 서명 · `dev-toolchain`<br>➔ SSOT + ADR + 자동 린터/훅 고정 | **② 전역 진화 (계획적 개편)**<br>워크스페이스 규약·계층 재정비·새 린터 도입<br>➔ `Why·How·Verify·Limit` 합의 + 회귀 검증 | **③ 전역 위험 경보 (토대 불안정)**<br>전역 토대·서명·프로필이 수시로 흔들림<br>➔ **즉시 경계 고정·동결 검토** |
+| **전역 횡단**<br>*(전 저장소 공통 파급)* | **① 헌법 · 토대 (정상 · 안정)**<br>3대 표준 · `P0/P1/P2` · 3신원 서명 · `bin`<br>➔ SSOT + ADR + 자동 린터/훅 고정 | **② 전역 진화 (계획적 개편)**<br>워크스페이스 규약·계층 재정비·새 린터 도입<br>➔ `Why·How·Verify·Limit` 합의 + 회귀 검증 | **③ 전역 위험 경보 (토대 불안정)**<br>전역 토대·서명·프로필이 수시로 흔들림<br>➔ **즉시 경계 고정·동결 검토** |
 | **구간 횡단**<br>*(인접 저장소 경계 · 프로토콜)* | **④ 확정 계약 (안정 인터페이스)**<br>확정된 `layout.yaml` · `req-lint` · 커밋 트레일러<br>➔ 계약 테스트(`cli-audit` 등)로 회귀 차단 | **⑤ 설계 분기점 대기실 (핵심 실험)**<br>Apache Lucene · `CLI↔CLI` · `CLI↔웹` · LLM 배치(`?`)<br>➔ 비교 실측 후 ④(확정 계약)로 승격 | **⑥ 결합 마찰 경보 (경계 누수)**<br>인접 저장소 2~3곳이 매번 같이 깨지며 수정됨<br>➔ **인터페이스 분리·스키마 고정** |
-| **단일 종단**<br>*(1개 저장소 내부 격리)* | **⑦ 성숙 · 보관 (안정)**<br>종결된 장애 RCA · 안정화된 실습 트랙<br>➔ 회귀 테스트 유지, 불필요한 변경 억제 | **⑧ 저장소 마일스톤 (기능·실험 단위)**<br>트랙 재구축(`databases` 3계층 등) · 중형 실험<br>➔ 본 문서 §2에서 갈무리 후 착수 | **⑨ 일상 애자일 실행 (정상 작업)**<br>단위 기능 · 버그 수정 · 문서 다듬기<br>➔ 대상 저장소 **`backlog/drafts/`** 로 승격·소멸 |
+| **단일 종단**<br>*(1개 저장소 내부 격리)* | **⑦ 성숙 · 보관 (안정)**<br>종결된 장애 RCA · 안정화된 실습 트랙<br>➔ 회귀 테스트 유지, 불필요한 변경 억제 | **⑧ 저장소 마일스톤 (기능·실험 단위)**<br>트랙 재구축(`databases` 3계층 등) · 중형 실험<br>➔ 본 문서 §2에서 갈무리 후 착수 | **⑨ 일상 애자일 실행 (정상 작업)**<br>단위 기능 · 버그 수정 · 문서 다듬기<br>➔ 대상 저장소 **`backlog/drafts/`** 승격 + $Q_{\text{fix}}$ 감시 |
 
-- **정상 균형 대각선 (`① ➔ ⑤ ➔ ⑨`)**: 전역 토대는 느리게(①), 구간 설계 분기점은 실험하며 중속으로(⑤), 단일 저장소 구현은 빠르게(⑨) 움직이는 상태가 건강합니다.
-- **위험 경보 구역 (`③`, `⑥`)**: 파급 범위가 큰데 변경 빈도가 높으면 하류 재작업이 폭증합니다. 추측 대신 아래 실제 `git log` 빈도와 동시 변경 쌍으로 포착합니다.
+- **정상 균형 대각선 (`① ➔ ⑤ ➔ ⑨`)**: 전역 토대는 느리게(①), 구간 분기점은 실험하며 중속으로(⑤), 단일 저장소 작업은 빠르게(⑨) 유지합니다.
 
-### 0.2 로컬 30개 저장소 `git log` 실측 스냅샷 (`2026-12-11` 기준)
+### 0.3 3대 에이전틱 관측 기둥 및 지표별 계산식
 
-**상위 변경 빈도 Hotspot (최근 7일 커밋 `11회+` 고빈도 저장소)**
+#### 기둥 A · 코드 변경 · 절차 오버헤드 · 질 지표 (`git log` — **연결됨 · Live**)
 
-| 저장소 | 7일 | 30일 | 누적 | 최근 커밋 | 파급 범위 | 현재 `3×3` 판독 |
-| :--- | :---: | :---: | :---: | :---: | :--- | :--- |
-| `claude-code-agile-hooks` | `61` | `132` | `185` | `2026-12-10` | 구간 횡단 | **⑥ 경보 (최상위 Hotspot)** — 타겟·툴체인과 30일 중 `9일` 동시 변경 |
-| `central-docs` | `51` | `51` | `51` | `2026-12-10` | 전역 횡단 | *(예외: 수동 아카이브 발행 커밋 누적)* |
-| `react-next-spring-postgresql-terraform-aws` | `44` | `76` | `79` | `2026-12-10` | 단일 종단 | **⑨ 정상 작업** — 풀스택 타겟 활발한 애자일 반복 |
-| `coralstay` | `39` | `41` | `42` | `2026-12-11` | 전역 횡단 | **③/② 집중 정비** — 프로필 대문·카탈로그 일괄 개편 중 |
-| `github-gardenning` | `37` | `37` | `37` | `2026-12-11` | 전역 횡단 | **③/② 집중 정비** — 분석·한계 원장·미러 동기화 중 |
-| `dev-toolchain` | `32` | `102` | `112` | `2026-12-10` | 전역 횡단 | **③ 경보 (토대 고빈도)** — `agile-hooks`(`9일`)·타겟(`8일`)·`upkeep`(`7일`) 동시 변경 |
-| `upkeep` | `29` | `76` | `133` | `2026-12-09` | 전역 횡단 | **③ 경보 (초기 안정화)** — 서명·운영 가드 집중 수정 후 정착 관찰 필요 |
-| `coding-agent-git-commit-tool` | `15` | `25` | `36` | `2026-12-04` | 구간 횡단 | **⑥ ➔ ④ 진입** — `12/04` 이후 변경 정지 |
-| `agent-orchestrator` | `14` | `54` | `58` | `2026-12-10` | 구간 횡단 | **⑥/⑤ 활성 개발** — 격리 워크트리 실행기 구현 집중 |
-| `coralstay-software-factory` | `14` | `34` | `48` | `2026-12-10` | 구간 횡단 | **⑥/⑤ SDD 정비** — 하위 컴포넌트 3종과 연계 갱신 |
-| `troubleshooting` | `12` | `16` | `32` | `2026-12-08` | 단일 종단 | **⑨ ➔ ⑦ 안정화** — 사례 #1 RCA·재현 완료 |
+임의의 저장소 $r$, 관측 기간 $d \in \{7, 30\}$일(기준 시각 `2026-12-11`)에 대해:
+- $C_d(r)$: 기간 $d$ 동안의 전체 커밋 집합
+- $P_d(r) \subseteq C_d(r)$: 절차·상태 전이 메타 커밋 집합 (`chore(backlog):`, `Plan-Approved:`, `Merge pull request/branch`, `chore: TASK-|AO-|DRAFT-|work-order`)
+- $W_d^{\text{set}}(r) = C_d(r) \setminus P_d(r)$: 실질 코드·문서·설계 작업 커밋 집합
+- $F_d(r) = \{ c \in W_d^{\text{set}}(r) \mid \text{subject}(c) \text{ matches } \texttt{\^{}(fix|revert|hotfix|bugfix)(\textbackslash([\^{})]*\textbackslash))?!?:|\^{}Revert\textbackslash s+"} \}$
+- $D_{30}(r)$: 최근 30일 중 저장소 $r$에 커밋이 1건 이상 발생한 날짜(`YYYY-MM-DD`) 집합
 
-**실제 횡단 파급 (최근 30일 중 같은 날 동시 변경된 저장소 상위 쌍)**
+1. **실질 변경 빈도 (*Effective Change Frequency*)**:
+   $$W_d(r) = |C_d(r) \setminus P_d(r)|$$
+2. **절차 오버헤드 비율 (*Process Commit Overhead*)** — 훅·백로그 절차 커밋이 전체 커밋에서 차지하는 비중:
+   $$O_{\text{proc}}(r) = \frac{|P_{30}(r)|}{|C_{30}(r)|} \times 100\% \quad (|C_{30}(r)| > 0)$$
+3. **횡단 동시 변경 결합도 (*Temporal / Logical Coupling*, `Gall 1998` · `GM-04`)**:
+   $$K_{30}(r_i, r_j) = |D_{30}(r_i) \cap D_{30}(r_j)|, \qquad J_{30}(r_i, r_j) = \frac{|D_{30}(r_i) \cap D_{30}(r_j)|}{|D_{30}(r_i) \cup D_{30}(r_j)|} \times 100\%$$
+4. **질(Quality) 지표 — 실질 수정·되돌림 비율 (*Rework / Fix-Revert Proxy*, `DORA 2024` `GM-05` CFR+Rework 로컬 프록시)**:
+   $$Q_{\text{fix}}(r) = \frac{|F_{30}(r)|}{|W_{30}^{\text{set}}(r)|} \times 100\% \quad (|W_{30}^{\text{set}}(r)| > 0)$$
+   - **판독 기준**: 고빈도($W_7 \ge 11$)이면서 $Q_{\text{fix}} \le 15\%$이면 **좋은 고빈도(기능 진전)**, $Q_{\text{fix}} > 25\%$이면 **나쁜 고빈도(버그·리뷰 재작업 핑퐁 주의)** 로 해석합니다.
+   - **정직한 한계**: 정통 DORA CFR은 프로덕션 배포 실패율이며, $Q_{\text{fix}}$는 로컬 `git log` 기반 프록시이므로 커밋 접두어(`fix:`/`revert:`) 규약 준수도에 의존합니다 *(분모에서 절차 메타 커밋 $P_{30}$을 제거하지 않으면 `71~94%`의 메타 커밋이 분모를 부풀려 결함률이 과소 추정되는 교란이 발생함을 실측으로 확인함)*.
 
-| 동시 변경 일수 | 저장소 쌍 | 판독 |
+#### 기둥 B · 에이전트 훅 실행·마찰 통계 (`~/.claude/hooks-logs/` — **부분 연결 · Partial**)
+
+5. **도구 실패율 (*Tool Failure Rate*, `nerf-receipts.jsonl`)**:
+   $$E_{\text{tool}} = \frac{N_{\text{PostToolUseFailure}}}{N_{\text{PostToolUse}} + N_{\text{PostToolUseFailure}}} \times 100\%$$
+6. **계획 선행 위반률 (*Unplanned Edit Rate*, `pipeline/*.json`)**:
+   $$V_{\text{plan}} = \frac{S_{\text{edited\_before\_plan}}}{S_{\text{edited}}} \times 100\%$$
+7. **초안 승격률 (*Draft Promotion Rate*, `pipeline/*.json`)**:
+   $$P_{\text{draft}} = \frac{N_{\text{draft\_promote}}}{N_{\text{draft\_create}}} \times 100\%$$
+8. **훅 물리 차단률 (*Hook Block Rate*, 사각지대 — 현재 `측정 불가`)**:
+   $$B_{\text{hook}} = \frac{N_{\text{exit2}}}{N_{\text{PreToolUse}} + N_{\text{Stop}}} \times 100\%$$
+   - **확인된 관측 사각지대**: `require_active_task.py` · `pre_commit_check.py` · `protect_tests.py` · `config_guard.py` · `block_stop_if_dirty.py` 등 `sys.exit(2)` 차단 훅 대부분이 차단 횟수·사유를 JSONL 로그로 남기지 않아 현재 $N_{\text{exit2}}$는 **측정 불가** 상태입니다.
+
+#### 기둥 C · 실서비스 런타임 장애·지연 빈도 (`26 ebpf` ↔ `24 react-next-...` — **미연결 · Not Connected**)
+
+> **정직한 현황**: 현재 `26 ebpf-wire-to-code-tracer`는 자체 Rocky Linux VM 5대 검증 시나리오만 구동되며, **실제 운영 서비스가 될 `24 react-next-spring-postgresql-terraform-aws`와는 아직 연결되어 있지 않습니다.** 따라서 아래 3개 지표는 모두 **`미연결(측정 불가)`** 상태이며, 연동 시 적용할 공식만 선고정합니다.
+
+9. **커널 네트워크 드롭·재전송률 (*Kernel Drop & Retransmit Rate*)**:
+   $$R_{\text{net}} = \frac{N_{\text{kfree\_skb}(\text{reason}>2)} + N_{\text{tcp\_retransmit}}}{N_{\text{req}}} \times 100\%$$
+10. **커널 지연 꼬리 초과율 (*Kernel Queue Tail-Latency Rate*, `L5 dwell` · `L6 runq`)**:
+    $$R_{\text{tail}} = \frac{|\{ q \in Q \mid \text{dwell\_ns}(q) > \tau_5 \lor \text{runq\_ns}(q) > \tau_6 \}|}{|Q|} \times 100\%$$
+11. **병목·장애 판정 빈도 (*Verdict Fault Rate*)**:
+    $$R_{\text{verdict}} = \frac{N_{\text{VERDICT}\neq\text{OK}}}{N_{\text{traced\_req}}} \times 100\%$$
+
+### 0.4 실측 스냅샷 (`2026-12-11` 기준)
+
+#### ① 기둥 A 실측 — 주요 저장소 실질 변경 빈도($W_7$) · 절차 비중($O_{\text{proc}}$) · 질 지표($Q_{\text{fix}}$)
+
+> 전체 30개 저장소 최근 30일 합계: 총 커밋 `931건` = 절차 메타 커밋 `554건`(**`59.5%`**) + 실질 작업 커밋 `377건` (`fix:`/`revert` `10건`, 전역 $Q_{\text{fix}} = 2.7\%$)
+
+| 저장소 | 7d 전체 | **`W7` (실질)** | 30d 전체 | `W30` (실질) | **`O_proc%`** | `Fix30` | **`Q_fix%`** | `3×3` + 질 판독 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `react-next-spring-postgresql-terraform-aws` | 44 | **`11`** | 76 | 21 | `72.4%` | 7 | **`33.3%`** | **⑨ 고빈도 + 재작업 주의** (`fix:` 3건 중 1건 꼴) |
+| `dev-toolchain` | 32 | **`10`** | 102 | 29 | `71.6%` | 0 | `0.0%` | **②➔③ 경계 주의** (`1계층` 토대, `W7=10`) |
+| `claude-code-agile-hooks` | 61 | **`5`** | 132 | 24 | **`81.8%`** | 2 | **`8.3%`** | **⑤ 중빈도 + ⑥ 동시변경 경보** (커밋 `81.8%`가 절차 메타) |
+| `upkeep` | 29 | **`6`** | 76 | 14 | **`81.6%`** | 0 | `0.0%` | **② 초기 안정화** (`12/09` 이후 정지) |
+| `source-header` | 7 | **`0`** | 169 | 38 | **`77.5%`** | 0 | `0.0%` | **①/④ 안정화 완료** (`W7=0`) |
+| `agent-orchestrator` | 14 | **`1`** | 54 | 9 | **`83.3%`** | 0 | `0.0%` | **④/⑤ 저~중빈도** (대부분 백로그 절차 커밋) |
+| `freeride` | 6 | **`6`** | 13 | 12 | `7.7%` | 1 | **`8.3%`** | **⑤ 중빈도** (트랙 분할·레지스트리 갱신) |
+| `coralstay` | 40 | **`40`** | 42 | 41 | `2.4%` | 0 | `0.0%` | **③/② 집중 정비** (대문 리드미 일괄 개편) |
+| `github-gardenning` | 38 | **`38`** | 38 | 38 | `0.0%` | 0 | `0.0%` | **③/② 집중 정비** (원장·분석·미러 동기화) |
+| `central-docs` | 51 | **`51`** | 51 | 51 | `0.0%` | 0 | `0.0%` | *(예외: 아카이브 스냅샷 발행 커밋)* |
+
+**실제 횡단 파급 — 최근 30일 동시 변경 상위 쌍 ($K_{30}$)**
+
+| 동시 변경 ($K_{30}$) | 저장소 쌍 | 판독 |
 | :---: | :--- | :--- |
-| **`9일`** | `claude-code-agile-hooks` ↔ `dev-toolchain` | 훅 규율 변경과 툴체인·링크 선언이 강하게 결합 — 인터페이스 동결 점검 대상(`③`/`⑥`) |
-| **`9일`** | `claude-code-agile-hooks` ↔ `react-next-spring-postgresql-terraform-aws` | 실제 타겟 작업 중 훅 마찰이 발견되어 훅을 즉시 고치는 진화적 피드백 루프 작동 중 |
-| **`8일`** | `dev-toolchain` ↔ `react-next-spring-postgresql-terraform-aws` | 타겟 런타임·도구 요구가 툴체인 변경을 유발 — 런타임 기준선 동결 시점 점검 |
-| **`7일`** | `claude-code-agile-hooks` ↔ `source-header` · `upkeep` / `dev-toolchain` ↔ `upkeep` | 정책 게이트·서명·툴체인 3축 동반 정비 (`source-header`는 최근 7일 `7회`로 이미 안정화 진입) |
+| **`9일`** | `claude-code-agile-hooks` ↔ `dev-toolchain` | 훅 규율과 툴체인·링크 선언의 강한 결합 (`⑥` 경계 점검) |
+| **`9일`** | `claude-code-agile-hooks` ↔ `react-next-spring-postgresql-terraform-aws` | 실운영 타겟 작업 중 훅 마찰을 즉시 고치는 진화적 피드백 루프 |
+| **`8일`** | `dev-toolchain` ↔ `react-next-spring-postgresql-terraform-aws` | 타겟 런타임 요구가 토대 변경을 유발 — 기준선 동결 시점 점검 |
+| **`7일`** | `claude-code-agile-hooks` ↔ `source-header` · `upkeep` / `dev-toolchain` ↔ `upkeep` | 정책·서명·툴체인 3축 동반 정비 |
 
 <details>
-<summary><strong>전체 30개 저장소 `git log` 실측 원장 펼치기 (`2026-12-11` 기준)</strong></summary>
+<summary><strong>전체 30개 저장소 `git log` 실측 원장 펼치기 (`7d · W7 · 30d · W30 · O_proc% · Fix30 · Q_fix%`)</strong></summary>
 
-| 저장소 | 7일 | 30일 | 누적 | 최근 커밋 |
-| :--- | :---: | :---: | :---: | :---: |
-| `claude-code-agile-hooks` | 61 | 132 | 185 | 2026-12-10 |
-| `central-docs` | 51 | 51 | 51 | 2026-12-10 |
-| `react-next-spring-postgresql-terraform-aws` | 44 | 76 | 79 | 2026-12-10 |
-| `coralstay` | 39 | 41 | 42 | 2026-12-11 |
-| `github-gardenning` | 37 | 37 | 37 | 2026-12-11 |
-| `dev-toolchain` | 32 | 102 | 112 | 2026-12-10 |
-| `upkeep` | 29 | 76 | 133 | 2026-12-09 |
-| `coding-agent-git-commit-tool` | 15 | 25 | 36 | 2026-12-04 |
-| `agent-orchestrator` | 14 | 54 | 58 | 2026-12-10 |
-| `coralstay-software-factory` | 14 | 34 | 48 | 2026-12-10 |
-| `troubleshooting` | 12 | 16 | 32 | 2026-12-08 |
-| `source-header` | 7 | 169 | 242 | 2026-12-09 |
-| `central-docs-collector` | 7 | 14 | 18 | 2026-12-10 |
-| `freeride` | 6 | 13 | 14 | 2026-12-10 |
-| `doctree` | 5 | 11 | 16 | 2026-12-10 |
-| `ebpf-wire-to-code-tracer` | 5 | 5 | 13 | 2026-12-10 |
-| `engineering-baselines` | 4 | 4 | 4 | 2026-12-10 |
-| `engineering-standards` | 4 | 4 | 4 | 2026-12-11 |
-| `bin` | 2 | 2 | 2 | 2026-12-10 |
-| `media-orchestrator` | 2 | 2 | 2 | 2026-12-10 |
-| `requirements-engineering` | 2 | 2 | 2 | 2026-12-10 |
-| `handcrafted-python` | 1 | 8 | 12 | 2026-12-04 |
-| `omnivim` | 1 | 8 | 12 | 2026-12-10 |
-| `cloud-devops` | 1 | 6 | 7 | 2026-12-10 |
-| `networking` | 1 | 1 | 1 | 2026-12-10 |
-| `software-architecture` | 1 | 1 | 1 | 2026-12-10 |
-| `coding-style-refactoring-principles` | 0 | 11 | 12 | 2026-11-29 |
-| `handcrafted-cpp` | 0 | 10 | 11 | 2026-11-26 |
-| `databases` | 0 | 9 | 10 | 2026-11-29 |
-| `handcrafted-java` | 0 | 4 | 5 | 2026-11-26 |
+| 저장소 | 7d | `W7` | 30d | `W30` | `O_proc%` | `Fix30` | `Q_fix%` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `central-docs` | 51 | 51 | 51 | 51 | 0.0% | 0 | 0.0% |
+| `coralstay` | 40 | 40 | 42 | 41 | 2.4% | 0 | 0.0% |
+| `github-gardenning` | 38 | 38 | 38 | 38 | 0.0% | 0 | 0.0% |
+| `react-next-spring-postgresql-terraform-aws` | 44 | 11 | 76 | 21 | 72.4% | 7 | 33.3% |
+| `dev-toolchain` | 32 | 10 | 102 | 29 | 71.6% | 0 | 0.0% |
+| `central-docs-collector` | 7 | 7 | 14 | 13 | 7.1% | 0 | 0.0% |
+| `upkeep` | 29 | 6 | 76 | 14 | 81.6% | 0 | 0.0% |
+| `freeride` | 6 | 6 | 13 | 12 | 7.7% | 1 | 8.3% |
+| `claude-code-agile-hooks` | 61 | 5 | 132 | 24 | 81.8% | 2 | 8.3% |
+| `doctree` | 5 | 5 | 11 | 9 | 18.2% | 0 | 0.0% |
+| `engineering-standards` | 5 | 5 | 5 | 5 | 0.0% | 0 | 0.0% |
+| `engineering-baselines` | 4 | 4 | 4 | 4 | 0.0% | 0 | 0.0% |
+| `ebpf-wire-to-code-tracer` | 5 | 2 | 5 | 2 | 60.0% | 0 | 0.0% |
+| `bin` | 2 | 2 | 2 | 2 | 0.0% | 0 | 0.0% |
+| `media-orchestrator` | 2 | 2 | 2 | 2 | 0.0% | 0 | 0.0% |
+| `requirements-engineering` | 2 | 2 | 2 | 2 | 0.0% | 0 | 0.0% |
+| `agent-orchestrator` | 14 | 1 | 54 | 9 | 83.3% | 0 | 0.0% |
+| `coding-agent-git-commit-tool` | 15 | 1 | 25 | 8 | 68.0% | 0 | 0.0% |
+| `coralstay-software-factory` | 14 | 1 | 34 | 6 | 82.4% | 0 | 0.0% |
+| `troubleshooting` | 12 | 1 | 16 | 1 | 93.8% | 0 | 0.0% |
+| `handcrafted-python` | 1 | 1 | 8 | 8 | 0.0% | 0 | 0.0% |
+| `omnivim` | 1 | 1 | 8 | 6 | 25.0% | 0 | 0.0% |
+| `cloud-devops` | 1 | 1 | 6 | 5 | 16.7% | 0 | 0.0% |
+| `networking` | 1 | 1 | 1 | 1 | 0.0% | 0 | 0.0% |
+| `software-architecture` | 1 | 1 | 1 | 1 | 0.0% | 0 | 0.0% |
+| `source-header` | 7 | 0 | 169 | 38 | 77.5% | 0 | 0.0% |
+| `coding-style-refactoring-principles` | 0 | 0 | 11 | 8 | 27.3% | 0 | 0.0% |
+| `handcrafted-cpp` | 0 | 0 | 10 | 7 | 30.0% | 0 | 0.0% |
+| `databases` | 0 | 0 | 9 | 7 | 22.2% | 0 | 0.0% |
+| `handcrafted-java` | 0 | 0 | 4 | 3 | 25.0% | 0 | 0.0% |
 
 </details>
+
+#### ② 기둥 B 실측 — Claude 훅 실행·마찰 통계 (`~/.claude/hooks-logs/`, `2026-09-10 ~ 12-10`)
+
+| 지표 | 원천 파일 | 실측값 | 비고 |
+| :--- | :--- | :---: | :--- |
+| **도구 실패율 ($E_{\text{tool}}$)** | `nerf-receipts.jsonl` (`32,128`건) | **`2.28%`** (`685 / 30,034`) | 실패 `685건` 중 **`Bash`가 `657건(95.9%)`** (`Read` `19` · `WebFetch` `4` · `Edit` `1`) |
+| **계획 선행 위반률 ($V_{\text{plan}}$)** | `pipeline/*.json` (`25`세션) | **`35.0%`** (`7 / 20`) | 편집 발생 `20세션` 중 `plan_mode` `16` · 사람 승인 `15` · 선편집 경고 `7` |
+| **초안 승격률 ($P_{\text{draft}}$)** | `pipeline/*.json` (`25`세션) | **`72.2%`** (`130 / 180`) | `draft create` `180건` ➔ `draft promote` `130건` |
+| **보조 관측 볼륨** | `dead-rules-audit` · `context-hogs` · `config-watch` · `dead-end` | `3,249` · `1,616` · `98` · `4`건 | 규칙 스코어카드 `127회`, 컨텍스트 과소비 기록 `1,616건` |
+| **훅 물리 차단률 ($B_{\text{hook}}$)** | *(미구현)* | **`측정 불가`** | `sys.exit(2)` 차단 훅 대부분이 차단 로그를 남기지 않는 사각지대 |
+
+#### ③ 기둥 C 현황 — 실서비스 런타임 장애·지연 빈도 (`26 ebpf` ↔ `24 react-next-...`)
+
+| 지표 | 연동 상태 | 현재 값 | 선행 조건 |
+| :--- | :---: | :---: | :--- |
+| **커널 드롭·재전송률 ($R_{\text{net}}$)** | **미연결** | `측정 불가` | `26 ebpf-wire-to-code-tracer`를 `24` Rocky VM/k3s 실운영 타겟에 부착 후 집계 |
+| **커널 큐 지연 초과율 ($R_{\text{tail}}$)** | **미연결** | `측정 불가` | `L5 dwell_ns` · `L6 runq_ns` 임계치($\tau_5, \tau_6$) 정의 및 실트래픽 수집 |
+| **병목·장애 판정 빈도 ($R_{\text{verdict}}$)** | **미연결** | `측정 불가` | `krayctl` `[VERDICT]` 출력의 주기적 스냅샷·원장 환류 연결 |
 
 ---
 
@@ -154,10 +231,10 @@
 <details open>
 <summary><strong>1계층 — 기반 플랫폼 · 역할: 런타임 고정, 통합 CLI 허브, 하드웨어 서명 분리, 프로필 대문 (01 ~ 04)</strong></summary>
 
-#### 01. `dev-toolchain` (`backlog/` 있음 · 현재 `③` 경보)
+#### 01. `dev-toolchain` (`backlog/` 있음 · `②➔③` 경계 주의)
 - **하지 못한 한계**:
   - `[P1]` `~/githubs` 외부 형제 저장소(`~/github-gardenning`, `~/central-docs`)는 아직 `workspace/repos.tsv` 담당 테이블 범위 밖에 있어 `dev-toolchain workspace owner` 조회 시 `unknown`으로 반환됨.
-  - `[P1]` 최근 7일 `32회`(30일 `102회`) 변경 및 `agile-hooks`(`9일`)·타겟(`8일`)과 높은 동시 변경 결합(`③` 경보) — 기준선 안정화 시점 점검 필요.
+  - `[P1]` 최근 7일 실질 작업 `W7=10회`(전체 `32회`, `O_proc=71.6%`) 및 `agile-hooks`(`9일`)·타겟(`8일`)과 높은 동시 변경 결합 — `1계층` 토대 기준선 동결 시점 점검 필요.
 - **아이디어**: `[P2]` 형제 아카이브·설계 저장소까지 포함한 워크스페이스 소유권·심링크 감사 범위 확장 여부 검토.
 - **해야 할 일**:
 
@@ -166,7 +243,7 @@
 - **아이디어**:
 - **해야 할 일**:
 
-#### 03. `upkeep` (`backlog/` 있음 · 현재 `③` 초기 안정화)
+#### 03. `upkeep` (`backlog/` 있음 · `②` 초기 안정화)
 - **하지 못한 한계**:
 - **아이디어**:
 - **해야 할 일**:
@@ -270,9 +347,11 @@
   - `[P2]` `stdio JSONL` 이벤트 스트림 또는 `SSE` 읽기 전용 상태 엔드포인트 경량 노출 검토.
 - **해야 할 일**: `[P1]` `⑤` `DRAFT-9` 기준 임베디드 Apache Lucene 색인·조회 포트 설계 및 목표 스니펫 `Recall@K`·토큰 절감률 실측.
 
-#### 21. `claude-code-agile-hooks` (`backlog/` 있음 · 현재 `⑥` 경보 최상위)
-- **하지 못한 한계**: `[P0]` 최근 7일 `61회`(30일 `132회`) 변경 및 `dev-toolchain`·`react-next-...`와 30일 중 `9일` 동시 변경 발생(`⑥` 경보) — 훅 계약 안정화와 불필요한 마찰 축소 필요.
-- **아이디어**:
+#### 21. `claude-code-agile-hooks` (`backlog/` 있음 · `⑤/⑥` 동시변경 경보)
+- **하지 못한 한계**:
+  - `[P0]` **`sys.exit(2)` 차단 이벤트 로깅 사각지대**: `require_active_task.py` · `pre_commit_check.py` · `protect_tests.py` · `config_guard.py` · `block_stop_if_dirty.py` 등 물리 차단 훅이 차단 횟수·사유를 로그 파일에 남기지 않아 훅 물리 차단률($B_{\text{hook}}$) 측정 불가.
+  - `[P1]` 절차 커밋 오버헤드($O_{\text{proc}} = 81.8\%$) 및 `dev-toolchain`·`react-next-...`와 30일 중 `9일` 동시 변경 결합(`⑥` 경보).
+- **아이디어**: `[P1]` 훅별 `exit 2` 차단 사유·대상 도구·세션 ID를 경량 JSONL(`~/.claude/hooks-logs/hook-blocks.jsonl`)에 기록해 훅 마찰률($B_{\text{hook}}$) 실측 (`owner: claude` 담당 — 착수 시 `backlog draft create`로 인계).
 - **해야 할 일**:
 
 #### 22. `coding-agent-git-commit-tool` (`backlog/` 있음)
@@ -290,28 +369,33 @@
 <details open>
 <summary><strong>4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 원장 · 역할: 풀스택/폴리글랏 검증, eBPF 나노초 실측, 장애 재현, 공개 아카이브 (24 ~ 30)</strong></summary>
 
-#### 24. `react-next-spring-postgresql-terraform-aws` (`backlog/` 있음 · 현재 `⑨` 정상 활성)
+#### 24. `react-next-spring-postgresql-terraform-aws` (`backlog/` 있음 · `⑨` 고빈도 + `Q_fix 33.3%`)
 - **하지 못한 한계**:
-- **아이디어**: `[P2]` `Next.js ↔ Spring Boot` 실시간 상태 스트림 전달 구간에서 `REST + SSE` vs `WebSocket` 프로토콜 선택 실험 타겟으로 활용.
+  - `[P1]` 최근 30일 실질 작업 커밋 `21건` 중 `fix:` `7건`($Q_{\text{fix}} = 33.3\%$, 절차 메타 커밋 `72.4%`) — 리뷰·재작업 비중 모니터링 필요.
+  - `[P1]` 실운영 타겟 서비스이나 아직 **`26 ebpf-wire-to-code-tracer`와 미연결** 상태로, 런타임 커널 장애·지연 지표($R_{\text{net}}, R_{\text{tail}}, R_{\text{verdict}}$) 측정 불가.
+- **아이디어**: `[P2]` `Next.js ↔ Spring Boot` 실시간 상태 스트림 전달 구간에서 `REST + SSE` vs `WebSocket` 프로토콜 선택 실험 타겟 및 `26 ebpf` 실운영 연동 타겟으로 활용 (`owner: claude-other`).
 - **해야 할 일**:
 
 #### 25. `media-orchestrator`
-- **하지 못한 한계**: `[P2]` 초기 스켈레톤 단계 (`docker-compose` 및 워커 구현 예정).
+- **하지 못한 한계**: `[P2]` 초기 스켈레톤 단계 (`docker-compose` 및 워커 구현 예정, `26 ebpf` 미연결).
 - **아이디어**: `[P2]` Python FastAPI 게이트웨이 ↔ Protobuf/gRPC ↔ Go 워커 경계를 `ebpf-wire-to-code-tracer` 실측 대상으로 활용.
 - **해야 할 일**:
 
 #### 26. `ebpf-wire-to-code-tracer` (`backlog/` 있음)
 - **하지 못한 한계**:
   - `[P0]` `BPF_RINGBUF_OUTPUT(events, 1 << 16)`이 `256 MB` 고정 커널 메모리를 점유하나 `s_cgroup_low_headroom`(`< 64 MB`) 가드가 LRU 해시맵만 축소해 소형 컨테이너(`128~256 MB`)에서 `ENOMEM`/OOM 위험이 남으며, `-m`(`--min-latency-us`) 필터가 유저 공간 사후 드롭 방식이라 고부하 RingBuf 대역폭을 줄이지 못함.
+  - `[P1]` **실운영 서비스(`24 react-next-spring-postgresql-terraform-aws`)와 아직 미연결** — 현재는 자체 Rocky VM 5대 검증 시나리오만 구동되며 실서비스 장애 빈도($R_{\text{net}}, R_{\text{tail}}, R_{\text{verdict}}$) 미수집.
   - `[P2]` 단일 TCP 소켓 위 HTTP/2·gRPC 동시 스트림 멀티플렉싱(`sock_req_map` 1소켓=1`req_id`)과 M:N 유저 공간 코루틴(Go `goid`, Rust `Tokio`, JVM Virtual Thread — `active_ctx_map` OS `TID` 키)은 런타임 ABI 파편화 및 Verifier 복잡도 억제를 위해 현 단계 명시적 비목표(Non-Goals)로 선을 그음 (`decision-1`).
   - `[P2]` `trace_dashboard.html` 갱신이 정적 파일 방식이며 `tracer_agent.py`(LLM 병목 해석기)의 실시간 vs 사후 오프라인 RCA 경계가 미확정됨.
 - **아이디어**:
   - `[P0]` **트랙 C 채택 (`decision-1`)**: 언어 비종속적 프로덕션 SLA 하드닝(`DRAFT-1`·`DRAFT-2`)과 커널 내 계층별(L2~L7) `BPF_PERCPU_ARRAY` `log2` 지연 히스토그램 상시 집계(`0 B` 전송) + 꼬리 지연 스파이크(Tail Exemplar) 선별 방출 2단 엔진(`DRAFT-3`) 결합.
+  - `[P1]` `24 react-next-spring-postgresql-terraform-aws` Rocky VM/k3s 환경에 `krayctl`을 부착해 실서비스 런타임 장애·지연 빈도(`기둥 C`) 실측 파이프라인 연결.
   - `[P2]` 커널 데몬 ➔ 웹 대시보드 구간 `SSE` vs `WebSocket` 지연·부하 실측 및 무-LLM `[VERDICT]` 규칙 판정 대비 LLM RCA 에이전트 효용 검증.
 - **해야 할 일**:
   - `[P0]` `⑧` `DRAFT-1`: `256 MB` 고정 RingBuf의 `s_cgroup_low_headroom` 동적 축소 연동 및 `--ringbuf-mb` 옵션 추가.
   - `[P1]` `⑧` `DRAFT-2`: 리눅스 표준 커널 프로파일링(`bpf_stats_enabled`, `veristat`, `kretprobe nmissed`) 및 개방 루프 Zero-Drop RPS / `Δp99.9` SLA 성적표 수립.
   - `[P1]` `⑧` `DRAFT-3`: 커널 내 L2~L7 상시 `log2` 지연 히스토그램 + 꼬리 지연 Exemplar 선별 방출 2단 엔진 구현.
+  - `[P1]` `⑤` `24` 실운영 타겟 서비스와 `ebpf-wire-to-code-tracer` 연동 및 `R_net` · `R_tail` · `R_verdict` 실측 착수.
 
 #### 27. `troubleshooting` (`backlog/` 있음)
 - **하지 못한 한계**:
@@ -320,7 +404,7 @@
 
 #### 28. `central-docs-collector`
 - **하지 못한 한계**:
-- **아이디어**: `[P2]` 주간/마일스톤별 30개 저장소 `git log` 변경 빈도·동시 변경(Temporal Coupling) 및 실패·수정(fix/revert) 비율 스냅샷 자동 집계 스크립트 확장 검토.
+- **아이디어**: `[P2]` 주간/마일스톤별 30개 저장소 `git log`(기둥 A) 및 `~/.claude/hooks-logs/`(기둥 B) 스냅샷 자동 집계 확장 검토.
 - **해야 할 일**:
 
 #### 29. `central-docs`
@@ -329,8 +413,8 @@
 - **해야 할 일**: `[P2]` `⑦` 추후 온라인 서점(알라딘·예스24·교보문고 등) 주문내역 CSV 확보 시 결제일 단위로 소장 시점 상·하한 폭 좁히기.
 
 #### 30. `github-gardenning`
-- **하지 못한 한계**: `[P2]` 상단 `0.2` `git log` 실측 스냅샷이 현재 수동 1회 집계 표이므로 마일스톤마다 갱신이 필요함.
-- **아이디어**: `[P2]` `0.2` 변경 빈도·동시 변경 표를 재실행 가능한 단일 Python 스크립트로 표준화하고, 커밋 중 `fix:`/`revert` 비율(재작업률) 지표 추가 검토.
+- **하지 못한 한계**: `[P2]` 상단 `0.4` 실측 스냅샷(`git log` + Claude 훅 통계)이 수동 1회 집계 표이므로 마일스톤마다 갱신이 필요함.
+- **아이디어**: `[P2]` `0.3`의 기둥 A(`W_d, O_proc, K_30, Q_fix`) · 기둥 B(`E_tool, V_plan, P_draft, B_hook`)를 단일 Python 스크립트로 자동 집계해 `0.4` 스냅샷 표를 갱신하는 구조 검토.
 - **해야 할 일**:
 
 </details>
