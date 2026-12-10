@@ -28,9 +28,9 @@
 - **해야 할 일**: 
 
 ### 03. `coralstay` (`.github-profile`)
-- **하지 못한 한계**: `.github-profile` 저장소 자체에는 `backlog/`가 없으며, 설계 원본은 `github-gardenning/GITHUB_PROFILE_README.md`에서 관리 후 담당 세션(`claude`)이 동기화하는 2단 구조임.
+- **하지 못한 한계**: `.github-profile` 저장소 자체에는 `backlog/`가 없어 초안·아이디어는 `github-gardenning/PROJECT_LIMITS_AND_IDEAS.md`에서 먼저 갈무리함 (`owner: antigravity`).
 - **아이디어**: 외부 직무용 포장 없이 **텍스트로 이루어진 모든 파일을 실행 코드와 단위 테스트로 가져와 Agent OS 위에서 소프트웨어를 만드는 시스템 엔지니어링 작업장** 정체성을 담백하게 유지하고, 저장소별 CLI 진입점과 미결 설계 분기점(`? 여기에 꽂을까 말까?`)을 투명하게 노출.
-- **해야 할 일**: `github-gardenning/GITHUB_PROFILE_README.md` 갱신본을 `.github-profile/README.md`에 동기화 반영.
+- **해야 할 일**: 
 
 ---
 

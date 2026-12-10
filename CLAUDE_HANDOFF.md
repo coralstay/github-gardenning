@@ -25,8 +25,8 @@
 | 1 | `Done` | 높음 | [`~/githubs/coralstay-software-factory`](file:///Users/coralstay/githubs/coralstay-software-factory) | `design/build-diagrams.py` 실행 권한(`+x`)은 `TASK-25`(`d53d0d7`)에서 병합 완료 | 처리 완료 (추가 조치 불필요) |
 | 2 | `Done` | 높음 | [`~/githubs/.github-profile`](file:///Users/coralstay/githubs/.github-profile) (`coralstay/coralstay`) | `main` 브랜치, 워킹 트리 clean (`README.md` 55종 드리프트 반영 완료 확인) | 처리 완료 (추가 조치 불필요) |
 | 3 | `Open` | 중간 | [`~/githubs/troubleshooting`](file:///Users/coralstay/githubs/troubleshooting) | `main` 브랜치, `M troubleshooting-1.md` (미커밋 수정분 존재) | `git diff` 검토 후 `ai-claude-code` 서명으로 커밋·푸시 또는 보류 여부 결정 |
-| 4 | `Open` | 선택 | [`~/githubs/dev-tools/dev-toolchain`](file:///Users/coralstay/githubs/dev-tools/dev-toolchain) | `opensource/in-use/{Backlog.md,docker-compose,infracost}/upstream`은 이미 `fetch/pull` 최신화 완료, Homebrew `docker-compose` `5.8.0`·`infracost` `2.21.0` 업그레이드 완료. 다만 [`.tool-versions`](file:///Users/coralstay/githubs/dev-tools/dev-toolchain/.tool-versions)의 `# @oss` 핀은 아직 구버전(`Backlog.md v1.55.3`, `docker-compose v5.6.1`, `infracost v0.10.47`) 유지 중 | 최신 태그(`Backlog.md v1.57.4`, `docker-compose v5.8.0`, `infracost v0.10.51`)로 `.tool-versions` 핀 상향 여부를 결정하고, 상향 시 `dev-toolchain sync`로 `.bundle`·`<tag>/` 재생성 후 커밋 |
-| 5 | `Open` | **최우선** | [`~/githubs/.github-profile`](file:///Users/coralstay/githubs/.github-profile) (`coralstay/coralstay`, `owner: claude`) | 대문 최신 원고 [`GITHUB_PROFILE_README.md`](./GITHUB_PROFILE_README.md) 갱신 완료 (`2026-12-10`: ① 순수 Agent OS·소프트웨어 엔지니어링 작업장 톤 고정 ② 입력 대상 ‘텍스트로 이루어진 모든 파일’ 일반화 및 `STEP 1 PICK ➔ STEP 2 ORCH` 임베디드 **Apache Lucene** 역색인 선별 반영 ③ 23개 저장소별 `CLI 도구` 열 추가 ④ Mermaid `CLI ↔ CLI` / `CLI·데몬 ↔ 웹페이지` 프로토콜 선택 및 `? 여기에 꽂을까 말까?` LLM 배치 분기점 반영 ⑤ `234권` 전수 판권지 Vision OCR 재검증 반영) | [`GITHUB_PROFILE_README.md`](./GITHUB_PROFILE_README.md) 내용을 [`~/githubs/.github-profile/README.md`](file:///Users/coralstay/githubs/.github-profile/README.md)에 그대로 동기화 후 `ai-claude-code` 서명으로 커밋·`origin/main` 푸시 |
+| 4 | `Done` | 선택 | [`~/githubs/dev-tools/dev-toolchain`](file:///Users/coralstay/githubs/dev-tools/dev-toolchain) | `2026-12-10` 담당 조정으로 `owner: antigravity`로 이관 완료 (`.github-profile`, `upkeep`, `dev-tools/dev-toolchain`, `dev-tools/source-header` 4종) | 이관 완료 (Antigravity 직접 담당) |
+| 5 | `Done` | **최우선** | [`~/githubs/.github-profile`](file:///Users/coralstay/githubs/.github-profile) (`coralstay/coralstay`, `owner: antigravity`) | `2026-12-10` 담당 조정으로 `owner: antigravity`로 이관 후 [`GITHUB_PROFILE_README.md`](./GITHUB_PROFILE_README.md) 최신본을 [`~/githubs/.github-profile/README.md`](file:///Users/coralstay/githubs/.github-profile/README.md)에 직접 동기화·커밋·푸시 완료 | 처리 완료 (추가 조치 불필요) |
 | 6 | `Open` | 선택 | [`~/githubs/toy-project/react-next-spring-postgresql-terraform-aws`](file:///Users/coralstay/githubs/toy-project/react-next-spring-postgresql-terraform-aws) (`owner: claude-other`) | 원격 `PUBLIC` 전환 완료 (`2026-12-04`, `gitleaks` 실 시크릿 0건 확인). 로컬 `task/TASK-36` 진행 중 | 담당 세션(`claude-other`) 작업 완료 시 `origin/main` 병합·푸시 |
 | 7 | `Open` | 높음 | [`~/githubs/dev-tools/ebpf-wire-to-code-tracer`](file:///Users/coralstay/githubs/dev-tools/ebpf-wire-to-code-tracer) (`owner: claude-other`) | 로컬 미커밋 수정 41개 보존 중. 내부 [`references/experiment_archives/03_audit_session_full_dialogue_transcript.md`](file:///Users/coralstay/githubs/dev-tools/ebpf-wire-to-code-tracer/references/experiment_archives/03_audit_session_full_dialogue_transcript.md)(과거 커리어 질의응답 대화록) 및 `README.md`(`#L367`, `#L398`) 정리 대기 (`backlog/` 없음) | 담당 세션(`claude-other`)에서 순수 커널·시스템 엔지니어링 범위 밖의 과거 커리어 대화록 삭제(또는 비공개 격리) 및 문서 문구 정리 처리 |
 | 8 | `Open` | 높음 | [`~/githubs/coralstay-software-factory/components/agent-orchestrator`](file:///Users/coralstay/githubs/coralstay-software-factory/components/agent-orchestrator) (`owner: claude`) | `backlog draft create`로 **`DRAFT-9`** (`축적된 코드 중 태스크에 주입할 참고 코드를 Apache Lucene 역색인 검색으로 선별한다`) 생성 및 `ai-antigravity` 서명 커밋(`c0bc50e`) 완료 (코드·설정 미수정) | `DRAFT-9` 검토·푸시 및 착수 시 태스크 승격(`backlog draft promote`) |
@@ -40,12 +40,11 @@
 
 ## Claude Code에 붙여 넣을 프롬프트 예시
 
-### 1) `claude` 담당 세션용 (대문 동기화 + 백로그 초안 2건 반영)
+### 1) `claude` 담당 세션용 (백로그 초안 2건 반영)
 ```text
-~/github-gardenning/CLAUDE_HANDOFF.md 의 #5, #8, #9 항목을 처리해 줘. (외부 직무·커리어 서사 없이 순수 Agent OS·소프트웨어 엔지니어링 원문 그대로 유지할 것)
-1) .github-profile (coralstay/coralstay): ~/github-gardenning/GITHUB_PROFILE_README.md 최신본을 ~/githubs/.github-profile/README.md 에 바이트 단위로 그대로 동기화하고 ai-claude-code 서명으로 커밋·origin/main 푸시해 줘.
-2) coralstay-software-factory: backlog/drafts/ 의 DRAFT-1(CLI·웹 프로토콜 선택 기준 및 파이프라인 LLM 에이전트 배치 경계 정립, 커밋 46ac5da)을 검토해 origin/main 에 푸시하거나 태스크 승격 여부를 처리해 줘.
-3) agent-orchestrator: backlog/drafts/ 의 DRAFT-9(Apache Lucene 참고 코드 역색인 선별, 커밋 c0bc50e)를 검토해 origin/main 에 푸시하거나 태스크 승격 여부를 처리해 줘.
+~/github-gardenning/CLAUDE_HANDOFF.md 의 #8, #9 항목을 처리해 줘.
+1) coralstay-software-factory: backlog/drafts/ 의 DRAFT-1(CLI·웹 프로토콜 선택 기준 및 파이프라인 LLM 에이전트 배치 경계 정립, 커밋 46ac5da)을 검토해 origin/main 에 푸시하거나 태스크 승격 여부를 처리해 줘.
+2) agent-orchestrator: backlog/drafts/ 의 DRAFT-9(Apache Lucene 참고 코드 역색인 선별, 커밋 c0bc50e)를 검토해 origin/main 에 푸시하거나 태스크 승격 여부를 처리해 줘.
 ```
 
 ### 2) `claude-other` 담당 세션용 (`ebpf-wire-to-code-tracer` 내 과거 커리어 대화록 정리 시)
