@@ -2,7 +2,7 @@
 
 # coralstay
 
-**문서·지식의 코드화 · 태스크-코드 추적 (`Backlog.md`) · 붕괴 지점 실측 · CLI · 프롬프트 기반 AI 개발 실험**
+**문서·지식의 코드화 · 태스크-코드 추적 (`Backlog.md`) · 붕괴 지점 실측 · CLI·프롬프트 기반 AI 개발 실험**
 
 `CLI & Prompt Control` · `Agent Harness` · `Evolutionary Architecture` · `Deterministic Verification`
 
@@ -31,7 +31,7 @@
 
 ## 공유 프롬프트 · 의사결정 · 서지 공개 아카이브
 
-개발 과정에서 주고받은 **자연어 프롬프트 원문(PII·시크릿 정화 완료)**, **5계층 맥락·의사결정 계보**, **프롬프트 ➔ 코드 인과 분석**, **234권 서재 재검증 원장**은 모두 공개 저장소로 투명하게 공유합니다 *(수집은 주기적 백그라운드 알림 없이 필요 시 `central-docs` 수동 스냅샷으로 갱신합니다)*.
+개발 과정에서 주고받은 **자연어 프롬프트 원문(PII·시크릿 정화 완료)**, **프롬프트·맥락 5계층·의사결정 계보**, **프롬프트 ➔ 코드 인과 분석**, **234권 서재 재검증 원장**은 모두 공개 저장소로 투명하게 공유합니다 *(수집은 주기적 백그라운드 알림 없이 필요 시 `central-docs` 수동 스냅샷으로 갱신합니다)*.
 
 | 공개 자산 | 바로가기 | 포함된 내용 |
 | :--- | :--- | :--- |
@@ -57,7 +57,7 @@ flowchart TD
         ENV["dev-toolchain · bin · upkeep<br/>런타임·오프라인 오픈소스 48종·통합 CLI 57종 고정<br/>사람(Touch ID) / AI 서명 키 물리 분리"]
     end
 
-    subgraph STEP1["2. 텍스트 파일 인제스천 · 검증 코드 축적 · 검색 선별 (freeride · doctree · Apache Lucene)"]
+    subgraph STEP1["2. 지식 코드화(인제스천) · 검증 코드 축적 · 검색 선별 (freeride · doctree · Apache Lucene)"]
         DOCTREE["doctree (CLI: doctree)<br/>텍스트로 이루어진 모든 파일을 구조화하고<br/>코드 실습·검증 스켈레톤 생성"]
 
         subgraph TRACKS["freeride 하위 실행 트랙 (독립 실습 저장소 8종 + 확장 스캐폴딩 9종)"]
@@ -122,20 +122,20 @@ flowchart TD
 
 ## 1. 30개 저장소 아키텍처 카탈로그
 
-> **위계 · 종속 트리(한눈에 보기)**, **접이식 CLI · 종속 색인표**, **전체 폭 상세 카드** 3단계로 구성해 소속 위계(`상위 ➔ 하위`)와 의존 방향(`← / ➔`)을 줄바꿈 압박 없이 따라갈 수 있게 정리했습니다.
+> **위계 · 종속 트리(한눈에 보기)**, **접이식 CLI · 종속 색인표**, **계층별 접이식 상세 카드(`1계층 ~ 4계층`)** 3단계로 구성해 소속 위계(`상위 ➔ 하위`)와 의존 방향(`← / ➔`)을 부담 없이 따라갈 수 있게 정리했습니다.
 
 ### 30개 저장소 위계 · 종속 트리
 
 > 기호 구분: `├── / └──` 직접 소속(상위 루트 → 하위 저장소) · `└─▶` 1:1 발행(수집기 → 공개 원장) · `← / ➔` 의존(입력·참조) · 제어 · 검증 · 환류
 
 ```text
-[1계층 · 기반 플랫폼 — 전 저장소 공통 토대]
+[1계층 — 기반 플랫폼 · 역할: 전 저장소 공통 토대]
   01 dev-toolchain — 런타임·저장소 배치·링크 SSOT (➔ 02 · 로컬 전 저장소 28종 드리프트 검증)
-  02 bin — 57종 통합 CLI 허브 (← 01 매니페스트 · 자체 CLI 저장소 18종 링크 집약)
-  03 upkeep — 3신원 하드웨어 서명·운영 가드 (➔ 전 저장소 서명 · 21 승인 키 제공)
+  02 bin — 57종 통합 CLI 허브 (← 01 매니페스트 · 자체 CLI 18종 + @oss 39종 링크 집약)
+  03 upkeep (비공개) — 3신원 하드웨어 서명·운영 가드 (➔ 전 저장소 서명 · 21 승인 키 제공)
   04 coralstay — GitHub 프로필 대문 (← 01~30 카탈로그 · 30 분석 반영)
 
-[2계층 · 지식 인제스천 · 실행 검증 — 텍스트 ➔ 검증 코드]
+[2계층 — 지식 코드화 · 실행 검증 · 역할: 책·문서 원문 ➔ 검증 코드·실험]
   05 freeride — 상위 루트 · layout.yaml 규약 (← 01 심링크)
   ├── 06 doctree — 하위 컨트롤러 CLI (➔ 07~14 + 확장 9트랙 스캐폴딩·추출 제어)
   ├── 07 handcrafted-python — 하위 실습 트랙 (← 05·06)
@@ -148,7 +148,7 @@ flowchart TD
   └── 14 coding-style-refactoring-principles — 하위 실습 트랙 (← 05·06 ➔ 21·리뷰 규칙 환류)
   15 omnivim — 독립 에디터·채점 도구 (➔ 07~14 및 전 저장소 편집)
 
-[3계층 · 공학 기준 · 요구공학 · Agent OS — 설계 · 격리 실행 · 게이트]
+[3계층 — 공학 기준 · 요구공학 · Agent OS · 역할: 설계 · 격리 실행 · 게이트]
   16 engineering-standards — 3대 공학 표준 참고 원장 (➔ 17·19·테스트 게이트 참고)
   17 requirements-engineering — 상류 SRS·RTM 린터 · P0/P1/P2 기준 (← 16 참고 ➔ 19~21 입력 검증)
   18 engineering-baselines — CLI 계약 감사기 (➔ 02 등록 자체 CLI 18종 감사)
@@ -158,7 +158,7 @@ flowchart TD
   └── 22 coding-agent-git-commit-tool — 하위 컴포넌트 · 커밋 (← 19 · 태스크·에이전트 출처 트레일러)
   23 source-header — 독립 정책 린터 (➔ 전 저장소 소스·테스트 4절 헤더 검사)
 
-[4계층 · 타겟 워크로드 · 커널 관측 · 장애 · 공개 원장 — 실행 ➔ 실측 ➔ 환류]
+[4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 원장 · 역할: 실행 ➔ 실측 ➔ 환류]
   24 react-next-spring-postgresql-terraform-aws — 풀스택 검증 타겟 (← 3계층 적용 대상)
   25 media-orchestrator — 폴리글랏 gRPC 타겟 (← 3계층 적용 대상)
   26 ebpf-wire-to-code-tracer — 커널 나노초 계측 (← 24·25 실측 ➔ 3계층 태스크 환류)
@@ -175,7 +175,7 @@ flowchart TD
 | :--- | :--- | :--- | :--- |
 | **01** [dev-toolchain](https://github.com/coralstay/dev-toolchain) | `1계층` 기반 | 독립 SSOT ➔ `02`·로컬 28종 검증 | `dev-toolchain`, `dev-toolchain-uninstall` |
 | **02** [bin](https://github.com/coralstay/bin) | `1계층` 기반 | ← `01` 매니페스트 · 자체 CLI 18종 집약 | `~/githubs/bin/*` *(57종 통합 허브)* |
-| **03** [upkeep](https://github.com/coralstay/upkeep) | `1계층` 기반 | 독립 거버넌스 ➔ 전 저장소 서명 · `21` 키 검증 | `scripts/{reinit-preview,reinit,archive-transfer,install-antigravity-rules}.sh`, `scripts/identity/apply-identity.sh` |
+| **03** [upkeep](https://github.com/coralstay/upkeep) *(비공개)* | `1계층` 기반 | 독립 거버넌스 ➔ 전 저장소 서명 · `21` 키 검증 | `scripts/{reinit-preview,reinit,archive-transfer,install-antigravity-rules}.sh`, `scripts/identity/apply-identity.sh` |
 | **04** [coralstay](https://github.com/coralstay/coralstay) | `1계층` 기반 | ← `01~30` 명세 · `30` 분석 반영 | — *(정적 프로필 엔트리포인트)* |
 | **05** [freeride](https://github.com/coralstay/freeride) | `2계층` 지식 | **상위 루트** (`← 01`) ➔ `06~14` + 9트랙 규약 | — *(`layout.yaml` · `doctree` CLI 제어)* |
 | ↳ **06** [doctree](https://github.com/coralstay/doctree) | `2계층` 지식 | `05` 하위 컨트롤러 ➔ `07~14` + 9트랙 제어 | `doctree` *(19종 서브커맨드)* |
@@ -208,7 +208,10 @@ flowchart TD
 
 ---
 
-### [1계층 · 기반 플랫폼] 런타임 고정 · 통합 CLI 허브 · 하드웨어 서명 분리 · 엔트리포인트 (`4개`)
+### 계층별 저장소 상세 카드 (`1계층 ~ 4계층` — 삼각형 클릭해 펼치기)
+
+<details>
+<summary><strong>1계층 — 기반 플랫폼 · 역할: 런타임 고정, 통합 CLI 허브, 하드웨어 서명 분리, 프로필 대문 (4개)</strong></summary>
 
 #### 01. [dev-toolchain](https://github.com/coralstay/dev-toolchain) · CLI: `dev-toolchain`, `dev-toolchain-uninstall`
 - **위계 · 종속**: `1계층 기반 최상위 SSOT` · 독립 루트 ➔ **`02 bin` 링크 선언** 및 로컬 전 저장소(`28종`) 런타임·배치 드리프트 검증 (`05 freeride`에서 심링크 참조)
@@ -219,20 +222,20 @@ flowchart TD
 - **To-do (`P0·P1·P2`)**: [`backlog/drafts/`](https://github.com/coralstay/dev-toolchain/tree/main/backlog/drafts)
 
 #### 02. [bin](https://github.com/coralstay/bin) · CLI: `~/githubs/bin/*` *(57종 통합 CLI 허브)*
-- **위계 · 종속**: `1계층 기반 허브` · ← **`01 dev-toolchain`** 매니페스트(`links.tsv`·`tools.tsv`) ➔ 자체 CLI 저장소 `18종` + `@oss` `39종` 단일 `PATH` 집약 (`18 engineering-baselines`의 감사 대상)
-- **설계 배경**: 하위 20여 개 저장소별 실행 경로 파편화와 시스템 전역 바이너리 혼입 드리프트를 단일 허브로 통합
+- **위계 · 종속**: `1계층 기반 허브` · ← **`01 dev-toolchain`** 매니페스트(`links.tsv`·`tools.tsv`) ➔ 자체 CLI `18종` + `@oss` `39종` 단일 `PATH` 집약 (`18 engineering-baselines`의 감사 대상)
+- **설계 배경**: 여러 저장소별 실행 경로 파편화와 시스템 전역 바이너리 혼입 드리프트를 단일 허브로 통합
 - **핵심 책임**: 자체 제작 도구 `18종`과 핀 고정 `@oss` 오픈소스 도구 `39종`을 단일 POSIX 상대 심볼릭 링크(`57종`) 허브로 집약
 - **참조 · 트리거**: `dev-toolchain/workspace/{links,tools}.tsv` 매니페스트
 - **산출물**: 단일 `PATH` 실행 진입점 허브 및 57종 CLI 카탈로그
 - **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #02-bin`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#02-bin)
 
-#### 03. [upkeep](https://github.com/coralstay/upkeep) · CLI: `scripts/{reinit-preview,reinit,archive-transfer,install-antigravity-rules}.sh`, `scripts/identity/apply-identity.sh`
+#### 03. [upkeep](https://github.com/coralstay/upkeep) · *(비공개 저장소)* · CLI: `scripts/{reinit-preview,reinit,archive-transfer,install-antigravity-rules}.sh`, `scripts/identity/apply-identity.sh`
 - **위계 · 종속**: `1계층 기반 거버넌스` · 독립 루트 ➔ 전 저장소 3신원 서명·운영 가드 제공, **`21 claude-code-agile-hooks`** 가 Touch ID 승인 서명 검증 (`27 troubleshooting`에 Secretive 장애 RCA 기록)
 - **설계 배경**: 사람의 최종 승인권(Touch ID)과 AI 에이전트 서명 신원을 암호학적으로 분리하고 운영 사고 예방
 - **핵심 책임**: Secure Enclave 기반 3신원(`human` / `ai-claude-code` / `ai-antigravity`) SSH 서명 분리, 저장소 재초기화·이관 가드 및 운영 마찰 기록
 - **참조 · 트리거**: 하드웨어 공개키, 운영 백로그 스펙, 사용자 Touch ID 서명 이벤트
 - **산출물**: 분리된 Git 서명 환경, 아카이브 이관·재초기화 스크립트 및 런북
-- **To-do (`P0·P1·P2`)**: [`backlog/drafts/`](https://github.com/coralstay/upkeep/tree/main/backlog/drafts)
+- **To-do (`P0·P1·P2`)**: [`backlog/drafts/`](https://github.com/coralstay/upkeep/tree/main/backlog/drafts) *(비공개 저장소 — 소유자만 열람)*
 
 #### 04. [coralstay](https://github.com/coralstay/coralstay) · *(정적 프로필 엔트리포인트)*
 - **위계 · 종속**: `1계층 진입점` · ← **`01~30` 전 저장소 명세** 및 **`30 github-gardenning`** 분석·설계 원본 참조 ➔ 프로필 대문 및 로컬 루트 `~/githubs/README.md` 제공
@@ -242,9 +245,10 @@ flowchart TD
 - **산출물**: `github.com/coralstay` 프로필 대문 및 로컬 루트(`~/githubs/README.md`) 가이드
 - **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #04-coralstay`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#04-coralstay)
 
----
+</details>
 
-### [2계층 · 지식 인제스천 · 검증 샌드박스] 텍스트 기반 파일의 코드화 및 다언어 실행 검증 (`11개`)
+<details>
+<summary><strong>2계층 — 지식 코드화 · 실행 검증 · 역할: 책·문서 원문의 코드화 및 다언어·DB·클라우드·아키텍처·네트워크 실험 (11개)</strong></summary>
 
 #### 05. [freeride](https://github.com/coralstay/freeride) · `[상위 루트]` · *(`layout.yaml` 매니페스트 · `doctree` CLI로 제어)*
 - **위계 · 종속**: `2계층 상위 루트` · ← `01 dev-toolchain`(심링크) ➔ 하위 컨트롤러 **`06 doctree`** + 하위 독립 저장소 **`07~14`**(8종) + 확장 스캐폴딩 9트랙의 `layout.yaml` 규약 정의
@@ -334,13 +338,13 @@ flowchart TD
 - **산출물**: 멀티 에디터 동기화 설정 및 무-LLM 결정론적 바이트 채점 결과
 - **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #15-omnivim`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#15-omnivim)
 
-> **확장 스캐폴딩 트랙 (`freeride`) 및 구 이력 보관 조직**:
+> **확장 스캐폴딩 트랙 (`freeride`)**:
 > - [`freeride/layout.yaml`](https://github.com/coralstay/freeride/blob/main/layout.yaml)에는 독립 Git 저장소 8종 외에 확장 스캐폴딩 트랙 9종(`handcrafted-ts`, `math`, `it-certifications`, `law`, `business`, `real-estate`, `architecture`, `learning`, `research`)이 정의되어 있으며, 저작권 원본(`contents/`·`content_data/`·`.opensource/`)은 3중 격리한 채 순수 카타 스켈레톤 골격만 [`freeride`](https://github.com/coralstay/freeride) 저장소에서 직접 추적·공유합니다.
-> - 재초기화 이전의 초기 실험 커밋·PR·이슈 원형(18개 저장소)은 읽기 전용 보관 조직 **[coralstay-archive](https://github.com/coralstay-archive)** 에 전부 공개(`Public · Archived`)되어 있습니다.
 
----
+</details>
 
-### [3계층 · 공학 기준 · 요구공학 · Agent OS · 정책 게이트] 표준 원서 · 요구공학 · CLI 감사 · 백로그 격리 실행 (`8개`)
+<details>
+<summary><strong>3계층 — 공학 기준 · 요구공학 · Agent OS · 역할: 표준 참고 원장, 요구사항·CLI 감사, 백로그 격리 실행 및 정책 게이트 (8개)</strong></summary>
 
 #### 16. [engineering-standards](https://github.com/coralstay/engineering-standards) · *(3대 공학 표준 원서 참고 원장 · `raw/` 5종 PDF 격리 — 참고용)*
 - **위계 · 종속**: `3계층 최상위 공학 참고 원장 (dev-tools/)` · 독립 원서 참고 저장소 ➔ **`17 requirements-engineering`** · **`19 coralstay-software-factory`** · 테스트 게이트의 기준 참고 *(참고용)*
@@ -406,9 +410,10 @@ flowchart TD
 - **산출물**: 헤더·설계 메타데이터 린트 리포트(`exit 0/1`) 및 표준 헤더 보일러플레이트
 - **To-do (`P0·P1·P2`)**: [`backlog/drafts/`](https://github.com/coralstay/source-header/tree/main/backlog/drafts)
 
----
+</details>
 
-### [4계층 · 타겟 워크로드 · 커널 관측 · 감사 원장] 풀스택/폴리글랏 런타임 · eBPF 실측 · 아카이브 역추적 (`7개`)
+<details>
+<summary><strong>4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 원장 · 역할: 풀스택/폴리글랏 검증, eBPF 나노초 실측, 장애 재현, 공개 아카이브 (7개)</strong></summary>
 
 #### 24. [react-next-spring-postgresql-terraform-aws](https://github.com/coralstay/react-next-spring-postgresql-terraform-aws) · CLI: `./scripts/{dev-stack,vm,k8s,deploy-backend,deploy-frontend,cost,cost-guard,test,e2e}.sh`
 - **위계 · 종속**: `4계층 독립 검증 타겟 (toy-project/)` · ← **3계층(`19~23`) Agent OS·게이트** 적용 대상 (`11` 인프라·관찰성 참고) ➔ **`26 ebpf-wire-to-code-tracer`** 커널 실측 대상
@@ -466,6 +471,10 @@ flowchart TD
 - **산출물**: 9편의 프롬프트-코드 프로비넌스 분석 보고서 및 워크스페이스 종합 아키텍처 맵
 - **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #30-github-gardenning`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#30-github-gardenning)
 
+</details>
+
+> **구 이력 보관 조직**: 재초기화 이전의 초기 실험 커밋·PR·이슈 원형(18개 저장소)은 읽기 전용 보관 조직 **[coralstay-archive](https://github.com/coralstay-archive)** 에 전부 공개(`Public · Archived`)되어 있습니다.
+
 ---
 
 ## 2. 우선순위 기준 (`P0·P1·P2`) · 앞으로 할 일 · 아키텍처 분기점 · 한계 원장
@@ -498,5 +507,7 @@ flowchart TD
 ├── opensource/                  # 48종 외부 오픈소스 Git Bundle (.bundle + 태그별 워크트리, Fork 0개)
 ├── toy-project/                 # [24] 풀스택 · 리눅스 VM · 클라우드 경계 검증 타겟
 ├── troubleshooting/             # [27] 실전 장애 붕괴 조건 규명 · 100% 재현 코드 아카이브
-└── upkeep/                      # [03] 하드웨어 서명 신원 분리 · 저장소 운영 가드
+└── upkeep/                      # [03] 하드웨어 서명 신원 분리 · 저장소 운영 가드 (비공개 저장소)
 ```
+
+*(공개 발행 원장 `[29] central-docs`와 분석·한계 원장 `[30] github-gardenning`은 `~/githubs` 외부 형제 저장소로 분리되어 있습니다.)*

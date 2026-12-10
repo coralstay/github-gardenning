@@ -60,7 +60,8 @@
 
 ## 3. 30개 저장소별 하지 못한 한계 · 아이디어 · 해야 할 일
 
-### [1계층 · 기반 플랫폼] 런타임 고정 · 통합 CLI 허브 · 하드웨어 서명 분리 · 엔트리포인트 (`01 ~ 04`)
+<details open>
+<summary><strong>1계층 — 기반 플랫폼 · 역할: 런타임 고정, 통합 CLI 허브, 하드웨어 서명 분리, 프로필 대문 (01 ~ 04)</strong></summary>
 
 #### 01. `dev-toolchain` (`backlog/` 있음)
 - **하지 못한 한계**: `~/githubs` 외부 형제 저장소(`~/github-gardenning`, `~/central-docs`)는 아직 `workspace/repos.tsv` 담당 테이블 범위 밖에 있어 `dev-toolchain workspace owner` 조회 시 `unknown`으로 반환됨.
@@ -82,9 +83,10 @@
 - **아이디어**: 대문은 첫 방문자도 10초 안에 전체 큰 그림(워킹 스켈레톤 · 반복·점진적 애자일 · 진화적 아키텍처)과 `CLI · 프롬프트` 실험 의도를 이해할 수 있게 담백하게 유지하고, 세부 로드맵·분기점·한계는 전담 문서로 링크 연결.
 - **해야 할 일**:
 
----
+</details>
 
-### [2계층 · 지식 인제스천 · 검증 샌드박스] 텍스트 기반 파일의 코드화 및 다언어 실행 검증 (`05 ~ 15`)
+<details open>
+<summary><strong>2계층 — 지식 코드화 · 실행 검증 · 역할: 책·문서 원문의 코드화 및 다언어·DB·클라우드·아키텍처·네트워크 실험 (05 ~ 15)</strong></summary>
 
 #### 05. `freeride`
 - **하지 못한 한계**: 9개 확장 스캐폴딩 트랙(`handcrafted-ts`·`math`·`it-certifications`·`law`·`business`·`real-estate`·`architecture`·`learning`·`research`)에 텍스트 원문 파일·PDF 코퍼스는 적재되어 있으나, 이를 실행·단위 테스트 코드(`practice/`)로 변환하는 작업은 아직 초기 스캐폴딩 단계임.
@@ -141,9 +143,10 @@
 - **아이디어**:
 - **해야 할 일**:
 
----
+</details>
 
-### [3계층 · 공학 기준 · 요구공학 · Agent OS · 정책 게이트] 기준서 · 요구공학 · CLI 감사 · 백로그 격리 실행 (`16 ~ 23`)
+<details open>
+<summary><strong>3계층 — 공학 기준 · 요구공학 · Agent OS · 역할: 표준 참고 원장, 요구사항·CLI 감사, 백로그 격리 실행 및 정책 게이트 (16 ~ 23)</strong></summary>
 
 #### 16. `engineering-standards`
 - **하지 못한 한계**: 3대 공학 표준 원서 PDF 5종 기반 상위 기준서는 정리되었으나 챕터·도메인별 심화 기준서 및 테스트 규칙은 단계적 작성 예정.
@@ -189,9 +192,10 @@
 - **아이디어**:
 - **해야 할 일**:
 
----
+</details>
 
-### [4계층 · 타겟 워크로드 · 커널 관측 · 장애 · 공개 원장] 풀스택/폴리글랏 런타임 · eBPF 실측 · 아카이브 역추적 (`24 ~ 30`)
+<details open>
+<summary><strong>4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 원장 · 역할: 풀스택/폴리글랏 검증, eBPF 나노초 실측, 장애 재현, 공개 아카이브 (24 ~ 30)</strong></summary>
 
 #### 24. `react-next-spring-postgresql-terraform-aws` (`backlog/` 있음)
 - **하지 못한 한계**:
@@ -235,3 +239,5 @@
 - **하지 못한 한계**:
 - **아이디어**:
 - **해야 할 일**:
+
+</details>
