@@ -123,10 +123,18 @@
 - **아이디어**: `Next.js ↔ Spring Boot` 실시간 상태 스트림 전달 구간에서 `REST + SSE` vs `WebSocket` 프로토콜 선택 실험 타겟으로 활용.
 - **해야 할 일**: 
 
-### 19. `ebpf-wire-to-code-tracer`
-- **하지 못한 한계**: `krayctl`·`tracer_daemon`이 수집한 커널 나노초 계측 결과를 `trace_dashboard.html`에 전달할 때 정적 파일 갱신 방식을 쓰고 있으며, `tracer_agent.py`(LLM 기반 병목 해석기)를 실시간 파이프라인에 상시 꽂을지 오프라인 사후 RCA 보조로만 둘지 경계 미확정.
-- **아이디어**: 커널 데몬 ➔ 웹 대시보드 구간 `SSE` vs `WebSocket` 지연·부하 실측 및 무-LLM `[VERDICT]` 규칙 판정 대비 LLM RCA 에이전트 효용 검증.
-- **해야 할 일**: 
+### 19. `ebpf-wire-to-code-tracer` (`backlog/` 있음)
+- **하지 못한 한계**:
+  - `BPF_RINGBUF_OUTPUT(events, 1 << 16)`이 `256 MB` 고정 커널 메모리를 점유하나 `s_cgroup_low_headroom`(`< 64 MB`) 가드가 LRU 해시맵만 축소해 소형 컨테이너(`128~256 MB`)에서 `ENOMEM`/OOM 위험이 남으며, `-m`(`--min-latency-us`) 필터가 유저 공간 사후 드롭 방식이라 고부하 RingBuf 대역폭을 줄이지 못함.
+  - 단일 TCP 소켓 위 HTTP/2·gRPC 동시 스트림 멀티플렉싱(`sock_req_map` 1소켓=1`req_id`)과 M:N 유저 공간 코루틴(Go `goid`, Rust `Tokio`, JVM Virtual Thread — `active_ctx_map` OS `TID` 키)은 런타임 ABI 파편화 및 Verifier 복잡도 억제를 위해 현 단계 명시적 비목표(Non-Goals)로 선을 그음 (`decision-1`).
+  - `trace_dashboard.html` 갱신이 정적 파일 방식이며 `tracer_agent.py`(LLM 병목 해석기)의 실시간 vs 사후 오프라인 RCA 경계가 미확정됨.
+- **아이디어**:
+  - **트랙 C 채택 (`decision-1`)**: 언어 비종속적 프로덕션 SLA 하드닝(`DRAFT-1`·`DRAFT-2`)과 커널 내 계층별(L2~L7) `BPF_PERCPU_ARRAY` `log2` 지연 히스토그램 상시 집계(`0 B` 전송) + 꼬리 지연 스파이크(Tail Exemplar) 선별 방출 2단 엔진(`DRAFT-3`) 결합.
+  - 커널 데몬 ➔ 웹 대시보드 구간 `SSE` vs `WebSocket` 지연·부하 실측 및 무-LLM `[VERDICT]` 규칙 판정 대비 LLM RCA 에이전트 효용 검증.
+- **해야 할 일**:
+  - `DRAFT-1`: `256 MB` 고정 RingBuf의 `s_cgroup_low_headroom` 동적 축소 연동 및 `--ringbuf-mb` 옵션 추가.
+  - `DRAFT-2`: 리눅스 표준 커널 프로파일링(`bpf_stats_enabled`, `veristat`, `kretprobe nmissed`) 및 개방 루프 Zero-Drop RPS / `Δp99.9` SLA 성적표 수립.
+  - `DRAFT-3`: 커널 내 L2~L7 상시 `log2` 지연 히스토그램 + 꼬리 지연 Exemplar 선별 방출 2단 엔진 구현.
 
 ### 20. `troubleshooting` (`backlog/` 있음)
 - **하지 못한 한계**: 
