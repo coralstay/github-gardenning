@@ -32,6 +32,7 @@
 | **5계층 맥락 · 저장소별 프롬프트** | [`PROMPT_HIERARCHY.md`](https://github.com/coralstay/central-docs/blob/main/PROMPT_HIERARCHY.md) · [`by-repo/`](https://github.com/coralstay/central-docs/tree/main/by-repo) | 시스템 정책(`L0`)~실행 궤적(`L4`) 계층 분류 및 저장소별 프롬프트·ADR·커밋 로그 |
 | **프롬프트 ➔ 코드 인과 분석** | [`github-gardenning/prompt-methods/`](https://github.com/coralstay/github-gardenning/tree/main/prompt-methods) | 프롬프트 의도가 실제 코드 결정·테스트·게이트 구현으로 이어진 9편의 분석 보고서 |
 | **234권 서재 판권지 재검증 원장** | [`verified-library-catalog.md`](https://github.com/coralstay/central-docs/blob/main/references/verified-library-catalog.md) | 보유 도서·논문 234건(`111,056p`) 전수 판권지 Vision OCR(`206권`)·`ISBN-13`·소장 추정 구간 |
+| **234권 공식문서 · 표준 · 최신 소스 허브** | [`OFFICIAL_DOCS_AND_SOURCES.md`](https://github.com/coralstay/freeride/blob/main/references/OFFICIAL_DOCS_AND_SOURCES.md) · [`index.json`](https://github.com/coralstay/freeride/blob/main/references/index.json) · [`registry.yaml`](https://github.com/coralstay/freeride/blob/main/references/registry.yaml) | 234/234권 전수 연계 업스트림 오픈소스(`70종`)·공식문서·국제/국가 표준(`54종`: RFC·ISO·POSIX·JLS·ECMA·KCS·법제처) 및 `doctree oss find\|check\|sync` 최신 릴리즈 허브 |
 
 ---
 
@@ -125,7 +126,7 @@ flowchart TD
 | **03** [upkeep](https://github.com/coralstay/upkeep) | 기반 플랫폼 | `scripts/{reinit-preview,reinit,archive-transfer,install-antigravity-rules}.sh`, `scripts/identity/apply-identity.sh` |
 | **04** [coralstay](https://github.com/coralstay/coralstay) | 기반 플랫폼 | — *(정적 프로필 엔트리포인트)* |
 | **05** [freeride](https://github.com/coralstay/freeride) | 지식 인제스천 | — *(`layout.yaml` · `doctree` CLI 제어)* |
-| **06** [doctree](https://github.com/coralstay/doctree) | 지식 인제스천 | `doctree` *(18종 서브커맨드)* |
+| **06** [doctree](https://github.com/coralstay/doctree) | 지식 인제스천 | `doctree` *(19종 서브커맨드)* |
 | **07** [handcrafted-python](https://github.com/coralstay/handcrafted-python) | 지식 인제스천 | `./hc`, `./{run,test,reset,locate,snippets,help}.py` |
 | **08** [handcrafted-cpp](https://github.com/coralstay/handcrafted-cpp) | 지식 인제스천 | `./scripts/{run,test,reset,locate,snippets,help}.sh` |
 | **09** [handcrafted-java](https://github.com/coralstay/handcrafted-java) | 지식 인제스천 | `./scripts/{run,test,reset,locate,snippets,help}.sh`, `./gradlew` |
@@ -187,7 +188,7 @@ flowchart TD
 - **참조 · 트리거**: `layout.yaml` 컴포넌트 매니페스트 및 카타 레이아웃 규약
 - **산출물**: 전 트랙 표준 검증 패키지(`main.*`, `test.*`, `PITFALLS.md`, `.skeleton/`)
 
-#### 06. [doctree](https://github.com/coralstay/doctree) · CLI: `doctree` *(18종 서브커맨드: `update`·`classify`·`sync`·`pull`·`organize`·`audit`·`scaffold`·`parse`·`ocr`·`vlm`·`practice`·`snippet` 등)*
+#### 06. [doctree](https://github.com/coralstay/doctree) · CLI: `doctree` *(19종 서브커맨드: `update`·`classify`·`sync`·`pull`·`organize`·`audit`·`scaffold`·`parse`·`ocr`·`vlm`·`practice`·`snippet`·`oss` 등)*
 - **설계 배경**: 텍스트 기반 파일·PDF에서 서식 왜곡·악성 객체 없이 본문과 코드를 추출하고 트랙 스켈레톤 프로비저닝
 - **핵심 책임**: 234권 서재 `SHA-256` 3-Way 동기화·분류, 64B 슬라이딩 윈도 PDF 위협 감사, Apple Vision OCR·2단 VLM 추출, 15개 트랙 스캐폴딩·초기화 제어
 - **참조 · 트리거**: Google Drive 메타데이터(`readonly`), 로컬 텍스트 기반 파일·PDF 코퍼스, `category_tree.yaml`
