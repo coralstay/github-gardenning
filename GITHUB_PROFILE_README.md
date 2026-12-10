@@ -252,8 +252,8 @@ flowchart TD
 - **참조 · 트리거**: 마크다운 `SRS` 표(`FR-*`·`NFR-*`·`ASM-*`) 및 `RTM` 추적 매트릭스
 - **산출물**: `R000~R008` 정적 진단 리포트(`exit 0/1`), `EARS` 구문·우선순위 통계 JSON
 
-#### 15. [engineering-standards](https://github.com/coralstay/engineering-standards) · *(3대 공학 표준 원서·기준서 전용 원장 · `raw/` 5종 PDF 격리)*
-- **설계 배경**: 소프트웨어 공학(`SWEBOK`), 프로젝트 거버넌스(`PMBOK`), 소프트웨어 테스팅(`ISO 29119` · `ISTQB` · `IEEE 1012` · `OWASP ASVS`)을 실행 도구와 분리된 독립 표준 원장으로 체계화
+#### 15. [engineering-standards](https://github.com/coralstay/engineering-standards) · *(3대 공학 표준 원서 참고 원장 · `raw/` 5종 PDF 격리 — 참고용)*
+- **설계 배경**: 소프트웨어 공학(`SWEBOK`), 프로젝트 거버넌스(`PMBOK`), 소프트웨어 테스팅(`ISO 29119` · `ISTQB` · `IEEE 1012` · `OWASP ASVS`)을 실행 도구와 분리된 독립 참고 원장으로 체계화 *(이 문서는 참고용일 뿐이며, 아키텍처는 닐 포드·마틴 파울러의 정의를 따름)*
 - **핵심 책임**: 로컬 보유 5종 원서·공식 PDF(`SWEBOK V4.0a` 411p · `PMBOK 8th` 335p · `ISTQB CTFL v4.0.1` 78p · `ISTQB CT-AI v2.0 GA` 93p · `OWASP ASVS v5.0.0` 120p) 직접 대조 기반 18 KA·40 프로세스·`Appendix X3` AI·AI/결정론적 테스트 게이트·헌장/테스트 계획 템플릿 관리
 - **참조 · 트리거**: 로컬 `raw/` 5종 원서 PDF(`.gitignore` 영구 격리) 및 국제 표준 공식 원천
 - **산출물**: 원서 장·절·표 색인 기반 기준서(`docs/{swebok-v4,pmbok-8th,testing-standards}/`) 및 실무 템플릿(`templates/`)
@@ -346,7 +346,10 @@ flowchart TD
 
 ### 📚 앞으로 할 일 — 3대 엔지니어링 표준 원서 심화 ([`engineering-standards`](https://github.com/coralstay/engineering-standards))
 
-워크스페이스 전역의 공학·거버넌스·검증 바닥선을 실제 보유 원서·공식 실러버스 PDF 5종(`.gitignore` 격리)에 직접 근거해 단계적으로 심화합니다.
+> [!IMPORTANT]
+> **아래 표준 문서는 참고용(Reference)일 뿐이며, 지원자(작성자)는 닐 포드(Neal Ford)와 마틴 파울러(Martin Fowler)의 아키텍처 정의를 따릅니다.** *(바꾸기 어려운 중요한 결정들 · 모든 아키텍처 결정은 트레이드오프 · How보다 Why · 피트니스 함수 기반 진화적 아키텍처 — [Martin Fowler](https://martinfowler.com/architecture/) · [Fundamentals of Software Architecture](https://fundamentalsofsoftwarearchitecture.com/) · [Evolutionary Architecture](https://evolutionaryarchitecture.com/))*
+
+워크스페이스 전역의 공학·거버넌스·검증 참고 원천을 실제 보유 원서·공식 실러버스 PDF 5종(`.gitignore` 격리)에 직접 근거해 단계적으로 심화합니다.
 
 - [ ] **1. `SWEBOK® Guide V4.0a` 원서 챕터별 심화 기준서 작성** (`raw/swebok-v4.pdf`, 411쪽) — 18개 KA 중 핵심 장(Requirements · Architecture · Construction · Testing · Operations · SCM · Quality · Security · `Ch 16 §9.6 AI & SE`) 및 Appendix B 국제 표준 매핑 정교화
 - [ ] **2. `PMBOK® Guide 8th Edition` 원서 도메인별 심화 기준서 작성** (`raw/PMBOK-8th.pdf`, 335쪽) — 6대 원칙 · 5대 Focus Areas · 7개 성과 도메인 × 40개 프로세스 · 4단계 테일러링 · `Appendix X3(AI)` 전수 정독 및 `Backlog.md`/ADR/Agent OS 거버넌스 고도화
