@@ -154,7 +154,7 @@
 | **계획 선행 위반률 ($V_{\text{plan}}$)** | `pipeline/*.json` (`25`세션) | **`35.0%`** (`7 / 20`) | 편집 발생 `20세션` 중 `plan_mode` `16` · 사람 승인 `15` · 선편집 경고 `7` |
 | **초안 승격률 ($P_{\text{draft}}$)** | `pipeline/*.json` (`25`세션) | **`72.2%`** (`130 / 180`) | `draft create` `180건` ➔ `draft promote` `130건` |
 | **보조 관측 볼륨** | `dead-rules-audit` · `context-hogs` · `config-watch` · `dead-end` | `3,249` · `1,616` · `98` · `4`건 | 규칙 스코어카드 `127회`, 컨텍스트 과소비 기록 `1,616건` |
-| **훅 물리 차단률 ($B_{\text{hook}}$)** | *(미구현)* | **`측정 불가`** | `sys.exit(2)` 차단 훅 대부분이 차단 로그를 남기지 않는 사각지대 |
+| **훅 물리 차단률 ($B_{\text{hook}}$)** | *(사각지대 ➔ [`agile-hooks` `DRAFT-15`](https://github.com/coralstay/claude-code-agile-hooks/tree/main/backlog/drafts))* | **`측정 불가`** | `sys.exit(2)` 차단 훅 대부분이 차단 로그를 남기지 않는 사각지대 (`DRAFT-15` 인계 완료) |
 
 #### ③ 기둥 C 현황 — 실서비스 런타임 장애·지연 빈도 (`26 ebpf` ↔ `24 react-next-...`)
 
@@ -162,7 +162,7 @@
 | :--- | :---: | :---: | :--- |
 | **커널 드롭·재전송률 ($R_{\text{net}}$)** | **미연결** | `측정 불가` | `26 ebpf-wire-to-code-tracer`를 `24` Rocky VM/k3s 실운영 타겟에 부착 후 집계 |
 | **커널 큐 지연 초과율 ($R_{\text{tail}}$)** | **미연결** | `측정 불가` | `L5 dwell_ns` · `L6 runq_ns` 임계치($\tau_5, \tau_6$) 정의 및 실트래픽 수집 |
-| **병목·장애 판정 빈도 ($R_{\text{verdict}}$)** | **미연결** | `측정 불가` | `krayctl` `[VERDICT]` 출력의 주기적 스냅샷·원장 환류 연결 |
+| **병목·장애 판정 빈도 ($R_{\text{verdict}}$)** | **미연결** | `측정 불가` | `krayctl` `[VERDICT]` 출력의 주기적 스냅샷·원장 환류 연결 ([`ebpf` `DRAFT-4`](https://github.com/coralstay/ebpf-wire-to-code-tracer/tree/main/backlog/drafts) 발행) |
 
 ---
 
@@ -351,8 +351,8 @@
 - **하지 못한 한계**:
   - `[P0]` **`sys.exit(2)` 차단 이벤트 로깅 사각지대**: `require_active_task.py` · `pre_commit_check.py` · `protect_tests.py` · `config_guard.py` · `block_stop_if_dirty.py` 등 물리 차단 훅이 차단 횟수·사유를 로그 파일에 남기지 않아 훅 물리 차단률($B_{\text{hook}}$) 측정 불가.
   - `[P1]` 절차 커밋 오버헤드($O_{\text{proc}} = 81.8\%$) 및 `dev-toolchain`·`react-next-...`와 30일 중 `9일` 동시 변경 결합(`⑥` 경보).
-- **아이디어**: `[P1]` 훅별 `exit 2` 차단 사유·대상 도구·세션 ID를 경량 JSONL(`~/.claude/hooks-logs/hook-blocks.jsonl`)에 기록해 훅 마찰률($B_{\text{hook}}$) 실측 (`owner: claude` 담당 — 착수 시 `backlog draft create`로 인계).
-- **해야 할 일**:
+- **아이디어**: `[P1]` 훅별 `exit 2` 차단 사유·대상 도구·세션 ID를 경량 JSONL(`~/.claude/hooks-logs/hook-blocks.jsonl`)에 기록해 훅 마찰률($B_{\text{hook}}$) 실측 (`owner: claude` 담당 — **`DRAFT-15` 발행 완료**).
+- **해야 할 일**: `[P1]` `⑤` **`DRAFT-15`**(`claude` 담당 인계): 물리 차단 훅(`exit 2`) JSONL 통계 로깅 및 $B_{\text{hook}}$ 집계 구현.
 
 #### 22. `coding-agent-git-commit-tool` (`backlog/` 있음)
 - **하지 못한 한계**:
@@ -395,7 +395,7 @@
   - `[P0]` `⑧` `DRAFT-1`: `256 MB` 고정 RingBuf의 `s_cgroup_low_headroom` 동적 축소 연동 및 `--ringbuf-mb` 옵션 추가.
   - `[P1]` `⑧` `DRAFT-2`: 리눅스 표준 커널 프로파일링(`bpf_stats_enabled`, `veristat`, `kretprobe nmissed`) 및 개방 루프 Zero-Drop RPS / `Δp99.9` SLA 성적표 수립.
   - `[P1]` `⑧` `DRAFT-3`: 커널 내 L2~L7 상시 `log2` 지연 히스토그램 + 꼬리 지연 Exemplar 선별 방출 2단 엔진 구현.
-  - `[P1]` `⑤` `24` 실운영 타겟 서비스와 `ebpf-wire-to-code-tracer` 연동 및 `R_net` · `R_tail` · `R_verdict` 실측 착수.
+  - `[P1]` `⑤` **`DRAFT-4`**: `24` 실운영 타겟 서비스와 `ebpf-wire-to-code-tracer` 비침습 연동 및 `R_net` · `R_tail` · `R_verdict` JSON 스냅샷 실측 착수.
 
 #### 27. `troubleshooting` (`backlog/` 있음)
 - **하지 못한 한계**:
