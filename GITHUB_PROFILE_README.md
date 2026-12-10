@@ -15,7 +15,7 @@
 
 ---
 
-> **To-do:** 우선순위 기준([`P0 · P1 · P2` 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013)) · 통합 할 일·분기점·한계 원장([`PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) — 3대 공학 표준 심화 · 아키텍처 분기점 · 30개 저장소 한계·아이디어) *(저장소별 `backlog/drafts/` 11종 · 원장 앵커 19종 링크는 아래 카탈로그 참조)*
+> **To-do:** 우선순위 기준([`P0 · P1 · P2` 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013)) · 통합 할 일·분기점·한계 원장([`PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) — `3×3` 운영 매트릭스 · `git log` 변경 빈도 실측 · 횡단·종단 관심사) *(저장소별 `backlog/drafts/` 11종 · 원장 앵커 19종 링크는 아래 카탈로그 참조)*
 
 이 공간의 30개 저장소는 대학 시절 만들던 **발화 의도 추론 시스템(당시 앞단 STT는 완성하지 못함)** 에서 품었던 질문—*“사람의 자연어 발화 속 의도를 어떻게 놓치지 않고 시스템 동작으로 옮길 것인가”*—의 연장선에 있습니다.
 
@@ -352,7 +352,7 @@ flowchart TD
 - **핵심 책임**: 로컬 보유 5종 원서·공식 PDF(`SWEBOK V4.0a` 411p · `PMBOK 8th` 335p · `ISTQB CTFL v4.0.1` 78p · `ISTQB CT-AI v2.0 GA` 93p · `OWASP ASVS v5.0.0` 120p) 직접 대조 기반 18 KA·40 프로세스·`Appendix X3` AI·AI/결정론적 테스트 게이트·헌장/테스트 계획 템플릿 관리
 - **참조 · 트리거**: 로컬 `raw/` 5종 원서 PDF(`.gitignore` 영구 격리) 및 국제 표준 공식 원천
 - **산출물**: 원서 장·절·표 색인 기반 기준서(`docs/{swebok-v4,pmbok-8th,testing-standards}/`) 및 실무 템플릿(`templates/`)
-- **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #16-engineering-standards`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#16-engineering-standards) *(상단 [`1. 3대 공학 표준 심화`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#1-앞으로-할-일--3대-엔지니어링-표준-원서-심화-engineering-standards) 통합 관리)*
+- **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #16-engineering-standards`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#16-engineering-standards) *(상단 [`1.1 3대 공학 표준 심화`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#11-전역-횡단--저빈도---3대-공학-표준-원서-심화) 통합 관리)*
 
 #### 17. [requirements-engineering](https://github.com/coralstay/requirements-engineering) · CLI: `req-lint` *(`check` · `stats` · `--require-trace` · `--strict`)*
 - **위계 · 종속**: `3계층 상류 요구공학 도구 (dev-tools/)` · ← **`16 engineering-standards`** 참고 (`02 bin`에 `req-lint` 등록) ➔ **`19 coralstay-software-factory`** · `20~21` 및 전 저장소 `SRS`/`RTM` 입력 검증
@@ -487,7 +487,7 @@ flowchart TD
 | 구분 | 전담 원장 문서 | 다루는 내용 |
 | :--- | :--- | :--- |
 | **`P0 · P1 · P2` 우선순위 기준** | [`requirements-engineering` · `P0/P1/P2` 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013) · [전체 체계 요약](https://github.com/coralstay/requirements-engineering#2-p0--p1--p2-요구사항-공학-체계-요약) | `P0`(필수 불변식·결함 차단) · `P1`(핵심 운영·가독성) · `P2`(확장·실험) 결정론적 분류 기준 및 Wiegers 트리아지 |
-| **통합 할 일 · 아키텍처 분기점 · 한계 원장** | [`github-gardenning/PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) | 3대 공학 표준(`SWEBOK V4.0a` · `PMBOK 8th` · `Software Testing`) 심화 로드맵 · Apache Lucene / `CLI ↔ CLI` / `CLI ↔ 웹` / LLM 배치(`Why·How·Verify·Limit`) · 30개 저장소별 한계·아이디어 통합 정본(SSOT) |
+| **통합 할 일 · 아키텍처 분기점 · 한계 원장** | [`github-gardenning/PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) | `3×3` 매트릭스(파급×빈도) · 30개 저장소 `git log` 실측 · **횡단**(3대 공학 표준 심화 · 4대 분기점 `Why·How·Verify·Limit`) · **종단**(30개 저장소별 `[P0/P1/P2]` 한계·아이디어) 통합 정본(SSOT) |
 
 ---
 
