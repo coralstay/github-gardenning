@@ -11,11 +11,11 @@
 > [!IMPORTANT]
 > **아래 표준 문서는 참고용(Reference)일 뿐이며, 작성자는 닐 포드(Neal Ford)와 마틴 파울러(Martin Fowler)의 아키텍처 정의를 따릅니다.** *(바꾸기 어려운 중요한 결정들 · 모든 아키텍처 결정은 트레이드오프 · How보다 Why · 피트니스 함수 기반 진화적 아키텍처 — [Martin Fowler](https://martinfowler.com/architecture/) · [Fundamentals of Software Architecture](https://fundamentalsofsoftwarearchitecture.com/) · [Evolutionary Architecture](https://evolutionaryarchitecture.com/))*
 
-상세 원서 인벤토리·장절 색인·실무 템플릿은 [`engineering-standards/README.md`](https://github.com/coralstay/engineering-standards#5-앞으로-할-일-roadmap--3대-기준서-원서-심화)에서 관리하며, 실제 보유 원서·공식 실러버스 PDF 5종(`.gitignore` 격리)에 직접 근거해 단계적으로 심화합니다.
+상세 원서 인벤토리·장절 색인·실무 템플릿은 [`engineering-standards/README.md`](https://github.com/coralstay/engineering-standards/blob/main/README.md)에서 관리하며, 이 섹션이 워크스페이스 전역의 **3대 공학 표준 원서 심화 단일 로드맵(SSOT)** 입니다 *(실제 보유 원서·공식 실러버스 PDF 5종 `.gitignore` 격리 본문 직접 대조)*.
 
-- [ ] **1. `SWEBOK® Guide V4.0a` 원서 챕터별 심화 기준서 작성** (`raw/swebok-v4.pdf`, 411쪽) — 18개 KA 중 핵심 장(Requirements · Architecture · Construction · Testing · Operations · SCM · Quality · Security · `Ch 16 §9.6 AI & SE`) 및 Appendix B 국제 표준 매핑 정교화
-- [ ] **2. `PMBOK® Guide 8th Edition` 원서 도메인별 심화 기준서 작성** (`raw/PMBOK-8th.pdf`, 335쪽) — 6대 원칙 · 5대 Focus Areas · 7개 성과 도메인 × 40개 프로세스 · 4단계 테일러링 · `Appendix X3(AI)` 전수 정독 및 `Backlog.md`/ADR/Agent OS 거버넌스 고도화
-- [ ] **3. `Software Testing` 국제 표준 심화 기준서 및 검증 규칙 확립** (`ISO/IEC/IEEE 29119` + `TR 29119-11` AI · `ISTQB CTFL v4.0.1` · `ISTQB CT-AI v2.0 GA` · `IEEE Std 1012-2024` · `OWASP ASVS v5.0.0`) — 결정론적 게이트와 AI/LLM 테스트 오라클·메타모픽·레드티밍·보안 검증 기준 체계화
+- [ ] **1. `SWEBOK® Guide V4.0a` 원서 챕터별 심화 문서화** (`raw/swebok-v4.pdf`, 411쪽) — 핵심 KA(`Ch 01 Requirements` · `Ch 02 Architecture` · `Ch 04 Construction` · `Ch 05 Testing` · `Ch 06 Operations` · `Ch 08 SCM` · `Ch 12 Quality` · `Ch 13 Security` · `Ch 16 §9.6 AI & SE`) 및 `Appendix B` 국제 표준 매핑 정독 후 챕터별 실전 기준서·체크리스트 작성
+- [ ] **2. `PMBOK® Guide 8th Edition` 원서 도메인별 심화 문서화** (`raw/PMBOK-8th.pdf`, 335쪽) — Part 1(가치 전달 시스템 · 6대 원칙 · 5대 Focus Areas) 및 Part 2(7개 성과 도메인 × 40개 프로세스 · 4단계 테일러링 · `Appendix X3` AI) 전수 정독 후 `Backlog.md` · ADR · Agent OS 거버넌스 기준 고도화
+- [ ] **3. `Software Testing` 표준 원문 기반 심화 기준서 및 검증 규칙 작성** (`raw/istqb-ctfl-v4.pdf` · `raw/istqb-ct-ai-v2.pdf` · `raw/owasp-asvs-5.0.0.pdf`) — `ISO/IEC/IEEE 29119`(+ `TR 29119-11` AI) · `ISTQB CTFL v4.0.1` · `ISTQB CT-AI v2.0 GA`(Test Oracles · GenAI/LLM Red Teaming · Metamorphic/Drift/Back-to-Back Testing) · `IEEE Std 1012-2024` · `OWASP ASVS v5.0.0`(`V1~V17`) 정독 후 프로젝트별 테스트 기준서·자동 감사 규칙 확립
 
 ---
 
@@ -150,8 +150,8 @@
 
 #### 16. `engineering-standards`
 - **하지 못한 한계**: 3대 공학 표준 원서 PDF 5종 기반 상위 기준서는 정리되었으나 챕터·도메인별 심화 기준서 및 테스트 규칙은 단계적 작성 예정.
-- **아이디어**: 상단 `1. 앞으로 할 일` 및 `engineering-standards/README.md` 로드맵에 따라 SWEBOK V4.0a · PMBOK 8th · Software Testing 표준 심화 *(참고용 — 아키텍처는 닐 포드·마틴 파울러 정의 준용)*.
-- **해야 할 일**: `engineering-standards#5-앞으로-할-일-roadmap--3대-기준서-원서-심화` 체크리스트 순차 진행.
+- **아이디어**: 참고용 원장으로 유지하되 아키텍처 판단은 닐 포드·마틴 파울러 정의를 준용.
+- **해야 할 일**: 상단 [`1. 앞으로 할 일 — 3대 엔지니어링 표준 원서 심화`](#1-앞으로-할-일--3대-엔지니어링-표준-원서-심화-engineering-standards) 단일 체크리스트에서 통합 관리.
 
 #### 17. `requirements-engineering`
 - **하지 못한 한계**:
