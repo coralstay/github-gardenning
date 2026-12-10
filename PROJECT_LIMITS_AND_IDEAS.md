@@ -1,10 +1,10 @@
-# 30개 저장소 통합 할 일 · 아키텍처 분기점 · 한계 원장 (횡단 · 종단 · 3×3)
+# 30개 저장소 통합 할 일 · 아키텍처 분기점 · 한계 Record (횡단 · 종단 · 3×3)
 
-> 대문([`coralstay/README.md`](https://github.com/coralstay/coralstay/blob/main/README.md))의 **단일 통합 원장(SSOT)** 입니다.
+> 대문([`coralstay/README.md`](https://github.com/coralstay/coralstay/blob/main/README.md))의 **단일 통합 Record(SSOT)** 입니다.
 > - **관심사 분리**: **`1. 횡단 관심사`**(전역 토대 · 구간 인터페이스)와 **`2. 종단 관심사`**(30개 저장소별 격리) 2대 영역으로 나누고, **파급 범위(3) × 실질 변경 빈도(3) = `3×3` 운영 매트릭스**와 **3대 에이전틱 관측 지표(`git log` · Claude 훅 · eBPF 런타임)** 로 통제 강도와 이상 신호를 관리합니다.
-> - **학술·실증 근거 원문**: [`ref/README.md`](./ref/README.md) (`arXiv` 5편 · `DORA 2024` 공식 PDF 6종 로컬 격리 검증 + 고전 원전 DOI 원장)
+> - **학술·실증 근거 원문**: [`ref/README.md`](./ref/README.md) (`arXiv` 5편 · `DORA 2024` 공식 PDF 6종 로컬 격리 검증 + 고전 원전 DOI Record)
 > - **우선순위 기준 (`P0 · P1 · P2`)**: [`requirements-engineering` · `P0/P1/P2` 결정론적 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013) (`[P0]` 필수 불변식·결함 차단 · `[P1]` 핵심 운영·가독성 · `[P2]` 확장·실험)
-> - **착수 승격 규칙**: 실제 고빈도 실행 항목(`⑨`)은 대상 저장소의 `Backlog.md`(`backlog draft create`)로 승격해 원장 비대화를 막습니다 *(GitHub Issues는 외부 문의·제보 창구로만 사용합니다)*.
+> - **착수 승격 규칙**: 실제 고빈도 실행 항목(`⑨`)은 대상 저장소의 `Backlog.md`(`backlog draft create`)로 승격해 Record 비대화를 막습니다 *(GitHub Issues는 외부 문의·제보 창구로만 사용합니다)*.
 
 ---
 
@@ -21,7 +21,7 @@
    - 인간 작업 기억의 순수 청크 상한은 `~4`개이므로 축당 3단계(`저·중·고`)가 경계 혼동 없는 분류 상한입니다.
 4. **질(Quality) 지표와 동시 변경·에이전트 하네스 실증 (`DORA 2024` `GM-05` · `Hrishikesh 2025` `GM-04` · `Le 2021` `GM-03` · `Aliabadi 2026` `GM-06`)**:
    - **DORA 2024 (`p.11`)** 는 `Change Failure Rate`와 **`Rework Rate`** 가 함께 **Software Delivery Stability** 단일 요인을 이룸을 실증했습니다 ➔ 고빈도 변경의 질을 `Q_fix`(실질 작업 대비 `fix:`/`revert` 비율)로 가릅니다.
-   - **동시 변경 결합(`GM-04`)** 과 **아키텍처 부식(`GM-03`)** 은 결함·변경 유발을 직접 예측하며, **AI 코딩 에이전트 하네스 6주 실증(`GM-06`, 118건 실패 원장)** 은 문서 드리프트(`48/118`)가 최대 실패 유형이고 **결정론적 자동 검사만이 재발을 100% 차단**함을 보여 줍니다.
+   - **동시 변경 결합(`GM-04`)** 과 **아키텍처 부식(`GM-03`)** 은 결함·변경 유발을 직접 예측하며, **AI 코딩 에이전트 하네스 6주 실증(`GM-06`, 118건 실패 Record)** 은 문서 드리프트(`48/118`)가 최대 실패 유형이고 **결정론적 자동 검사만이 재발을 100% 차단**함을 보여 줍니다.
 
 ### 0.2 `3×3` 운영 매트릭스 (`파급 범위 × 실질 변경 빈도 W7`)
 
@@ -96,7 +96,7 @@
 | `agent-orchestrator` | 14 | **`1`** | 54 | 9 | **`83.3%`** | 0 | `0.0%` | **④/⑤ 저~중빈도** (대부분 백로그 절차 커밋) |
 | `freeride` | 6 | **`6`** | 13 | 12 | `7.7%` | 1 | **`8.3%`** | **⑤ 중빈도** (트랙 분할·레지스트리 갱신) |
 | `coralstay` | 40 | **`40`** | 42 | 41 | `2.4%` | 0 | `0.0%` | **③/② 집중 정비** (대문 리드미 일괄 개편) |
-| `github-gardenning` | 38 | **`38`** | 38 | 38 | `0.0%` | 0 | `0.0%` | **③/② 집중 정비** (원장·분석·미러 동기화) |
+| `github-gardenning` | 38 | **`38`** | 38 | 38 | `0.0%` | 0 | `0.0%` | **③/② 집중 정비** (Record·분석·미러 동기화) |
 | `central-docs` | 51 | **`51`** | 51 | 51 | `0.0%` | 0 | `0.0%` | *(예외: 아카이브 스냅샷 발행 커밋)* |
 
 **실제 횡단 파급 — 최근 30일 동시 변경 상위 쌍 ($K_{30}$)**
@@ -109,7 +109,7 @@
 | **`7일`** | `claude-code-agile-hooks` ↔ `source-header` · `upkeep` / `dev-toolchain` ↔ `upkeep` | 정책·서명·툴체인 3축 동반 정비 |
 
 <details>
-<summary><strong>전체 30개 저장소 `git log` 실측 원장 펼치기 (`7d · W7 · 30d · W30 · O_proc% · Fix30 · Q_fix%`)</strong></summary>
+<summary><strong>전체 30개 저장소 `git log` 실측 Record 펼치기 (`7d · W7 · 30d · W30 · O_proc% · Fix30 · Q_fix%`)</strong></summary>
 
 | 저장소 | 7d | `W7` | 30d | `W30` | `O_proc%` | `Fix30` | `Q_fix%` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -162,7 +162,7 @@
 | :--- | :---: | :---: | :--- |
 | **커널 드롭·재전송률 ($R_{\text{net}}$)** | **미연결** | `측정 불가` | `26 ebpf-wire-to-code-tracer`를 `24` Rocky VM/k3s 실운영 타겟에 부착 후 집계 |
 | **커널 큐 지연 초과율 ($R_{\text{tail}}$)** | **미연결** | `측정 불가` | `L5 dwell_ns` · `L6 runq_ns` 임계치($\tau_5, \tau_6$) 정의 및 실트래픽 수집 |
-| **병목·장애 판정 빈도 ($R_{\text{verdict}}$)** | **미연결** | `측정 불가` | `krayctl` `[VERDICT]` 출력의 주기적 스냅샷·원장 환류 연결 ([`ebpf` `DRAFT-4`](https://github.com/coralstay/ebpf-wire-to-code-tracer/tree/main/backlog/drafts) 발행) |
+| **병목·장애 판정 빈도 ($R_{\text{verdict}}$)** | **미연결** | `측정 불가` | `krayctl` `[VERDICT]` 출력의 주기적 스냅샷·Record 환류 연결 ([`ebpf` `DRAFT-4`](https://github.com/coralstay/ebpf-wire-to-code-tracer/tree/main/backlog/drafts) 발행) |
 
 ---
 
@@ -196,11 +196,11 @@
 - **영향 구간**: `02 bin` 등록 자체 CLI 18종(`doctree` ↔ `req-lint` ↔ `cli-audit` ↔ `work-order` ↔ `agent-orchestrator` ↔ `source-header` ↔ `central-docs`)
 - **왜 필요한가 (`Why`)**: 18종 자체 CLI가 셸 문자열 파싱으로만 얽히면 스키마 깨짐과 부분 실패 추적이 어렵습니다.
 - **후보 및 동작 원리 (`How`)**:
-  1. **파일 원장(`Markdown`·`TSV`·`Git`)**: 영속 감사성 최고, 지연 큼
+  1. **파일 Record(`Markdown`·`TSV`·`Git`)**: 영속 감사성 최고, 지연 큼
   2. **`stdio JSONL` 파이프**: 무데몬·저지연 스트리밍
   3. **`Unix Socket` / `JSON-RPC(MCP)` · `gRPC`**: 강타입 양방향 호출
 - **무엇으로 확인하는가 (`Verify`)**: 스키마 불일치 검출률, 프로세스 비정상 종료(`SIGKILL`) 시 상태 복구 가능성, 호출당 오버헤드(`ms`)를 비교합니다.
-- **적용 경계 및 한계 (`Limit`)**: 로컬 단일 머신 환경에 불필요한 브로커 데몬 상주를 피하고, 감사 추적이 필요한 경계는 파일 원장을 유지합니다.
+- **적용 경계 및 한계 (`Limit`)**: 로컬 단일 머신 환경에 불필요한 브로커 데몬 상주를 피하고, 감사 추적이 필요한 경계는 파일 Record를 유지합니다.
 
 #### 🌐 `[P2]` `⑤` CLI·데몬 ↔ 웹페이지 프로토콜 선택
 - **영향 구간**: `20 agent-orchestrator` · `26 ebpf-wire-to-code-tracer` ↔ `24 Next.js` · `30 trace_dashboard`
@@ -250,7 +250,7 @@
 
 #### 04. `coralstay`
 - **하지 못한 한계**: `[P2]` `.github-profile` 저장소 자체에는 `backlog/`가 없어 초안·아이디어는 이 문서(`github-gardenning/PROJECT_LIMITS_AND_IDEAS.md`)에서 먼저 갈무리함 (`owner: antigravity`).
-- **아이디어**: `[P1]` 대문은 첫 방문자도 10초 안에 전체 큰 그림(워킹 스켈레톤 · 반복·점진적 애자일 · 진화적 아키텍처)과 `CLI · 프롬프트` 실험 의도를 이해할 수 있게 담백하게 유지하고, 세부 로드맵·분기점·한계는 본 통합 원장으로 연결.
+- **아이디어**: `[P1]` 대문은 첫 방문자도 10초 안에 전체 큰 그림(워킹 스켈레톤 · 반복·점진적 애자일 · 진화적 아키텍처)과 `CLI · 프롬프트` 실험 의도를 이해할 수 있게 담백하게 유지하고, 세부 로드맵·분기점·한계는 본 통합 Record로 연결.
 - **해야 할 일**:
 
 </details>
@@ -316,11 +316,11 @@
 </details>
 
 <details open>
-<summary><strong>3계층 — 공학 기준 · 요구공학 · Agent OS · 역할: 표준 참고 원장, 요구사항·CLI 감사, 백로그 격리 실행 및 정책 게이트 (16 ~ 23)</strong></summary>
+<summary><strong>3계층 — 공학 기준 · 요구공학 · Agent OS · 역할: 표준 참고 Record, 요구사항·CLI 감사, 백로그 격리 실행 및 정책 게이트 (16 ~ 23)</strong></summary>
 
 #### 16. `engineering-standards`
 - **하지 못한 한계**: `[P1]` 3대 공학 표준 원서 PDF 5종 기반 상위 기준서는 정리되었으나 챕터·도메인별 심화 기준서 및 테스트 규칙은 단계적 작성 예정.
-- **아이디어**: `[P1]` 참고용 원장으로 유지하되 아키텍처 판단은 닐 포드·마틴 파울러 정의를 준용.
+- **아이디어**: `[P1]` 참고용 Record로 유지하되 아키텍처 판단은 닐 포드·마틴 파울러 정의를 준용.
 - **해야 할 일**: 상단 [`1.1 전역 횡단 · 저빈도 (①) — 3대 공학 표준 원서 심화`](#11-전역-횡단--저빈도---3대-공학-표준-원서-심화) 단일 체크리스트에서 통합 관리.
 
 #### 17. `requirements-engineering`
@@ -367,7 +367,7 @@
 </details>
 
 <details open>
-<summary><strong>4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 원장 · 역할: 풀스택/폴리글랏 검증, eBPF 나노초 실측, 장애 재현, 공개 아카이브 (24 ~ 30)</strong></summary>
+<summary><strong>4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 Record · 역할: 풀스택/폴리글랏 검증, eBPF 나노초 실측, 장애 재현, 공개 아카이브 (24 ~ 30)</strong></summary>
 
 #### 24. `react-next-spring-postgresql-terraform-aws` (`backlog/` 있음 · `⑨` 고빈도 + `Q_fix 33.3%`)
 - **하지 못한 한계**:

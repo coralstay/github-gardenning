@@ -3471,7 +3471,7 @@ handcrafted-cpp/                                   # [Git 추적 56개 | 디스�
 | [`README.md`](file:///Users/coralstay/githubs/freeride/handcrafted-cpp/README.md) · [`PRACTICE_GUIDE.md`](file:///Users/coralstay/githubs/freeride/handcrafted-cpp/PRACTICE_GUIDE.md) · [`PROJECT_STRUCTURE.md`](file:///Users/coralstay/githubs/freeride/handcrafted-cpp/PROJECT_STRUCTURE.md) | 저장소 가이드·설계서 | 퀵스타트, 5단계 폐쇄 루프 실습법, 5대 아키텍처 원칙 명세 | 학습자·에이전트 열람 | 워크플로·구조 이해 |
 | [`LICENSE`](file:///Users/coralstay/githubs/freeride/handcrafted-cpp/LICENSE) | 라이선스 전문 | GNU AGPL-3.0 전문 명시 | 법적 고지 참조 | 라이선스 준수 기준 |
 | [`tips/snippets.md`](file:///Users/coralstay/githubs/freeride/handcrafted-cpp/tips/snippets.md) | 스니펫 대시보드 | `snippets.py --export`로 추출된 C++ 스니펫 코드와 검증 상태(`VERIFIED`/`PENDING_REVIEW`/`OUTDATED`) 표시 | `snippets.py` 실행 | 마크다운 스니펫 색인 |
-| [`tips/snippets_registry.json`](file:///Users/coralstay/githubs/freeride/handcrafted-cpp/tips/snippets_registry.json) | 스니펫 검증 원장 | 스니펫 키별 `code_sha256`, `verified_sha256`, `reviewer`, `verified_at`, `status` JSON 저장 | `snippets.py --verify` / `--export` | 무결성 해시 비교 기준 |
+| [`tips/snippets_registry.json`](file:///Users/coralstay/githubs/freeride/handcrafted-cpp/tips/snippets_registry.json) | 스니펫 검증 Record | 스니펫 키별 `code_sha256`, `verified_sha256`, `reviewer`, `verified_at`, `status` JSON 저장 | `snippets.py --verify` / `--export` | 무결성 해시 비교 기준 |
 | [`tips/string_split_해설.md`](file:///Users/coralstay/githubs/freeride/handcrafted-cpp/tips/string_split_해설.md) | 알고리즘 팁 노트 | C++ `std::string` split 구현 방식 및 코딩테스트 실전 주의점 해설 | 학습자 열람 | 패턴 참조 |
 | [`tips/posts/2026-10-24-split.md`](file:///Users/coralstay/githubs/freeride/handcrafted-cpp/tips/posts/2026-10-24-split.md) | 블로그 발행 포스트 | `snippets.py --export-blog`가 생성한 GitHub Pages/Jekyll 호환 독립 포스트 | `tips/snippets_registry.json` + 원본 코드 | 블로그 게시용 마크다운 |
 | [`external_libs/README.md`](file:///Users/coralstay/githubs/freeride/handcrafted-cpp/external_libs/README.md) *(UN)* | 외부 링크 디렉터리 안내 | 로컬 SDK·오픈소스 심볼릭 링크 생성 위치 설명 | `generate_external_libs_index.py` | 로컬 소스 탐색 보조 |
@@ -3715,7 +3715,7 @@ handcrafted-python/                                # [Git 추적 340개 | 디스
 | [`.env`](file:///Users/coralstay/githubs/freeride/handcrafted-python/.env) *(UN)* | 로컬 API 시크릿 | Gemini/vLLM API 키 등 런타임 환경변수 보관 | `handcrafted.vlm` | 외부 VLM API 인증 |
 | [`audit_report.txt`](file:///Users/coralstay/githubs/freeride/handcrafted-python/audit_report.txt) *(UN)* | 전수 감사 성적표 | `hc audit --report`가 저장한 15권 18,179항목 무결성 마크다운 표 (전 항목 0오류) | `audit.py` | 감사 증적 리포트 |
 | [`README.md`](file:///Users/coralstay/githubs/freeride/handcrafted-python/README.md) · [`실험방법참고.md`](file:///Users/coralstay/githubs/freeride/handcrafted-python/실험방법참고.md) | 총괄 가이드 · 학술 추적서 | 파이프라인 설명, 11대 분야 82편 CVPR/ACL/통계 논문과 코드 라인 3중 추적 링크 제공 | 연구자·개발자 열람 | 이론·구현 추적 근거 |
-| [`tips/snippets.md`](file:///Users/coralstay/githubs/freeride/handcrafted-python/tips/snippets.md) · [`tips/snippets_registry.json`](file:///Users/coralstay/githubs/freeride/handcrafted-python/tips/snippets_registry.json) | 스니펫 레지스트리 | `@snippet` 추출 스니펫 문서와 SHA-256 검증 상태 원장 | `doctree snippet` / `hc snippets` | 스니펫 색인 및 상태 |
+| [`tips/snippets.md`](file:///Users/coralstay/githubs/freeride/handcrafted-python/tips/snippets.md) · [`tips/snippets_registry.json`](file:///Users/coralstay/githubs/freeride/handcrafted-python/tips/snippets_registry.json) | 스니펫 레지스트리 | `@snippet` 추출 스니펫 문서와 SHA-256 검증 상태 Record | `doctree snippet` / `hc snippets` | 스니펫 색인 및 상태 |
 | [`scripts/hc`](file:///Users/coralstay/githubs/freeride/handcrafted-python/scripts/hc) | 최상위 통합 CLI 실행 파일 | `scripts/`를 `PYTHONPATH`에 추가하고 `handcrafted.cli:main` 실행 | `hc <subcommand> [args]` | 각 서브커맨드 결과 및 표준 종료코드 |
 | [`scripts/apply_file_frontmatter.py`](file:///Users/coralstay/githubs/freeride/handcrafted-python/scripts/apply_file_frontmatter.py) | 프론트매터 CLI 래퍼 | `handcrafted.frontmatter.apply_all()` 호출 | 없음 (`--root`) | `practice/**/*.py,.md` 배너 정규화 |
 | [`scripts/audit_and_verify_all.py`](file:///Users/coralstay/githubs/freeride/handcrafted-python/scripts/audit_and_verify_all.py) | 전수 감사 CLI 래퍼 | `handcrafted.audit` 호출해 4대 파일·구문·ruff·(선택)pytest 전수 검사 | `[도서명]`, `--run-tests`, `--report` | 감사 표 stdout / `audit_report.txt` |
@@ -3846,7 +3846,7 @@ handcrafted-java/                                  # [Git 추적 102개 | 디스
 │   └── test.sh                                    # [TR] 다국어(py/cpp/java/sql) 단일 테스트 실행기
 ├── tips/                                          # [TR] 스니펫 레지스트리 (2파일)
 │   ├── snippets.md                                # [TR] 1건(PENDING_REVIEW: solveKata) 스니펫 대시보드
-│   └── snippets_registry.json                     # [TR] solveKata SHA-256 검증 상태 원장
+│   └── snippets_registry.json                     # [TR] solveKata SHA-256 검증 상태 Record
 ├── practice/01_starter/01_fundamentals/01_intro/  # [TR 3 + UN 3 = 6파일] 유일한 실체화 스타터 카타
 │   ├── PITFALLS.md                                # [TR] 경계값·함정 체크리스트
 │   ├── README.md                                  # [UN] 카타 설명 가이드
@@ -3902,7 +3902,7 @@ handcrafted-java/                                  # [Git 추적 102개 | 디스
 | [`scripts/run.sh`](file:///Users/coralstay/githubs/freeride/handcrafted-java/scripts/run.sh) | 단일 카타 고속 실행기 | 폴더 내 `main.{py,cpp,java,sql}`를 감지해 해당 런타임으로 즉시 컴파일·실행 | `<실습_폴더_또는_파일> [인자]` | 프로그램 실행 stdout/stderr |
 | [`scripts/test.sh`](file:///Users/coralstay/githubs/freeride/handcrafted-java/scripts/test.sh) | 단일 카타 고속 채점기 | 폴더 내 `test.{py,cpp,java,sql}`를 언어별로 실행해 통과 여부 채점 | `<실습_폴더_경로>` | 채점 stdout(`PASS: ...`) 및 종료코드 |
 | [`scripts/snippets.sh`](file:///Users/coralstay/githubs/freeride/handcrafted-java/scripts/snippets.sh) | 스니펫 검색기 | `doctree` 존재 시 `doctree snippet` 위임, 없으면 `practice`·`tips`에서 `@snippet` grep | `[키워드|옵션]` | 스니펫 검색 결과 |
-| [`tips/snippets.md`](file:///Users/coralstay/githubs/freeride/handcrafted-java/tips/snippets.md) · [`tips/snippets_registry.json`](file:///Users/coralstay/githubs/freeride/handcrafted-java/tips/snippets_registry.json) | 스니펫 레지스트리 | `practice/01_starter/.../main.java::solveKata` 1건(`PENDING_REVIEW`)의 해시·코드·검증 상태 기록 | `doctree snippet` | 스니펫 대시보드 및 JSON 원장 |
+| [`tips/snippets.md`](file:///Users/coralstay/githubs/freeride/handcrafted-java/tips/snippets.md) · [`tips/snippets_registry.json`](file:///Users/coralstay/githubs/freeride/handcrafted-java/tips/snippets_registry.json) | 스니펫 레지스트리 | `practice/01_starter/.../main.java::solveKata` 1건(`PENDING_REVIEW`)의 해시·코드·검증 상태 기록 | `doctree snippet` | 스니펫 대시보드 및 JSON Record |
 | [`src/main/java/com/coralstay/Main.java`](file:///Users/coralstay/githubs/freeride/handcrafted-java/src/main/java/com/coralstay/Main.java) | 루트 데모 진입점 | Java 25 `IO.println`으로 1~5 루프 출력 | 없음 | 콘솔 출력 |
 | `src/main/java/com/coralstay/jls/chapter01..19/<주제>/*Demo.java` *(19개)* | JLS 25 절별 단독 데모 | 각 장의 절마다 `private static` 메서드 스텁과 JLS Example 번호 Javadoc을 두고 `main()`에서 순차 호출 | `java --enable-preview -cp ... <Demo>` | 챕터별 스펙 동작 확인 stdout |
 | `src/main/java/com/coralstay/jls/chapter01..19/<주제>/package-info.java` *(19개)* | JLS 챕터 학습 노트 | 각 JLS 장의 목차·핵심 섹션 요약을 Javadoc으로 보관 | Javadoc / 학습자 열람 | 챕터 스펙 요약 참조 |
@@ -3951,7 +3951,7 @@ databases/                                         # [Git 추적 323개 | 디스
 ├── tips/                                          # [TR 5파일]
 │   ├── cheatsheet.md                              # [TR] DBMS별 CLI·EXPLAIN·실습 명령 치트시트
 │   ├── snippets.md                                # [TR] @snippet 자동 추출 대시보드 (`main_L1` 1건)
-│   ├── snippets_registry.json                     # [TR] @snippet SHA-256 검증 상태 원장
+│   ├── snippets_registry.json                     # [TR] @snippet SHA-256 검증 상태 Record
 │   ├── sql_snippets.md                            # [TR] 실무 핵심 SQL 패턴 스니펫 모음
 │   └── sql_tuning_pragmatic.md                    # [TR] 실용 SQL 튜닝 핵심 가이드
 ├── scripts/                                       # [TR 35 + UN 53 소스/바이너리 + UN 7 pyc = 95파일]
@@ -4015,7 +4015,7 @@ databases/                                         # [Git 추적 323개 | 디스
 | [`AGENTS.md`](file:///Users/coralstay/githubs/freeride/databases/AGENTS.md) · [`README.md`](file:///Users/coralstay/githubs/freeride/databases/README.md) · [`PRACTICE_GUIDE.md`](file:///Users/coralstay/githubs/freeride/databases/PRACTICE_GUIDE.md) · [`PROJECT_STRUCTURE.md`](file:///Users/coralstay/githubs/freeride/databases/PROJECT_STRUCTURE.md) | 가이드·에이전트 지침 | 5단계 DB 폐쇄 루프, EXPLAIN 디버깅, 스니펫 검증 흐름 안내 | 학습자·AI 에이전트 | 일관된 수련 안내 |
 | [`.tool-versions`](file:///Users/coralstay/githubs/freeride/databases/.tool-versions) · [`.gitignore`](file:///Users/coralstay/githubs/freeride/databases/.gitignore) · [`.source-header.json`](file:///Users/coralstay/githubs/freeride/databases/.source-header.json) | 환경·Git·헤더 규칙 | Python 3.12.13, sqlfluff, podman, compose 버전 및 기출/원서 gitignore 선언 | 개발 툴·Git | 추적 경계(323파일) 유지 |
 | [`tips/cheatsheet.md`](file:///Users/coralstay/githubs/freeride/databases/tips/cheatsheet.md) · [`tips/sql_snippets.md`](file:///Users/coralstay/githubs/freeride/databases/tips/sql_snippets.md) · [`tips/sql_tuning_pragmatic.md`](file:///Users/coralstay/githubs/freeride/databases/tips/sql_tuning_pragmatic.md) | DB 실무 팁·치트시트 | DBMS CLI·EXPLAIN 치트시트, 핵심 SQL 패턴, 인덱스·조인·소트 실전 튜닝 요약 | 학습자 참조 | 빠른 쿼리/튜닝 참고 |
-| [`tips/snippets.md`](file:///Users/coralstay/githubs/freeride/databases/tips/snippets.md) · [`tips/snippets_registry.json`](file:///Users/coralstay/githubs/freeride/databases/tips/snippets_registry.json) | `@snippet` 검증 원장 | `practice/`에서 추출한 SQL 스니펫의 위치·SHA-256·검증 상태 기록 | `scripts/snippets.py` | 스니펫 문서 및 JSON 원장 |
+| [`tips/snippets.md`](file:///Users/coralstay/githubs/freeride/databases/tips/snippets.md) · [`tips/snippets_registry.json`](file:///Users/coralstay/githubs/freeride/databases/tips/snippets_registry.json) | `@snippet` 검증 Record | `practice/`에서 추출한 SQL 스니펫의 위치·SHA-256·검증 상태 기록 | `scripts/snippets.py` | 스니펫 문서 및 JSON Record |
 
 ##### (2) `scripts/` 전체 개별 파일 (추적 35개 + 로컬 데이터·바이너리)
 
@@ -4249,9 +4249,9 @@ coding-style-refactoring-principles/               # [Git 추적 1,617개 | 디�
 │       ├── module_02_unit_testing_and_tdd.md             # [TR] 단위 테스트·TDD·검증 (Khorikov/Beck/Langr)
 │       ├── module_03_refactoring_mechanics_and_smells.md # [TR] 리팩터링 절차·24대 코드 악취 (Fowler)
 │       └── module_04_evolutionary_patterns_and_legacy.md # [TR] 패턴 진화·레거시 Seam/Sprout (Kerievsky/Feathers)
-├── tips/                                          # [TR 6파일] 스니펫 원장 + 8대 얼개 블로그 포스트 4편
+├── tips/                                          # [TR 6파일] 스니펫 Record + 8대 얼개 블로그 포스트 4편
 │   ├── snippets.md                                # [TR] 8건(PENDING_REVIEW) 스니펫 대시보드
-│   ├── snippets_registry.json                     # [TR] 8건 SHA-256 검증 상태 원장
+│   ├── snippets_registry.json                     # [TR] 8건 SHA-256 검증 상태 Record
 │   └── posts/
 │       ├── 2026-10-25-encapsulate_collection.md          # [TR] Encapsulate Collection 리팩터링 포스트
 │       ├── 2026-10-25-humble_object_pure_calculation.md  # [TR] Humble Object 순수 계산 분리 포스트
@@ -4310,7 +4310,7 @@ coding-style-refactoring-principles/               # [Git 추적 1,617개 | 디�
 | [`contents-overview-tocs.md`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/contents-overview-tocs.md) *(UN)* | 9대 명저 무축약 마스터 목차 | 9권 원서 PDF·OCR 캐시를 전수 대조한 173장·1,072절 무축약 목차 | `generate_unabbreviated_tocs.py` | `generate_tree_metadata.py` 파싱 입력 |
 | [`context/.cursorrules`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/context/.cursorrules) · [`context/.github/copilot-instructions.md`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/context/.github/copilot-instructions.md) · [`context/UNIVERSAL_CODING_RULES.md`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/context/UNIVERSAL_CODING_RULES.md) | AI 도구별 코딩 규율 팩 | Cursor·Copilot·Claude/ChatGPT에 주입해 테스트 선행, 리팩터링 내성, Fail-Fast, 불변성, 24대 악취, Seam 원칙 강제 | IDE/LLM 시스템 컨텍스트 | 규율 준수 코드 생성·리뷰 |
 | [`context/modules/module_01..04_*.md`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/context/modules) *(4개)* | 4대 도메인 심화 컨텍스트 | ① 코드 품질·계약, ② 단위 테스트·TDD, ③ 리팩터링·악취, ④ 진화적 패턴·레거시 심화 원칙 제공 | 도메인별 작업 컨텍스트 | 심화 설계·리팩터링 기준 |
-| [`tips/snippets.md`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/tips/snippets.md) · [`tips/snippets_registry.json`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/tips/snippets_registry.json) · [`tips/posts/*.md`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/tips/posts) *(6개)* | 스니펫 원장 · 블로그 4편 | `10_refactoring_katas`에서 추출한 8건 스니펫 SHA-256 레지스트리 + 8대 얼개 기술 블로그 포스트 4편 | `scripts/snippets.py` | 스니펫 검증 대시보드 · 블로그 포스트 |
+| [`tips/snippets.md`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/tips/snippets.md) · [`tips/snippets_registry.json`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/tips/snippets_registry.json) · [`tips/posts/*.md`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/tips/posts) *(6개)* | 스니펫 Record · 블로그 4편 | `10_refactoring_katas`에서 추출한 8건 스니펫 SHA-256 레지스트리 + 8대 얼개 기술 블로그 포스트 4편 | `scripts/snippets.py` | 스니펫 검증 대시보드 · 블로그 포스트 |
 | [`tracks/README.md`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/tracks/README.md) · `tracks/01..10_*` *(심볼릭 링크 10개)* | 트랙 진입점 별칭 | 10개 트랙 경로를 `../practice/<slug>`로 연결해 구 `tracks/` 명령어와 `practice/` 표준 구조 양립 | `run.sh`, `test.sh`, `locate.sh` | 동일 카타 실물 경로 해석 |
 | [`.vscode/tasks.json`](file:///Users/coralstay/githubs/freeride/coding-style-refactoring-principles/.vscode/tasks.json) *(UN)* | VS Code 실행/테스트 태스크 | 현재 열린 카타 폴더(`${fileDirname}`)에 `./scripts/run.sh`·`./scripts/test.sh`를 기본 빌드/테스트 단축키로 바인딩 | VS Code 빌드/테스트 실행 | 터미널 즉시 실행·채점 |
 

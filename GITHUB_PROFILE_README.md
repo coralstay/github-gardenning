@@ -15,7 +15,7 @@
 
 ---
 
-> **To-do:** 우선순위 기준([`P0 · P1 · P2` 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013)) · 통합 할 일·분기점·한계 원장([`PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) — `3×3` 매트릭스 · `git log`/훅/`eBPF` 지표·계산식 · 횡단·종단 관심사) *(저장소별 `backlog/drafts/` 11종 · 원장 앵커 19종 링크는 아래 카탈로그 참조)*
+> **To-do:** 우선순위 기준([`P0 · P1 · P2` 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013)) · 통합 할 일·분기점·한계 Record([`PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) — `3×3` 매트릭스 · `git log`/훅/`eBPF` 지표·계산식 · 횡단·종단 관심사) *(저장소별 `backlog/drafts/` 11종 · Record 앵커 19종 링크는 아래 카탈로그 참조)*
 
 이 공간의 30개 저장소는 대학 시절 만들던 **발화 의도 추론 시스템(당시 앞단 STT는 완성하지 못함)** 에서 품었던 질문—*“사람의 자연어 발화 속 의도를 어떻게 놓치지 않고 시스템 동작으로 옮길 것인가”*—의 연장선에 있습니다.
 
@@ -31,15 +31,15 @@
 
 ## 공유 프롬프트 · 의사결정 · 서지 공개 아카이브
 
-개발 과정에서 주고받은 **자연어 프롬프트 원문(PII·시크릿 정화 완료)**, **프롬프트·맥락 5계층·의사결정 계보**, **프롬프트 ➔ 코드 인과 분석**, **234권 서재 재검증 원장**은 모두 공개 저장소로 투명하게 공유합니다 *(수집은 주기적 백그라운드 알림 없이 필요 시 `central-docs` 수동 스냅샷으로 갱신합니다)*.
+개발 과정에서 주고받은 **자연어 프롬프트 원문(PII·시크릿 정화 완료)**, **프롬프트·맥락 5계층·의사결정 계보**, **프롬프트 ➔ 코드 인과 분석**, **234권 서재 재검증 Record**는 모두 공개 저장소로 투명하게 공유합니다 *(수집은 주기적 백그라운드 알림 없이 필요 시 `central-docs` 수동 스냅샷으로 갱신합니다)*.
 
 | 공개 자산 | 바로가기 | 포함된 내용 |
 | :--- | :--- | :--- |
 | **Claude · Antigravity 프롬프트 쇼케이스** | [`prompts/README.md`](https://github.com/coralstay/central-docs/tree/main/prompts) · [`claude-and-antigravity.jsonl`](https://github.com/coralstay/central-docs/blob/main/prompts/data/claude-and-antigravity.jsonl) | Claude Code + Antigravity 전체 사용자 프롬프트(`5,000+건`, 최신 건수는 `prompts/README.md` 참조) — GitHub 웹 즉시 열람용 400 KB 이하 월별 분할 마크다운 + 정화 Raw JSONL ([`claude.jsonl`](https://github.com/coralstay/central-docs/blob/main/prompts/data/claude.jsonl) · [`antigravity.jsonl`](https://github.com/coralstay/central-docs/blob/main/prompts/data/antigravity.jsonl)) |
-| **전체 4도구 통합 시계열 원장** | [`ALL_PROMPTS_TIMELINE.md`](https://github.com/coralstay/central-docs/blob/main/prompt__EXTRACTED__ALL_PROMPTS_TIMELINE.md) · [`DATASET.jsonl`](https://github.com/coralstay/central-docs/blob/main/prompt__EXTRACTED__ALL_PROMPTS_DATASET.jsonl) | Claude · Antigravity · Codex · Cursor 4대 도구 통합 시계열 프롬프트 원문(`5,000+건`) |
+| **전체 4도구 통합 시계열 Record** | [`ALL_PROMPTS_TIMELINE.md`](https://github.com/coralstay/central-docs/blob/main/prompt__EXTRACTED__ALL_PROMPTS_TIMELINE.md) · [`DATASET.jsonl`](https://github.com/coralstay/central-docs/blob/main/prompt__EXTRACTED__ALL_PROMPTS_DATASET.jsonl) | Claude · Antigravity · Codex · Cursor 4대 도구 통합 시계열 프롬프트 원문(`5,000+건`) |
 | **5계층 맥락 · 저장소별 프롬프트** | [`PROMPT_HIERARCHY.md`](https://github.com/coralstay/central-docs/blob/main/PROMPT_HIERARCHY.md) · [`by-repo/`](https://github.com/coralstay/central-docs/tree/main/by-repo) | 시스템 정책(`L0`)~실행 궤적(`L4`) 계층 분류 및 저장소별 프롬프트·ADR·커밋 로그 |
 | **프롬프트 ➔ 코드 인과 분석** | [`github-gardenning/prompt-methods/`](https://github.com/coralstay/github-gardenning/tree/main/prompt-methods) | 프롬프트 의도가 실제 코드 결정·테스트·게이트 구현으로 이어진 9편의 분석 보고서 |
-| **234권 서재 판권지 재검증 원장** | [`verified-library-catalog.md`](https://github.com/coralstay/central-docs/blob/main/references/verified-library-catalog.md) | 보유 도서·논문 234건(`111,056p`) 전수 판권지 Vision OCR(`206권`)·`ISBN-13`·소장 추정 구간 |
+| **234권 서재 판권지 재검증 Record** | [`verified-library-catalog.md`](https://github.com/coralstay/central-docs/blob/main/references/verified-library-catalog.md) | 보유 도서·논문 234건(`111,056p`) 전수 판권지 Vision OCR(`206권`)·`ISBN-13`·소장 추정 구간 |
 | **doctree 공식문서 · 표준 · 최신 소스 허브** | [`OFFICIAL_DOCS_AND_SOURCES.md`](https://github.com/coralstay/freeride/blob/main/references/OFFICIAL_DOCS_AND_SOURCES.md) · [`index.json`](https://github.com/coralstay/freeride/blob/main/references/index.json) · [`registry.yaml`](https://github.com/coralstay/freeride/blob/main/references/registry.yaml) | `doctree` 라이브 SSOT 포인터(`81개 정준 category_id` · Drive 스냅샷 + 로컬 코퍼스 전수 동적 연동) × 업스트림 오픈소스(`70종`) · 공식문서 · 국제/국가 표준(`54종`) 및 `doctree oss find\|check\|sync` 허브 |
 
 ---
@@ -87,7 +87,7 @@ flowchart TD
 
         LLM_Q2{{"🤖❓ 여기에 LLM 에이전트를 꽂을까 말까? [태스크 분해·심판 경계]<br/>태스크 초안 분해 · 코드 정합성 검토 · 의미론적 리뷰에<br/>무-LLM 정적 게이트로 끝낼까 vs 격리 LLM 심판 에이전트를 심을까?"}}:::dilemma
 
-        PROTO_CLI{{"🔌❓ CLI ↔ CLI 파이프라인 프로토콜 무엇을 고를까?<br/>18종 자체 CLI(doctree ↔ req-lint ↔ cli-audit ↔ work-order ↔ agent-orchestrator ↔ source-header ↔ central-docs):<br/>파일 원장(Markdown·TSV·Git) vs stdio JSONL vs Unix Socket / JSON-RPC(MCP) · gRPC?"}}:::proto
+        PROTO_CLI{{"🔌❓ CLI ↔ CLI 파이프라인 프로토콜 무엇을 고를까?<br/>18종 자체 CLI(doctree ↔ req-lint ↔ cli-audit ↔ work-order ↔ agent-orchestrator ↔ source-header ↔ central-docs):<br/>파일 Record(Markdown·TSV·Git) vs stdio JSONL vs Unix Socket / JSON-RPC(MCP) · gRPC?"}}:::proto
 
         PLAN --> KILL1 --> SIGN --> ORCH --> GATE --> KILL2
         PLAN -.- LLM_Q2
@@ -126,7 +126,7 @@ flowchart TD
 
 ### 30개 저장소 위계 · 종속 트리
 
-> 기호 구분: `├── / └──` 직접 소속(상위 루트 → 하위 저장소) · `└─▶` 1:1 발행(수집기 → 공개 원장) · `← / ➔` 의존(입력·참조) · 제어 · 검증 · 환류
+> 기호 구분: `├── / └──` 직접 소속(상위 루트 → 하위 저장소) · `└─▶` 1:1 발행(수집기 → 공개 Record) · `← / ➔` 의존(입력·참조) · 제어 · 검증 · 환류
 
 ```text
 [1계층 — 기반 플랫폼 · 역할: 전 저장소 공통 토대]
@@ -149,7 +149,7 @@ flowchart TD
   15 omnivim — 독립 에디터·채점 도구 (➔ 07~14 및 전 저장소 편집)
 
 [3계층 — 공학 기준 · 요구공학 · Agent OS · 역할: 설계 · 격리 실행 · 게이트]
-  16 engineering-standards — 3대 공학 표준 참고 원장 (➔ 17·19·테스트 게이트 참고)
+  16 engineering-standards — 3대 공학 표준 참고 Record (➔ 17·19·테스트 게이트 참고)
   17 requirements-engineering — 상류 SRS·RTM 린터 · P0/P1/P2 기준 (← 16 참고 ➔ 19~21 입력 검증)
   18 engineering-baselines — CLI 계약 감사기 (➔ 02 등록 자체 CLI 18종 감사)
   19 coralstay-software-factory — Agent OS 상위 SDD 설계 (← 16·17 · components/ 3종 명세)
@@ -158,14 +158,14 @@ flowchart TD
   └── 22 coding-agent-git-commit-tool — 하위 컴포넌트 · 커밋 (← 19 · 태스크·에이전트 출처 트레일러)
   23 source-header — 독립 정책 린터 (➔ 전 저장소 소스·테스트 4절 헤더 검사)
 
-[4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 원장 · 역할: 실행 ➔ 실측 ➔ 환류]
+[4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 Record · 역할: 실행 ➔ 실측 ➔ 환류]
   24 react-next-spring-postgresql-terraform-aws — 풀스택 검증 타겟 (← 3계층 적용 대상)
   25 media-orchestrator — 폴리글랏 gRPC 타겟 (← 3계층 적용 대상)
   26 ebpf-wire-to-code-tracer — 커널 나노초 계측 (← 24·25 연동 예정 ➔ 3계층 태스크 환류)
   27 troubleshooting — 장애 재현 · RCA (← 03 등 실전 장애 ➔ 1·3계층 설계 환류)
   28 central-docs-collector — 수집·정화 CLI (← 01~27 문서·프롬프트·Git ➔ 29 발행)
-  └─▶ 29 central-docs — 공개 발행 원장 (← 28 발행)
-  30 github-gardenning — 인과 분석 · 토폴로지 맵 · 한계 원장 (← 29·전 저장소 참조 ➔ 04·백로그 환류)
+  └─▶ 29 central-docs — 공개 발행 Record (← 28 발행)
+  30 github-gardenning — 인과 분석 · 토폴로지 맵 · 한계 Record (← 29·전 저장소 참조 ➔ 04·백로그 환류)
 ```
 
 <details>
@@ -188,7 +188,7 @@ flowchart TD
 | ↳ **13** [networking](https://github.com/coralstay/networking) | `2계층` 지식 | `05` 하위 트랙 (`← 06`) ➔ `26` 프로토콜 해석 참고 | `./scripts/{run,test,reset,locate,snippets,help}.sh` |
 | ↳ **14** [coding-style-refactoring-principles](https://github.com/coralstay/coding-style-refactoring-principles) | `2계층` 지식 | `05` 하위 트랙 (`← 06`) ➔ `21`·리뷰 규칙 | `./scripts/{run,test,reset,locate,snippets,help}.sh` |
 | **15** [omnivim](https://github.com/coralstay/omnivim) | `2계층` 지식 | 독립 도구 ➔ `07~14` 및 전 저장소 편집 | `omnivim`, `omnivim-ai`, `practice`, `check`, `reset` |
-| **16** [engineering-standards](https://github.com/coralstay/engineering-standards) | `3계층` 기준·OS | 최상위 참고 원장 ➔ `17`·`19`·테스트 기준 | — *(SWEBOK V4.0a · PMBOK 8th · Testing 3대 표준 원서 원장)* |
+| **16** [engineering-standards](https://github.com/coralstay/engineering-standards) | `3계층` 기준·OS | 최상위 참고 Record ➔ `17`·`19`·테스트 기준 | — *(SWEBOK V4.0a · PMBOK 8th · Testing 3대 표준 원서 Record)* |
 | **17** [requirements-engineering](https://github.com/coralstay/requirements-engineering) | `3계층` 기준·OS | ← `16` 참고 · `P0/P1/P2` 기준 ➔ `19~21` 명세 검증 | `req-lint` *(`check`, `stats`, `--require-trace`, `--strict`)* |
 | **18** [engineering-baselines](https://github.com/coralstay/engineering-baselines) | `3계층` 기준·OS | 독립 감사기 ➔ `02` 등록 자체 CLI 18종 감사 | `cli-audit` *(`--strict`, `--json`, `--timeout`)* |
 | **19** [coralstay-software-factory](https://github.com/coralstay/coralstay-software-factory) | `3계층` 기준·OS | **Agent OS 상위 설계** (`← 16·17`) ➔ `20~22` | `build-diagrams`, `backlog` *(`@oss` 번들 CLI)* |
@@ -201,7 +201,7 @@ flowchart TD
 | **26** [ebpf-wire-to-code-tracer](https://github.com/coralstay/ebpf-wire-to-code-tracer) | `4계층` 워크로드 | ← `24·25` 커널 실측(연동 예정) ➔ `3계층` 병목 태스크 환류 | `krayctl`, `tracer_daemon`, `tracer_agent.py` |
 | **27** [troubleshooting](https://github.com/coralstay/troubleshooting) | `4계층` 워크로드 | ← `03` 등 실전 장애 ➔ `1·3계층` 설계·가드 환류 | `troubleshooting-1/secretive_repro.py`, `framing_demo` *(C 릴레이)* |
 | **28** [central-docs-collector](https://github.com/coralstay/central-docs-collector) | `4계층` 워크로드 | ← `01~27` 로그·프롬프트 수집 ➔ `29` 발행 | `central-docs` *(`--git-snapshot`, `--test`, `-f`)* |
-| └─▶ **29** [central-docs](https://github.com/coralstay/central-docs) | `4계층` 워크로드 | `28` 발행 공개 원장 ➔ `30` 분석 입력 | — *(`central-docs` CLI가 발행·검증)* |
+| └─▶ **29** [central-docs](https://github.com/coralstay/central-docs) | `4계층` 워크로드 | `28` 발행 공개 Record ➔ `30` 분석 입력 | — *(`central-docs` CLI가 발행·검증)* |
 | **30** [github-gardenning](https://github.com/coralstay/github-gardenning) | `4계층` 워크로드 | ← `29`·전 저장소 참조 ➔ `04`·백로그 환류 | — *(정적 분석 및 `trace_dashboard.html` 뷰어)* |
 
 </details>
@@ -344,11 +344,11 @@ flowchart TD
 </details>
 
 <details>
-<summary><strong>3계층 — 공학 기준 · 요구공학 · Agent OS · 역할: 표준 참고 원장, 요구사항·CLI 감사, 백로그 격리 실행 및 정책 게이트 (8개)</strong></summary>
+<summary><strong>3계층 — 공학 기준 · 요구공학 · Agent OS · 역할: 표준 참고 Record, 요구사항·CLI 감사, 백로그 격리 실행 및 정책 게이트 (8개)</strong></summary>
 
-#### 16. [engineering-standards](https://github.com/coralstay/engineering-standards) · *(3대 공학 표준 원서 참고 원장 · `raw/` 5종 PDF 격리 — 참고용)*
-- **위계 · 종속**: `3계층 최상위 공학 참고 원장 (dev-tools/)` · 독립 원서 참고 저장소 ➔ **`17 requirements-engineering`** · **`19 coralstay-software-factory`** · 테스트 게이트의 기준 참고 *(참고용)*
-- **설계 배경**: 소프트웨어 공학(`SWEBOK`), 프로젝트 거버넌스(`PMBOK`), 소프트웨어 테스팅(`ISO 29119` · `ISTQB` · `IEEE 1012` · `OWASP ASVS`)을 실행 도구와 분리된 독립 참고 원장으로 체계화 *(이 문서는 참고용일 뿐이며, 아키텍처는 닐 포드·마틴 파울러의 정의를 따름)*
+#### 16. [engineering-standards](https://github.com/coralstay/engineering-standards) · *(3대 공학 표준 원서 참고 Record · `raw/` 5종 PDF 격리 — 참고용)*
+- **위계 · 종속**: `3계층 최상위 공학 참고 Record (dev-tools/)` · 독립 원서 참고 저장소 ➔ **`17 requirements-engineering`** · **`19 coralstay-software-factory`** · 테스트 게이트의 기준 참고 *(참고용)*
+- **설계 배경**: 소프트웨어 공학(`SWEBOK`), 프로젝트 거버넌스(`PMBOK`), 소프트웨어 테스팅(`ISO 29119` · `ISTQB` · `IEEE 1012` · `OWASP ASVS`)을 실행 도구와 분리된 독립 참고 Record로 체계화 *(이 문서는 참고용일 뿐이며, 아키텍처는 닐 포드·마틴 파울러의 정의를 따름)*
 - **핵심 책임**: 로컬 보유 5종 원서·공식 PDF(`SWEBOK V4.0a` 411p · `PMBOK 8th` 335p · `ISTQB CTFL v4.0.1` 78p · `ISTQB CT-AI v2.0 GA` 93p · `OWASP ASVS v5.0.0` 120p) 직접 대조 기반 18 KA·40 프로세스·`Appendix X3` AI·AI/결정론적 테스트 게이트·헌장/테스트 계획 템플릿 관리
 - **참조 · 트리거**: 로컬 `raw/` 5종 원서 PDF(`.gitignore` 영구 격리) 및 국제 표준 공식 원천
 - **산출물**: 원서 장·절·표 색인 기반 기준서(`docs/{swebok-v4,pmbok-8th,testing-standards}/`) 및 실무 템플릿(`templates/`)
@@ -413,7 +413,7 @@ flowchart TD
 </details>
 
 <details>
-<summary><strong>4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 원장 · 역할: 풀스택/폴리글랏 검증, eBPF 나노초 실측, 장애 재현, 공개 아카이브 (7개)</strong></summary>
+<summary><strong>4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 Record · 역할: 풀스택/폴리글랏 검증, eBPF 나노초 실측, 장애 재현, 공개 아카이브 (7개)</strong></summary>
 
 #### 24. [react-next-spring-postgresql-terraform-aws](https://github.com/coralstay/react-next-spring-postgresql-terraform-aws) · CLI: `./scripts/{dev-stack,vm,k8s,deploy-backend,deploy-frontend,cost,cost-guard,test,e2e}.sh`
 - **위계 · 종속**: `4계층 독립 검증 타겟 (toy-project/)` · ← **3계층(`19~23`) Agent OS·게이트** 적용 대상 (`11` 인프라·관찰성 참고) ➔ **`26 ebpf-wire-to-code-tracer`** 커널 실측 대상 *(현재 미연결 · 연동 예정)*
@@ -455,19 +455,19 @@ flowchart TD
 - **산출물**: 정화 완료된 공개 중앙 아카이브([`central-docs`](https://github.com/coralstay/central-docs)) 스냅샷 및 수집 커버리지 감사표
 - **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #28-central-docs-collector`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#28-central-docs-collector)
 
-#### └─▶ 29. [central-docs](https://github.com/coralstay/central-docs) · `[28 발행 원장]` · *(`central-docs` CLI가 발행·검증)*
-- **위계 · 종속**: `4계층 공개 발행 원장 (28 central-docs-collector 발행)` · ← **`28 central-docs-collector`** 수동 스냅샷 발행 ➔ **`30 github-gardenning`** 분석 입력 및 외부 공개 원장 호스팅
-- **설계 배경**: 참조 문헌·자연어 프롬프트·아키텍처 결정이 시스템 변화로 이어진 전 과정을 외부 검증 가능한 공개 원장으로 제공
-- **핵심 책임**: 설계·태스크·규칙 자산(5단계 맥락 계층), 정화 프롬프트 원장, `234`건(`111,056p`) 보유 도서·논문 전수 판권지 Vision OCR(`206권`)·`ISBN-13`(`211권` 체크섬 100%)·`DOI`/`arXiv`(`13편`) 및 구매·소장 추정 구간(전자책 열람증빙 `42건` 포함) 원장 호스팅
+#### └─▶ 29. [central-docs](https://github.com/coralstay/central-docs) · `[28 발행 Record]` · *(`central-docs` CLI가 발행·검증)*
+- **위계 · 종속**: `4계층 공개 발행 Record (28 central-docs-collector 발행)` · ← **`28 central-docs-collector`** 수동 스냅샷 발행 ➔ **`30 github-gardenning`** 분석 입력 및 외부 공개 Record 호스팅
+- **설계 배경**: 참조 문헌·자연어 프롬프트·아키텍처 결정이 시스템 변화로 이어진 전 과정을 외부 검증 가능한 공개 Record로 제공
+- **핵심 책임**: 설계·태스크·규칙 자산(5단계 맥락 계층), 정화 프롬프트 Record, `234`건(`111,056p`) 보유 도서·논문 전수 판권지 Vision OCR(`206권`)·`ISBN-13`(`211권` 체크섬 100%)·`DOI`/`arXiv`(`13편`) 및 구매·소장 추정 구간(전자책 열람증빙 `42건` 포함) Record 호스팅
 - **참조 · 트리거**: `central-docs-collector` 정화 파이프라인 출력 및 전수 재검증 서지 메타데이터
 - **산출물**: 저장소별 `by-repo/`, 계층별 `prompt-hierarchy/`, [`ALL_PROMPTS_TIMELINE.md`](https://github.com/coralstay/central-docs/blob/main/prompt__EXTRACTED__ALL_PROMPTS_TIMELINE.md), [`verified-library-catalog.md`](https://github.com/coralstay/central-docs/blob/main/references/verified-library-catalog.md)
 - **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #29-central-docs`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#29-central-docs)
 
 #### 30. [github-gardenning](https://github.com/coralstay/github-gardenning) · *(정적 아키텍처 분석 및 `trace_dashboard.html` 뷰어)*
-- **위계 · 종속**: `4계층 분석·역추적 저장소` · ← **`29 central-docs`** 및 전 저장소 소스·커밋 참조 ➔ **`04 coralstay`** 프로필 설계 반영 및 한계 원장(`PROJECT_LIMITS_AND_IDEAS.md`) ➔ 각 저장소 `backlog/drafts/` 승격
+- **위계 · 종속**: `4계층 분석·역추적 저장소` · ← **`29 central-docs`** 및 전 저장소 소스·커밋 참조 ➔ **`04 coralstay`** 프로필 설계 반영 및 한계 Record(`PROJECT_LIMITS_AND_IDEAS.md`) ➔ 각 저장소 `backlog/drafts/` 승격
 - **설계 배경**: 자연어 프롬프트 코퍼스와 실제 코드 커밋·게이트 구현체 간의 인과 매핑 및 아키텍처 역추적 분석
-- **핵심 책임**: 전체 워크스페이스 토폴로지 맵(`maps/00~06`), 프롬프트 의도별 코드 결정·붕괴 방어 매핑(`prompt-methods/01~09`), 프로필 엔트리포인트 설계 원본 및 한계 원장 관리
-- **참조 · 트리거**: 전 저장소 소스 트리·커밋 히스토리·프롬프트 코퍼스 및 서지 원장
+- **핵심 책임**: 전체 워크스페이스 토폴로지 맵(`maps/00~06`), 프롬프트 의도별 코드 결정·붕괴 방어 매핑(`prompt-methods/01~09`), 프로필 엔트리포인트 설계 원본 및 한계 Record 관리
+- **참조 · 트리거**: 전 저장소 소스 트리·커밋 히스토리·프롬프트 코퍼스 및 서지 Record
 - **산출물**: 9편의 프롬프트-코드 프로비넌스 분석 보고서 및 워크스페이스 종합 아키텍처 맵
 - **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #30-github-gardenning`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#30-github-gardenning)
 
@@ -477,17 +477,17 @@ flowchart TD
 
 ---
 
-## 2. 우선순위 기준 (`P0·P1·P2`) · 앞으로 할 일 · 아키텍처 분기점 · 한계 원장
+## 2. 우선순위 기준 (`P0·P1·P2`) · 앞으로 할 일 · 아키텍처 분기점 · 한계 Record
 
 > [!IMPORTANT]
 > **공학 표준 문서는 참고용(Reference)일 뿐이며, 작성자는 닐 포드(Neal Ford)와 마틴 파울러(Martin Fowler)의 아키텍처 정의를 따릅니다.** *(바꾸기 어려운 중요한 결정들 · 모든 아키텍처 결정은 트레이드오프 · How보다 Why · 피트니스 함수 기반 진화적 아키텍처 — [Martin Fowler](https://martinfowler.com/architecture/) · [Fundamentals of Software Architecture](https://fundamentalsofsoftwarearchitecture.com/) · [Evolutionary Architecture](https://evolutionaryarchitecture.com/))*
 
-상세한 로드맵, `Why · How · Verify · Limit` 설계 분기점 비교, 저장소별 한계·아이디어와 `P0 · P1 · P2` 우선순위 판정 기준은 아래 전담 원장 문서에서 관리하며, 실제 착수 시점에 대상 저장소의 `backlog/drafts/`로 승격합니다 *(GitHub Issues는 외부 문의·제보 창구로만 사용합니다)*.
+상세한 로드맵, `Why · How · Verify · Limit` 설계 분기점 비교, 저장소별 한계·아이디어와 `P0 · P1 · P2` 우선순위 판정 기준은 아래 전담 Record 문서에서 관리하며, 실제 착수 시점에 대상 저장소의 `backlog/drafts/`로 승격합니다 *(GitHub Issues는 외부 문의·제보 창구로만 사용합니다)*.
 
-| 구분 | 전담 원장 문서 | 다루는 내용 |
+| 구분 | 전담 Record 문서 | 다루는 내용 |
 | :--- | :--- | :--- |
 | **`P0 · P1 · P2` 우선순위 기준** | [`requirements-engineering` · `P0/P1/P2` 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013) · [전체 체계 요약](https://github.com/coralstay/requirements-engineering#2-p0--p1--p2-요구사항-공학-체계-요약) | `P0`(필수 불변식·결함 차단) · `P1`(핵심 운영·가독성) · `P2`(확장·실험) 결정론적 분류 기준 및 Wiegers 트리아지 |
-| **통합 할 일 · 아키텍처 분기점 · 한계 원장** | [`github-gardenning/PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) | `3×3` 매트릭스·논문 근거([`ref/`](https://github.com/coralstay/github-gardenning/blob/main/ref/README.md)) · 3대 지표 계산식(`git log`·`Q_fix`·Claude 훅·`eBPF` 미연결) · **횡단**(3대 표준·4대 분기점) · **종단**(30개 저장소 `[P0/P1/P2]`) 통합 정본(SSOT) |
+| **통합 할 일 · 아키텍처 분기점 · 한계 Record** | [`github-gardenning/PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) | `3×3` 매트릭스·논문 근거([`ref/`](https://github.com/coralstay/github-gardenning/blob/main/ref/README.md)) · 3대 지표 계산식(`git log`·`Q_fix`·Claude 훅·`eBPF` 미연결) · **횡단**(3대 표준·4대 분기점) · **종단**(30개 저장소 `[P0/P1/P2]`) 통합 정본(SSOT) |
 
 ---
 
@@ -509,4 +509,4 @@ flowchart TD
 └── upkeep/                      # [03] 하드웨어 서명 신원 분리 · 저장소 운영 가드 (비공개 저장소)
 ```
 
-*(공개 발행 원장 `[29] central-docs`와 분석·한계 원장 `[30] github-gardenning`은 `~/githubs` 외부 형제 저장소로 분리되어 있습니다.)*
+*(공개 발행 Record `[29] central-docs`와 분석·한계 Record `[30] github-gardenning`은 `~/githubs` 외부 형제 저장소로 분리되어 있습니다.)*

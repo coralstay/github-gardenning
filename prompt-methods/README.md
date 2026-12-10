@@ -4,7 +4,7 @@
 - **대상 워크스페이스 / 저장소 (Read-Only)**: [`~/githubs`](file:///Users/coralstay/githubs) 전 저장소(21개 직접 작성 Git 레포), [`~/central-docs`](file:///Users/coralstay/central-docs), [`~/resume`](file:///Users/coralstay/resume), [`~/.gemini/config/rules`](file:///Users/coralstay/.gemini/config/rules), [`~/.claude`](file:///Users/coralstay/.claude)
 - **전수 조사 원천**:
   1. **프롬프트 원문 전수**: [`prompt__EXTRACTED__ALL_PROMPTS_DATASET.jsonl`](file:///Users/coralstay/central-docs/prompt__EXTRACTED__ALL_PROMPTS_DATASET.jsonl) (`#L1` ~ `#L4552`, `2026-08-17` ~ `2026-11-30`)
-  2. **실제 소스 코드 & 의사결정 원장**: 21개 저장소 실제 구현 코드(`file:line`), 각 저장소 `backlog/decisions/`, [`DECISIONS_INDEX.md`](file:///Users/coralstay/central-docs/DECISIONS_INDEX.md)(471건), `GIT_LOG.md`(774커밋)
+  2. **실제 소스 코드 & 의사결정 Record**: 21개 저장소 실제 구현 코드(`file:line`), 각 저장소 `backlog/decisions/`, [`DECISIONS_INDEX.md`](file:///Users/coralstay/central-docs/DECISIONS_INDEX.md)(471건), `GIT_LOG.md`(774커밋)
 - **상위 문서**: [`../README.md`](../README.md) · **서문 · 정체성 · 학술/실용/234권 장서 정본**: [`./00-preface-foundations-and-references.md`](./00-preface-foundations-and-references.md) · 12대 방법 요약본: [`../2026-11-30-intentional-prompting-methods-and-evidence-map.md`](../2026-11-30-intentional-prompting-methods-and-evidence-map.md)
 
 ---

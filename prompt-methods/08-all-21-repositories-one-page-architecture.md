@@ -1,7 +1,7 @@
 # `~/githubs` 21개 전 저장소 단일 통합 아키텍처 · 역할 · 동작 방식 · 공학 근거 마스터 시트 (1-Page Atlas)
 
 - **작성일**: `2026-12-04` | **범위**: [`repos.tsv`](file:///Users/coralstay/githubs/dev-tools/dev-toolchain/workspace/repos.tsv) 등재 **21개 전체 저장소 (`100%` 전수 수록, `~/githubs` Read-Only 실측)**
-- **연결 상세 정본**: [`00` 서문·학부전공·234권 장서·학술/실용 근거](./00-preface-foundations-and-references.md) · [`01~06` 공인 기준 프롬프트 변화](./README.md) · [`07` 코드 결정 라인(`#L`) 원장](./07-code-decisions-and-implementation-evidence.md)
+- **연결 상세 정본**: [`00` 서문·학부전공·234권 장서·학술/실용 근거](./00-preface-foundations-and-references.md) · [`01~06` 공인 기준 프롬프트 변화](./README.md) · [`07` 코드 결정 라인(`#L`) Record](./07-code-decisions-and-implementation-evidence.md)
 
 ---
 
