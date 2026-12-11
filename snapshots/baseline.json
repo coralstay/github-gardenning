@@ -934,7 +934,7 @@
       "traced_requests": 0,
       "verdict_fault_rate_pct": null
     },
-    "generated_at": "2026-12-12 08:52 +0900",
+    "generated_at": "2026-12-12 08:58 +0900",
     "hook_metrics": {
       "config_watch_records": 98,
       "context_hogs_records": 1616,
@@ -991,18 +991,18 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 56,
-        "commits_short": 55,
-        "fix_long": 5,
+        "commits_long": 57,
+        "commits_short": 56,
+        "fix_long": 6,
         "last_commit_date": "2026-12-12",
         "name": "github-gardenning",
         "process_long": 0,
         "process_overhead_pct": 0.0,
-        "quality_fix_pct": 8.9,
+        "quality_fix_pct": 10.5,
         "scope": "global",
-        "total_commits": 56,
-        "work_long": 56,
-        "work_short": 55
+        "total_commits": 57,
+        "work_long": 57,
+        "work_short": 56
       },
       {
         "active_dates_long": [
