@@ -30,12 +30,12 @@
 | `~/central-docs` | `central-docs-collector`가 수동 스냅샷으로 갱신하는 중앙 문서·결정·프롬프트·실행 궤적 아카이브 (`MANIFEST.json`, `PROMPT_HIERARCHY.md`, `DECISIONS_INDEX.md`, `COVERAGE_AUDIT.md`, `INDEX.md`) | **Read-Only** *(입력 바인딩)* |
 
 <!-- AUTO:BEGIN README_LIVE_SNAPSHOT -->
-> **자동 집계 스냅샷 (`2026-12-12 03:25 +0900`)** — `python3 -m garden sync` · 검증 `python3 -m garden check --strict-upstream`
+> **자동 집계 스냅샷 (`2026-12-12 03:56 +0900`)** — `python3 -m garden sync` · 검증 `python3 -m garden check --strict-upstream`
 
 | 관측 입력원 | 상태 | 핵심 실측 요약 |
 | :--- | :---: | :--- |
 | **워크스페이스 SSOT (`repos.tsv` · `bin/`)** | `live` | 총 **`30개` 저장소** (`~/githubs` 28 + 형제 2; 담당: `antigravity` 22 · `claude` 5 · `claude-other` 1) · `~/githubs/bin/` **`51종`** (자체 `12` · 외부 `39`) |
-| **기둥 A · `git log` (`metrics`)** | `live` | `30개` 저장소 · `30d` `1,005건` (실질 `444` · 절차 `55.8%` · 전역 `Q_fix=8.3%`) · `3×3` 경보 `4건` · 재작업 주의 `1건` |
+| **기둥 A · `git log` (`metrics`)** | `live` | `30개` 저장소 · `30d` `1,006건` (실질 `445` · 절차 `55.8%` · 전역 `Q_fix=8.3%`) · `3×3` 경보 `4건` · 재작업 주의 `1건` |
 | **기둥 B · Claude 훅 (`~/.claude/hooks-logs`)** | `partial` | 도구 실패율 `E_tool=2.26%` · 계획 위반 `V_plan=35.00%` · 초안 승격 `P_draft=72.38%` · 물리 차단 `B_hook=측정 불가` |
 | **기둥 C · eBPF 런타임 (`krayctl`)** | `not_connected` | `R_net=측정 불가` · `R_tail=측정 불가` · `R_verdict=측정 불가` (`traced=0`) |
 | **중앙 아카이브 (`~/central-docs/MANIFEST.json`)** | `live` | 수집 `1,933건` (비-혼입 `1,933` · `.md 1,644`) · 프롬프트 **`5,217건`** · L4 궤적 `63세션` · 민감정보 정화 `49,419건` |
@@ -78,7 +78,7 @@
 | Python 패키지 | [`garden/`](./garden/) | Python 표준 라이브러리 모듈 `11개` |
 | Python 패키지 | [`stack/`](./stack/) | Python 표준 라이브러리 모듈 `7개` |
 | Python 패키지 | [`scripts/`](./scripts/) | Python 표준 라이브러리 모듈 `2개` |
-| Python 패키지 | [`tests/`](./tests/) | Python 표준 라이브러리 모듈 `8개` |
+| Python 패키지 | [`tests/`](./tests/) | Python 표준 라이브러리 모듈 `9개` |
 | 가드닝 할 일 큐 | [`todo/README.md`](./todo/README.md) | 총 `2건` (`open 2건` · `requirements-engineering`/`Backlog.md` 분리 운영) |
 | 운영 런북 | [`runbooks/`](./runbooks/) | 총 `1건` ([`ci-operations.md`](./runbooks/ci-operations.md)) |
 | 학술 근거 색인 | [`ref/README.md`](./ref/README.md) | `3×3` 매트릭스 · DORA · 에이전트 하네스 근거 문헌 색인 *(PDF는 `.gitignore` 격리)* |

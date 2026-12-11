@@ -1067,7 +1067,7 @@
       ],
       "purl": "pkg:pypi/setuptools",
       "type": "library",
-      "version": ">=61.0, configured"
+      "version": ">=61.0, >=77.0, configured"
     },
     {
       "externalReferences": [
@@ -1384,47 +1384,6 @@
       "purl": "pkg:maven/com.networknt/json-schema-validator@3.0.9",
       "type": "library",
       "version": "3.0.9"
-    },
-    {
-      "externalReferences": [
-        {
-          "type": "documentation",
-          "url": "https://coverage.readthedocs.io/en/7.18.0"
-        },
-        {
-          "type": "vcs",
-          "url": "https://github.com/coveragepy/coveragepy/issues"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "Apache-2.0"
-          }
-        }
-      ],
-      "name": "coverage",
-      "properties": [
-        {
-          "name": "coralstay:ecosystem",
-          "value": "pypi"
-        },
-        {
-          "name": "coralstay:category",
-          "value": "library"
-        },
-        {
-          "name": "coralstay:repos",
-          "value": "doctree"
-        },
-        {
-          "name": "coralstay:curated",
-          "value": "false"
-        }
-      ],
-      "purl": "pkg:pypi/coverage@>=7.0.0",
-      "type": "library",
-      "version": ">=7.0.0"
     },
     {
       "externalReferences": [
@@ -4979,7 +4938,7 @@
       ],
       "purl": "pkg:github/actions/checkout",
       "type": "application",
-      "version": "v4, v4 (11d5960), v7"
+      "version": "v4, v7, v7.0.1 (3d3c42e)"
     },
     {
       "externalReferences": [
@@ -5062,7 +5021,7 @@
       ],
       "purl": "pkg:github/actions/setup-python",
       "type": "application",
-      "version": "v5, v5 (a26af69), v7"
+      "version": "v5, v7, v7.1.0 (6d4fd22)"
     },
     {
       "externalReferences": [
@@ -5108,6 +5067,51 @@
       "purl": "pkg:pypi/vulture",
       "type": "application",
       "version": ">=2.14, ci-latest, configured, managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://coverage.readthedocs.io/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/nedbat/coveragepy"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "coverage",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree,github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:pypi/coverage",
+      "type": "application",
+      "version": ">=7.0.0, ci-latest"
     },
     {
       "externalReferences": [
@@ -5189,6 +5193,89 @@
       "externalReferences": [
         {
           "type": "documentation",
+          "url": "https://github.com/rhysd/actionlint/blob/main/docs/usage.md"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/rhysd/actionlint"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "actionlint-py",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:pypi/actionlint-py@ci-latest",
+      "type": "application",
+      "version": "ci-latest"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/actions/attest-build-provenance"
+        }
+      ],
+      "name": "actions/attest-build-provenance",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/actions/attest-build-provenance@v4.2.2 (4d10147)",
+      "type": "application",
+      "version": "v4.2.2 (4d10147)"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
           "url": "https://docs.github.com/en/actions"
         },
         {
@@ -5219,9 +5306,9 @@
           "value": "adopt"
         }
       ],
-      "purl": "pkg:github/actions/configure-pages@v5 (983d773)",
+      "purl": "pkg:github/actions/configure-pages@v6.0.0 (45bfe01)",
       "type": "application",
-      "version": "v5 (983d773)"
+      "version": "v6.0.0 (45bfe01)"
     },
     {
       "externalReferences": [
@@ -5257,9 +5344,47 @@
           "value": "adopt"
         }
       ],
-      "purl": "pkg:github/actions/deploy-pages@v4 (d6db901)",
+      "purl": "pkg:github/actions/deploy-pages@v5.0.1 (368f825)",
       "type": "application",
-      "version": "v4 (d6db901)"
+      "version": "v5.0.1 (368f825)"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.github.com/en/actions"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/actions/download-artifact"
+        }
+      ],
+      "name": "actions/download-artifact",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/actions/download-artifact@v8.0.2 (9000827)",
+      "type": "application",
+      "version": "v8.0.2 (9000827)"
     },
     {
       "externalReferences": [
@@ -5295,9 +5420,9 @@
           "value": "adopt"
         }
       ],
-      "purl": "pkg:github/actions/upload-artifact@v4 (ea165f8)",
+      "purl": "pkg:github/actions/upload-artifact@v7.0.2 (cf430e0)",
       "type": "application",
-      "version": "v4 (ea165f8)"
+      "version": "v7.0.2 (cf430e0)"
     },
     {
       "externalReferences": [
@@ -5333,9 +5458,92 @@
           "value": "adopt"
         }
       ],
-      "purl": "pkg:github/actions/upload-pages-artifact@v3 (56afc60)",
+      "purl": "pkg:github/actions/upload-pages-artifact@v5.0.0 (fc324d3)",
       "type": "application",
-      "version": "v3 (56afc60)"
+      "version": "v5.0.0 (fc324d3)"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://build.pypa.io/en/stable/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/pypa/build"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "build",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:pypi/build@ci-latest",
+      "type": "application",
+      "version": "ci-latest"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/github/codeql-action"
+        }
+      ],
+      "name": "github/codeql-action",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/github/codeql-action@v4 (8195958)",
+      "type": "application",
+      "version": "v4 (8195958)"
     },
     {
       "externalReferences": [
@@ -5500,6 +5708,44 @@
       "externalReferences": [
         {
           "type": "documentation",
+          "url": "https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ossf/scorecard-action"
+        }
+      ],
+      "name": "ossf/scorecard-action",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/ossf/scorecard-action@v2.6.0 (23f22cd)",
+      "type": "application",
+      "version": "v2.6.0 (23f22cd)"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
           "url": "https://docs.astral.sh/ruff/"
         },
         {
@@ -5609,6 +5855,51 @@
       "purl": "pkg:github/jendrikseipp/vulture@v2.16",
       "type": "application",
       "version": "v2.16"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.zizmor.sh/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/zizmorcore/zizmor"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "zizmor",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:pypi/zizmor@ci-latest",
+      "type": "application",
+      "version": "ci-latest"
     },
     {
       "name": "ruff",
@@ -7177,7 +7468,7 @@
       "type": "application",
       "version": "1.0.0"
     },
-    "timestamp": "2026-12-12 03:25 +0900",
+    "timestamp": "2026-12-12 03:56 +0900",
     "tools": [
       {
         "name": "garden-stack",

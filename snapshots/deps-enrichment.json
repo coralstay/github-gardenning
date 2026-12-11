@@ -612,6 +612,24 @@
       "license_id": "MIT",
       "source": "deps.dev"
     },
+    "pkg:pypi/actionlint-py": {
+      "canonical_id": "pkg:pypi/actionlint-py",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/Mateusz-Grzelinski/actionlint-py",
+      "latest_version": "1.7.12.25",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/build": {
+      "canonical_id": "pkg:pypi/build",
+      "docs_url": "https://build.pypa.io",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/pypa/build",
+      "latest_version": "1.6.1",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
     "pkg:pypi/coverage": {
       "canonical_id": "pkg:pypi/coverage",
       "docs_url": "https://coverage.readthedocs.io/en/7.18.0",
@@ -744,6 +762,15 @@
       "fetched_at": "2026-12-11",
       "github_url": "https://github.com/jendrikseipp/vulture",
       "latest_version": "2.16.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/zizmor": {
+      "canonical_id": "pkg:pypi/zizmor",
+      "docs_url": "https://docs.zizmor.sh",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/zizmorcore/zizmor",
+      "latest_version": "1.33.1",
       "license_id": "MIT",
       "source": "deps.dev"
     }
