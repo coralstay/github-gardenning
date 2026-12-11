@@ -17,7 +17,7 @@ garden new tech-stack my-lib --purl pkg:pypi/my-lib --category library --radar-r
 ## 2. 자동 수집 · 큐레이션 통합 인덱스
 
 <!-- AUTO:BEGIN TECH_STACK_INDEX -->
-> **자동 수집 기술 스택 스냅샷 (`2026-12-12 03:03 +0900`)** — 스캔 `29개` 저장소 (`github-gardenning` 포함) · 매니페스트 `60건` · 고유 컴포넌트 **`221종`** (큐레이션 완료 `22` · 미작성 `199` · 버전 편차 `6`)
+> **자동 수집 기술 스택 스냅샷 (`2026-12-12 03:25 +0900`)** — 스캔 `29개` 저장소 (`github-gardenning` 포함) · 매니페스트 `60건` · 고유 컴포넌트 **`221종`** (큐레이션 완료 `22` · 미작성 `199` · 버전 편차 `6`)
 
 ### `github-gardenning` 자체 사용 런타임 · 도구 요약
 
