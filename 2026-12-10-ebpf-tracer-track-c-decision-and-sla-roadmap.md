@@ -1,12 +1,12 @@
 # eBPF Wire-to-Code Tracer 차기 아키텍처 설계 결정: 트랙 C 채택 및 국제 표준 기반 SLA 아젠다
 
 - **작성일**: `2026-12-10`
-- **대상 워크스페이스 / 저장소**: [`~/githubs/dev-tools/ebpf-wire-to-code-tracer`](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer) (`owner: antigravity`)
+- **대상 워크스페이스 / 저장소**: [`ebpf-wire-to-code-tracer`](https://github.com/coralstay/ebpf-wire-to-code-tracer) (`~/githubs/dev-tools/ebpf-wire-to-code-tracer`, `owner: antigravity`)
 - **연결된 Backlog 결정 · 초안**:
-  - [`decision-1`](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/backlog/decisions/decision-1%20-%20트랙-C-상시-커널-히스토그램·꼬리-지연-Exemplar-및-성능-SLA-하드닝-채택.md)
-  - [`DRAFT-1`](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/backlog/drafts/draft-1%20-%20256MB-고정-RingBuf-cgroup-저메모리-동적-축소-및-ringbuf-mb-옵션-추가.md) · [`DRAFT-2`](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/backlog/drafts/draft-2%20-%20리눅스-표준-커널-BPF-프로파일링-및-개방-루프-Zero-Drop-SLA-벤치마크-수립.md) · [`DRAFT-3`](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/backlog/drafts/draft-3%20-%20커널-내-L2-L7-상시-log2-지연-히스토그램-및-꼬리-지연-Exemplar-선별-방출-엔진.md)
-  - [`04_adr_track_c_always_on_roadmap_and_boundaries.md`](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/references/specifications/04_adr_track_c_always_on_roadmap_and_boundaries.md)
-- **조사 근거**: [kray_common.h](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/progs/kray_common.h#L339-L355), [kray_bpf_core_compat.h](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/kray_bpf_core_compat.h#L77-L81), [tracer_daemon.c](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/tracer_daemon.c#L330-L340), [daemon_formatter.h](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/daemon/daemon_formatter.h#L230-L234) 및 리눅스 업스트림 BPF / IETF / CNCF 표준 대조
+  - [`decision-1`](https://github.com/coralstay/ebpf-wire-to-code-tracer/tree/main/backlog/decisions) (`트랙-C-상시-커널-히스토그램·꼬리-지연-Exemplar-및-성능-SLA-하드닝-채택`)
+  - [`DRAFT-1` · `DRAFT-2` · `DRAFT-3`](https://github.com/coralstay/ebpf-wire-to-code-tracer/tree/main/backlog/drafts) (`256MB RingBuf 동적 축소` · `Zero-Drop SLA 벤치마크` · `L2~L7 log2 히스토그램 + Tail Exemplar`)
+  - `references/specifications/04_adr_track_c_always_on_roadmap_and_boundaries.md`
+- **조사 근거**: [`progs/kray_common.h#L339-L355`](https://github.com/coralstay/ebpf-wire-to-code-tracer/blob/main/progs/kray_common.h#L339-L355), [`kray_bpf_core_compat.h#L77-L81`](https://github.com/coralstay/ebpf-wire-to-code-tracer/blob/main/kray_bpf_core_compat.h#L77-L81), [`tracer_daemon.c#L330-L340`](https://github.com/coralstay/ebpf-wire-to-code-tracer/blob/main/tracer_daemon.c#L330-L340), [`daemon/daemon_formatter.h#L230-L234`](https://github.com/coralstay/ebpf-wire-to-code-tracer/blob/main/daemon/daemon_formatter.h#L230-L234) 및 리눅스 업스트림 BPF / IETF / CNCF 표준 대조
 
 ---
 
@@ -24,7 +24,7 @@
 
 | 순서 | Backlog 초안 | 입력(`In`) ➔ 처리(`Process`) ➔ 출력(`Out`) |
 | :---: | :---: | :--- |
-| **1** | `DRAFT-1`<br>(Agenda C-1) | `In`: cgroup 메모리 헤드룸(`< 64 MB`) 또는 `--ringbuf-mb` 플래그<br>`Process`: [tracer_daemon.c](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/tracer_daemon.c#L330-L340) `s_cgroup_low_headroom` 진입 시 7개 LRU 맵뿐 아니라 `skel->maps.__bpf_rb_events`(`256 MB` 기본)도 `bpf_map__set_max_entries()`로 동적 축소<br>`Out`: `128 MB` 소형 컨테이너 무중단 기동(`ENOMEM` 0건) |
+| **1** | `DRAFT-1`<br>(Agenda C-1) | `In`: cgroup 메모리 헤드룸(`< 64 MB`) 또는 `--ringbuf-mb` 플래그<br>`Process`: [`tracer_daemon.c#L330-L340`](https://github.com/coralstay/ebpf-wire-to-code-tracer/blob/main/tracer_daemon.c#L330-L340) `s_cgroup_low_headroom` 진입 시 7개 LRU 맵뿐 아니라 `skel->maps.__bpf_rb_events`(`256 MB` 기본)도 `bpf_map__set_max_entries()`로 동적 축소<br>`Out`: `128 MB` 소형 컨테이너 무중단 기동(`ENOMEM` 0건) |
 | **2** | `DRAFT-2`<br>(Agenda C-2) | `In`: 48개 실부착 커널 훅 + 개방 루프 일정 도착률 부하(Coordinated Omission 교정) + 다중 블로킹 연결<br>`Process`: `kernel.bpf_stats_enabled=1`, `veristat`, `bpftool map show`(`bytes_memlock`), `kretprobe` `nmissed`, IETF RFC 8239/5481 마이크로버스트·지터 계측<br>`Out`: 훅별 `avg_run_ns`, CPU 점유율(`< 3%`), 최대 무손실(Zero-Drop) RPS 및 `Δp99.9` 공인 SLA 리포트 |
 | **3** | `DRAFT-3`<br>(Agenda C-3) | `In`: 지속 운영 트래픽 및 `-m`(`min_latency_ns`) 임계치<br>`Process`: 평상시 커널 `BPF_PERCPU_ARRAY` 맵에서 L2~L7 `log2` 지연 히스토그램만 `O(1)` 갱신(링버퍼 전송 `0 B`) ➔ 지연 초과 또는 드롭(`0x08`)/재전송(`0x04`)/RST(`0x02`) 발생 `req_id`(Tail Exemplar)만 7계층 증거 방출<br>`Out`: 계층별 `p50/p95/p99/p99.9` 상시 분포표 + RingBuf 대역폭 `95%+` 절감 + 스파이크 요청 `100%` 인과 포착 |
 
@@ -42,6 +42,6 @@
 
 ## 4. 어디까지이고 대가·한계는 무엇인가 (Limit & Explicit Non-Goals)
 
-- **명시적 비목표 1 — 단일 소켓 HTTP/2 · gRPC 다중 스트림 분리 제외**: [`sock_req_map`](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/progs/kray_common.h#L352)(`1 소켓 = 1 req_id`) 구조를 유지하며, 커널 내 HTTP/2 프레임 파싱은 도입하지 않는다.
-- **명시적 비목표 2 — M:N 유저 공간 코루틴(Go `goid`, Rust `Tokio`, JVM Virtual Thread) ABI 추적 제외**: [`active_ctx_map`](file:///Users/flynn_macpro/githubs/dev-tools/ebpf-wire-to-code-tracer/progs/kray_common.h#L339)(OS `TID` + 64-슬롯 핸드오프 링) 구조를 유지하며, 언어 버전별 내부 구조체 오프셋 결합은 도입하지 않는다.
+- **명시적 비목표 1 — 단일 소켓 HTTP/2 · gRPC 다중 스트림 분리 제외**: [`sock_req_map`](https://github.com/coralstay/ebpf-wire-to-code-tracer/blob/main/progs/kray_common.h#L352)(`1 소켓 = 1 req_id`) 구조를 유지하며, 커널 내 HTTP/2 프레임 파싱은 도입하지 않는다.
+- **명시적 비목표 2 — M:N 유저 공간 코루틴(Go `goid`, Rust `Tokio`, JVM Virtual Thread) ABI 추적 제외**: [`active_ctx_map`](https://github.com/coralstay/ebpf-wire-to-code-tracer/blob/main/progs/kray_common.h#L339)(OS `TID` + 64-슬롯 핸드오프 링) 구조를 유지하며, 언어 버전별 내부 구조체 오프셋 결합은 도입하지 않는다.
 - **감수하는 대가**: 단일 연결 동시 스트림 인터리빙(HTTP/2)이나 커널 스케줄링 개입 없는 동일 `TID` 코루틴 스위칭 환경에서는 `req_id` 덮어쓰기가 발생할 수 있음을 공식 한계로 투명하게 문서화한다.

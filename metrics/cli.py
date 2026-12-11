@@ -19,6 +19,7 @@ import argparse
 import datetime
 import json
 import pathlib
+import re
 import sys
 from collections.abc import Sequence
 
@@ -32,6 +33,7 @@ from metrics.models import CentralDocsMetrics, WorkspaceSnapshot
 from metrics.renderer import render_json, render_markdown
 
 SCHEMA_VERSION = "1.0.0"
+_TZ_COMPACT_RE = re.compile(r"([+-]\d{2})(\d{2})$")
 
 
 def parse_as_of(value: str | None) -> datetime.datetime | None:
@@ -39,8 +41,10 @@ def parse_as_of(value: str | None) -> datetime.datetime | None:
     if not value:
         return None
     normalized = value.strip()
-    if normalized.endswith("Z"):
+    if normalized.endswith(("Z", "z")):
         normalized = normalized[:-1] + "+00:00"
+    elif _TZ_COMPACT_RE.search(normalized):
+        normalized = _TZ_COMPACT_RE.sub(r"\1:\2", normalized)
     parsed = datetime.datetime.fromisoformat(normalized)
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=datetime.timezone.utc)
@@ -156,6 +160,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.short_days <= 0 or args.long_days <= 0:
         print("error: --short-days and --long-days must be positive integers", file=sys.stderr)
         return 2
+    if args.short_days > args.long_days:
+        print("error: --short-days cannot exceed --long-days", file=sys.stderr)
+        return 2
 
     try:
         as_of = parse_as_of(args.as_of)
@@ -164,7 +171,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     siblings: list[tuple[str, pathlib.Path]] = []
-    home = args.workspace.parent
+    home = args.workspace.resolve().parent
     if not args.no_siblings:
         siblings = [
             ("central-docs", home / "central-docs"),
@@ -186,7 +193,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             long_days=args.long_days,
             central_docs_dir=central_docs_dir,
         )
-    except (OSError, ValueError, RuntimeError, KeyError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, TypeError, RuntimeError, KeyError, json.JSONDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

@@ -1,15 +1,15 @@
 # ---
 # title: garden-checker
-# description: 마커 드리프트·로컬 절대경로 금지·상대 링크 실재·프로필 미러 SHA-256·3×3 단조성·central-docs 건강도를 판정하는 읽기 전용 게이트
+# description: 마커 드리프트(미등록 ID 포함)·로컬 절대경로 금지·CommonMark 상대 링크 실재(경계 검사)·프로필 미러 SHA-256·3×3 단조성·central-docs 무결성 게이트
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
 # updated_date: '2026-12-11'
 # ---
-# [왜] 문서 드리프트·깨진 링크·머신 전용 절대경로(/Users/...) 재유입을 사람 눈이 아니라 종료 코드 0/1의 결정론적 게이트로 차단한다.
-# [동작] 입력: garden 디렉터리·GardenCatalog·WorkspaceSnapshot·옵션 → 처리: 6개 무결성 검사를 읽기 전용 수행 → 출력: CheckReport(텍스트 또는 JSON) 및 exit 0/1.
-# [확인] tests/test_garden.py 각 PASS/WARN/FAIL 분기 단위 테스트로 확인.
+# [왜] 문서 드리프트·오타 마커·깨진 링크·저장소 외부 탈출 경로·머신 전용 절대경로(/Users/...)·손상된 MANIFEST.json을 종료 코드 0/1의 결정론적 게이트로 차단한다.
+# [동작] 입력: garden 디렉터리·GardenCatalog·WorkspaceSnapshot·옵션 → 처리: CommonMark 펜스·인라인 백틱을 구분하며 6개 무결성 검사를 읽기 전용 수행 → 출력: CheckReport(텍스트 또는 JSON) 및 exit 0/1.
+# [확인] tests/test_garden.py 및 tests/test_regression.py 각 PASS/WARN/FAIL 분기·경계 파서 테스트로 확인.
 # [한계] 외부 HTTP/HTTPS URL 도달성 검사는 네트워크 의존을 배제하기 위해 수행하지 않으며 로컬 경로와 해시 일치만 검증한다.
 """Deterministic read-only integrity and drift gate for github-gardenning."""
 
@@ -20,18 +20,22 @@ import hashlib
 import json
 import pathlib
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from urllib.parse import unquote
 
-from garden.catalog import GardenCatalog
-from garden.markers import MarkerError, find_marker_ids, patch_markers
+from garden.catalog import DATED_NOTE_RE, GardenCatalog
+from garden.markers import (
+    MarkerError,
+    find_marker_ids,
+    iter_lines_with_fence_state,
+    patch_markers,
+)
 from metrics.matrix import verify_monotonicity
 from metrics.models import WorkspaceSnapshot
 
-LOCAL_ABS_PATH_RE = re.compile(r"(?:file:///Users/[^\s)>\"'`]+|/Users/[A-Za-z0-9._-]+/)")
-MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
-FENCE_RE = re.compile(r"^\s*(?:```|~~~)")
+LOCAL_ABS_PATH_RE = re.compile(r"(?:file:///Users/[^\s)>\"'`]+|/Users/[A-Za-z0-9._-]+(?:/[^\s)>\"'`]*)?)")
+INLINE_CODE_RE = re.compile(r"(`+)(?:(?!\1).)*?\1")
 
 LIVE_MANAGED_FILES: tuple[str, ...] = (
     "README.md",
@@ -46,6 +50,8 @@ LIVE_LINT_FILES: tuple[str, ...] = (
     "CLAUDE_HANDOFF.md",
     "ref/README.md",
 )
+
+LINT_DATED_NOTES_SINCE = "2026-12-01"
 
 
 @dataclass(frozen=True)
@@ -70,17 +76,67 @@ class CheckReport:
         return asdict(self)
 
 
-def _strip_fenced_code_lines(text: str) -> list[tuple[int, str]]:
-    """Return (1-based lineno, line) pairs outside fenced code blocks."""
-    out: list[tuple[int, str]] = []
-    in_fence = False
-    for lineno, line in enumerate(text.splitlines(), start=1):
-        if FENCE_RE.match(line):
-            in_fence = not in_fence
+def _strip_inline_code(line: str) -> str:
+    """Remove inline backtick spans so prose examples do not trigger link/path false positives."""
+    return INLINE_CODE_RE.sub("", line)
+
+
+def _collect_lint_files(garden_dir: pathlib.Path, base_files: Sequence[str] = LIVE_LINT_FILES) -> tuple[str, ...]:
+    """Combine live core docs with all dated notes from LINT_DATED_NOTES_SINCE onward."""
+    files = list(base_files)
+    seen = set(files)
+    for p in sorted(garden_dir.iterdir(), key=lambda x: x.name):
+        if not p.is_file() or p.name.lower().endswith(".bak"):
             continue
-        if not in_fence:
-            out.append((lineno, line))
-    return out
+        m = DATED_NOTE_RE.match(p.name)
+        if m and m.group(1) >= LINT_DATED_NOTES_SINCE and p.name not in seen:
+            files.append(p.name)
+            seen.add(p.name)
+    return tuple(files)
+
+
+def _iter_markdown_link_targets(line: str) -> Iterator[str]:
+    """Extract Markdown link destinations, handling <...>, balanced parens, and nested badge links."""
+    n = len(line)
+    idx = 0
+    while idx < n:
+        pos = line.find("](", idx)
+        if pos == -1:
+            break
+        start = pos + 2
+        if start >= n:
+            break
+        # Case 1: CommonMark angle-bracket destination `<path with spaces.md>`
+        if line[start] == "<":
+            end_angle = line.find(">", start + 1)
+            if end_angle != -1:
+                yield line[start + 1 : end_angle].strip()
+                close_paren = line.find(")", end_angle + 1)
+                idx = (close_paren + 1) if close_paren != -1 else (end_angle + 1)
+                continue
+        # Case 2: Balanced parentheses destination until closing `)` or title whitespace
+        depth = 0
+        j = start
+        while j < n:
+            ch = line[j]
+            if ch == "\\" and j + 1 < n:
+                j += 2
+                continue
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+            j += 1
+        if j < n and line[j] == ")":
+            raw_inner = line[start:j].strip()
+            if raw_inner:
+                dest = raw_inner.split()[0]
+                yield dest
+            idx = j + 1
+        else:
+            idx = start
 
 
 def _check_monotonicity() -> CheckResult:
@@ -108,6 +164,10 @@ def _check_markers_drift(
         current = path.read_text(encoding="utf-8")
         try:
             ids = find_marker_ids(current)
+            unknown = [bid for bid in ids if bid not in blocks]
+            if unknown:
+                drifts.append(f"{rel}: unknown AUTO marker ID(s): {', '.join(unknown)}")
+                continue
             expected, patched = patch_markers(current, blocks)
         except MarkerError as exc:
             drifts.append(f"{rel}: malformed marker ({exc})")
@@ -126,8 +186,13 @@ def _check_markers_drift(
                     lineterm="",
                 )
             )
-            changed = sum(1 for ln in diff_lines if ln.startswith(("+", "-")) and not ln.startswith(("+++", "---")))
-            drifts.append(f"{rel}: marker drift ({changed} +/- lines differ across {', '.join(patched)})")
+            changed = sum(
+                1 for ln in diff_lines if ln.startswith(("+", "-")) and not ln.startswith(("+++", "---"))
+            )
+            if changed == 0:
+                drifts.append(f"{rel}: trailing newline or line-ending drift across {', '.join(patched)}")
+            else:
+                drifts.append(f"{rel}: marker drift ({changed} +/- lines differ across {', '.join(patched)})")
 
     if drifts:
         return CheckResult(
@@ -145,7 +210,7 @@ def _check_markers_drift(
 
 def _check_local_absolute_paths(
     garden_dir: pathlib.Path,
-    lint_files: Sequence[str] = LIVE_LINT_FILES,
+    lint_files: Sequence[str],
 ) -> CheckResult:
     hits: list[str] = []
     for rel in lint_files:
@@ -153,8 +218,11 @@ def _check_local_absolute_paths(
         if not path.is_file():
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
-        for lineno, line in _strip_fenced_code_lines(text):
-            for match in LOCAL_ABS_PATH_RE.finditer(line):
+        for lineno, line, _, in_fence in iter_lines_with_fence_state(text):
+            if in_fence:
+                continue
+            cleaned = _strip_inline_code(line)
+            for match in LOCAL_ABS_PATH_RE.finditer(cleaned):
                 hits.append(f"{rel}:{lineno}: {match.group(0)}")
 
     if hits:
@@ -173,29 +241,39 @@ def _check_local_absolute_paths(
 
 def _check_relative_links(
     garden_dir: pathlib.Path,
-    lint_files: Sequence[str] = LIVE_LINT_FILES,
+    lint_files: Sequence[str],
 ) -> CheckResult:
     broken: list[str] = []
     checked = 0
+    garden_root = garden_dir.resolve()
 
     for rel in lint_files:
         path = garden_dir / rel
         if not path.is_file():
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
-        for lineno, line in _strip_fenced_code_lines(text):
-            for match in MD_LINK_RE.finditer(line):
-                raw_target = match.group(1).strip()
+        for lineno, line, _, in_fence in iter_lines_with_fence_state(text):
+            if in_fence:
+                continue
+            cleaned = _strip_inline_code(line)
+            for raw_target in _iter_markdown_link_targets(cleaned):
                 if not raw_target or raw_target.startswith(("#", "http://", "https://", "mailto:", "file://")):
                     continue
-                # Strip optional markdown title `"..."` and fragment `#...`
-                target_no_title = raw_target.split()[0].strip("<>")
-                target_path_part = target_no_title.split("#", 1)[0]
+                target_no_frag = raw_target.split("#", 1)[0]
+                target_path_part = target_no_frag.split("?", 1)[0]
                 if not target_path_part:
                     continue
                 decoded = unquote(target_path_part)
-                resolved = (path.parent / decoded).resolve()
                 checked += 1
+                if pathlib.PurePosixPath(decoded).is_absolute():
+                    broken.append(f"{rel}:{lineno}: absolute OS path link `{target_path_part}`")
+                    continue
+                resolved = (path.parent / decoded).resolve()
+                try:
+                    resolved.relative_to(garden_root)
+                except ValueError:
+                    broken.append(f"{rel}:{lineno}: link escapes repo root `{target_path_part}`")
+                    continue
                 if not resolved.exists():
                     broken.append(f"{rel}:{lineno}: broken link `{target_path_part}`")
 
@@ -267,6 +345,13 @@ def _check_central_docs_health(
             status="SKIP",
             summary="MANIFEST.json unavailable (offline/isolated mode)",
         )
+    if cd.status == "corrupt":
+        return CheckResult(
+            check_id="upstream.central_docs_health",
+            status="FAIL",
+            summary="MANIFEST.json is corrupted or malformed",
+            details=cd.audit_warnings,
+        )
     issues: list[str] = []
     if cd.opensource_leak_files > 0:
         issues.append(f".opensource leakage={cd.opensource_leak_files:,} files out of {cd.total_files:,}")
@@ -278,7 +363,10 @@ def _check_central_docs_health(
         return CheckResult(
             check_id="upstream.central_docs_health",
             status=status,
-            summary=f"MANIFEST.json loaded ({cd.clean_files:,} clean / {cd.extracted_prompt_count:,} prompts) with {len(issues)} upstream issue(s)",
+            summary=(
+                f"MANIFEST.json loaded ({cd.clean_files:,} clean / {cd.extracted_prompt_count:,} prompts) "
+                f"with {len(issues)} upstream issue(s)"
+            ),
             details=tuple(issues),
         )
     return CheckResult(
@@ -297,12 +385,13 @@ def run_checks(
     strict_upstream: bool = False,
 ) -> CheckReport:
     """Execute all deterministic integrity checks without modifying any files."""
-    _ = catalog  # reserved for future catalog invariants
+    _ = catalog
+    lint_files = _collect_lint_files(garden_dir)
     results = (
         _check_monotonicity(),
         _check_markers_drift(garden_dir, blocks),
-        _check_local_absolute_paths(garden_dir),
-        _check_relative_links(garden_dir),
+        _check_local_absolute_paths(garden_dir, lint_files),
+        _check_relative_links(garden_dir, lint_files),
         _check_profile_mirror(garden_dir, workspace_dir),
         _check_central_docs_health(snapshot, strict_upstream=strict_upstream),
     )

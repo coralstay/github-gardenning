@@ -114,6 +114,12 @@ def _build_full_fixture(
     drafts.mkdir(parents=True)
     for num in (10, 2, 1, 9):
         (drafts / f"draft-{num} - item-{num}.md").write_text(f"# Draft {num}\n", encoding="utf-8")
+    _git(ws / "coralstay-software-factory", ["add", "-A"])
+    _git(
+        ws / "coralstay-software-factory",
+        ["commit", "-q", "-m", "docs: commit fixture drafts"],
+        {"GIT_AUTHOR_DATE": "2026-12-10T10:05:00+09:00", "GIT_COMMITTER_DATE": "2026-12-10T10:05:00+09:00"},
+    )
 
     bin_dir = ws / "bin"
     bin_dir.mkdir()
@@ -232,6 +238,16 @@ class TestDeterminismRegressions(unittest.TestCase):
             self.assertEqual(rc_post, 0, msg=out_post.getvalue())
             self.assertIn("6 passed, 0 warned, 0 failed", out_post.getvalue())
 
+            # Uncommitted WIP files or uncommitted drafts in a sibling repo MUST NOT break garden check!
+            factory = ws / "coralstay-software-factory"
+            (factory / "uncommitted_wip.txt").write_text("wip\n", encoding="utf-8")
+            (factory / "backlog" / "drafts" / "draft-99 - uncommitted.md").write_text("# WIP\n", encoding="utf-8")
+            out_dirty = io.StringIO()
+            with redirect_stdout(out_dirty):
+                self.assertEqual(garden_main(["check", *common, "--strict-upstream"]), 0, msg=out_dirty.getvalue())
+            (factory / "uncommitted_wip.txt").unlink()
+            (factory / "backlog" / "drafts" / "draft-99 - uncommitted.md").unlink()
+
             # Now make a REAL non-sync commit -> check MUST detect drift immediately (exit 1)
             (garden / "new_feature.txt").write_text("real work\n", encoding="utf-8")
             _git(garden, ["add", "new_feature.txt"])
@@ -258,6 +274,41 @@ class TestDeterminismRegressions(unittest.TestCase):
             out_post2 = io.StringIO()
             with redirect_stdout(out_post2):
                 self.assertEqual(garden_main(["check", *common, "--strict-upstream"]), 0, msg=out_post2.getvalue())
+
+    def test_thirty_one_consecutive_sync_commits_preserve_fixed_point(self) -> None:
+        """Over 30 consecutive docs(sync): commits must never fall back to wall-clock time."""
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, cd, hooks, garden = _build_full_fixture(pathlib.Path(tmp))
+            common = [
+                "--garden-dir",
+                str(garden),
+                "--workspace",
+                str(ws),
+                "--central-docs",
+                str(cd),
+                "--hooks-dir",
+                str(hooks),
+            ]
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(garden_main(["sync", *common]), 0)
+            _git(garden, ["add", "README.md", "PROJECT_LIMITS_AND_IDEAS.md", "CLAUDE_HANDOFF.md"])
+            _git(
+                garden,
+                ["commit", "-q", "-m", "docs(sync): initial sync"],
+                {"GIT_AUTHOR_DATE": "2026-12-10T12:00:00+09:00", "GIT_COMMITTER_DATE": "2026-12-10T12:00:00+09:00"},
+            )
+            # Add 31 consecutive empty docs(sync): commits at future dates
+            for i in range(1, 32):
+                iso = f"2026-12-11T00:{i:02d}:00+09:00"
+                _git(
+                    garden,
+                    ["commit", "-q", "--allow-empty", "-m", f"docs(sync): repeat #{i}"],
+                    {"GIT_AUTHOR_DATE": iso, "GIT_COMMITTER_DATE": iso},
+                )
+            out_chk = io.StringIO()
+            with redirect_stdout(out_chk):
+                rc = garden_main(["check", *common, "--strict-upstream"])
+            self.assertEqual(rc, 0, msg=out_chk.getvalue())
 
     def test_cross_timezone_byte_exact_determinism(self) -> None:
         """Running under TZ=UTC, TZ=Asia/Seoul, and TZ=America/Los_Angeles must yield identical bytes."""
@@ -334,6 +385,20 @@ class TestDeterminismRegressions(unittest.TestCase):
                     )
                     + "\n"
                 )
+            pdir = hooks / "pipeline"
+            pdir.mkdir(exist_ok=True)
+            (pdir / "future_sess.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at": "2026-12-12T10:00:00+09:00",
+                        "project_edit_count": 5,
+                        "edited_before_plan": True,
+                        "draft_create_count": 10,
+                        "draft_promote_count": 1,
+                    }
+                ),
+                encoding="utf-8",
+            )
 
             after_buf = io.StringIO()
             with redirect_stdout(after_buf):
@@ -389,14 +454,45 @@ class TestDeterminismRegressions(unittest.TestCase):
             self.assertEqual(ws_before, _hash_tree(ws))
             self.assertEqual(cd_before, _hash_tree(cd))
 
+    def test_unified_garden_sync_script_idempotency_and_cross_tz_gate(self) -> None:
+        """scripts/garden-sync.py must mirror profile, prove 2-pass idempotency, and pass TZ-invariant check."""
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, cd, hooks, garden = _build_full_fixture(pathlib.Path(tmp))
+            # Drift upstream profile README to prove script mirrors it automatically
+            (ws / ".github-profile" / "README.md").write_text("# Profile Updated v2\n", encoding="utf-8")
+            script = REPO_ROOT / "scripts" / "garden-sync.py"
+            base_cmd = [
+                sys.executable,
+                str(script),
+                "--garden-dir",
+                str(garden),
+                "--workspace",
+                str(ws),
+                "--central-docs",
+                str(cd),
+                "--hooks-dir",
+                str(hooks),
+                "--skip-tests",
+            ]
+            res = subprocess.run(base_cmd, text=True, capture_output=True, check=False)
+            self.assertEqual(res.returncode, 0, msg=res.stdout + "\n" + res.stderr)
+            self.assertIn("[2/5 idempotency pass-2] exit=0", res.stdout)
+            self.assertIn("0 files changed", res.stdout)
+            self.assertIn("TZ-invariance verified", res.stdout)
+            self.assertIn("ALL STAGES PASSED (exit 0)", res.stdout)
+            self.assertEqual((garden / "GITHUB_PROFILE_README.md").read_text(encoding="utf-8"), "# Profile Updated v2\n")
+
+            res_chk = subprocess.run([*base_cmd, "--check-only"], text=True, capture_output=True, check=False)
+            self.assertEqual(res_chk.returncode, 0, msg=res_chk.stdout + "\n" + res_chk.stderr)
+
     def test_source_header_4_sections_present_on_all_python_files(self) -> None:
-        """Every Python file under metrics/, garden/, and tests/ must declare YAML header and 4 sections."""
+        """Every Python file under metrics/, garden/, scripts/, and tests/ must declare YAML header and 4 sections."""
         py_files: list[pathlib.Path] = []
-        for folder in ("metrics", "garden", "tests"):
+        for folder in ("metrics", "garden", "scripts", "tests"):
             for fp in sorted((REPO_ROOT / folder).rglob("*.py")):
                 if "__pycache__" not in fp.parts:
                     py_files.append(fp)
-        self.assertGreaterEqual(len(py_files), 15)
+        self.assertGreaterEqual(len(py_files), 16)
         for fp in py_files:
             head = "\n".join(fp.read_text(encoding="utf-8").splitlines()[:20])
             for marker in ("# ---", "# [왜]", "# [동작]", "# [확인]", "# [한계]"):

@@ -1,22 +1,22 @@
 # ---
 # title: garden-markers
-# description: HTML 주석 마커(AUTO:BEGIN/END) 기반 멱등 문서 패처 및 결정론적 마크다운 블록 렌더러
+# description: CommonMark 코드펜스 인식 HTML 마커(AUTO:BEGIN/END) 멱등 문서 패처 및 결정론적 마크다운 블록 렌더러
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
 # updated_date: '2026-12-11'
 # ---
-# [왜] 수기 서술(ADR·해석·트레이드오프)을 훼손하지 않으면서 사실 기반 표·인덱스·지표만 100% 결정론적으로 치환해야 한다.
-# [동작] 입력: 마크다운 원본 + GardenCatalog + WorkspaceSnapshot → 처리: 마커 문법 무결성 검사 후 AUTO 블록만 치환(마커 외부 바이트 보존) → 출력: 갱신된 마크다운 문자열.
-# [확인] tests/test_garden.py 멱등성(2회 실행 diff 0)·비정상 마커 차단·렌더러 테스트로 확인.
+# [왜] 수기 서술(ADR·해석·트레이드오프)과 코드 블록 예시·개행 형식을 훼손하지 않으면서 사실 기반 표·인덱스·지표만 100% 결정론적으로 치환해야 한다.
+# [동작] 입력: 마크다운 원본 + GardenCatalog + WorkspaceSnapshot → 처리: CommonMark 코드펜스를 건너뛰며 마커 무결성 검사 후 AUTO 블록만 치환(마커 외부 바이트·개행 보존) → 출력: 갱신된 마크다운 문자열.
+# [확인] tests/test_garden.py 및 tests/test_regression.py 펜스 내 가짜 마커·개행 보존·멱등성·테이블 이스케이프 테스트로 확인.
 # [한계] 마커 바깥 수기 본문에 직접 하드코딩된 숫자는 자동 교정하지 않으므로 수기 문단은 마커 표나 SSOT를 참조해야 한다.
-"""Pure marker-bounded patcher and deterministic Markdown block renderers."""
+"""CommonMark-aware marker-bounded patcher and deterministic Markdown block renderers."""
 
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 
 from garden.catalog import GardenCatalog
 from metrics.models import WorkspaceSnapshot
@@ -24,12 +24,13 @@ from metrics.renderer import render_markdown as render_metrics_markdown
 
 BEGIN_RE = re.compile(r"^\s*<!--\s*AUTO:BEGIN\s+([A-Z0-9_:-]+)\s*-->\s*$")
 END_RE = re.compile(r"^\s*<!--\s*AUTO:END\s+([A-Z0-9_:-]+)\s*-->\s*$")
+_FENCE_OPEN_RE = re.compile(r"^(?:\s*>\s*)*\s*(`{3,}|~{3,})(.*)$")
 
 LIVING_DOC_ROLES: dict[str, str] = {
     "README.md": "운영 헌장 · 통합 인덱스 · 자동 동기화 게이트 안내",
     "PROJECT_LIMITS_AND_IDEAS.md": "30개 저장소 통합 할 일 · 아키텍처 분기점 · 3×3 매트릭스 · 실측 Record (SSOT)",
     "GITHUB_PROFILE_README.md": "`github.com/coralstay` 프로필 대문 미러 원고",
-    "CLAUDE_HANDOFF.md": "`owner: claude` / `claude-other` 저장소 인계서 및 실시간 상태 표",
+    "CLAUDE_HANDOFF.md": "`owner: claude` / `claude-other` 저장소 인계서 및 커밋 기준 상태 표",
     "WORKSPACE_TREE_MAP.md": "`maps/00~06` 단일 통합 지도 (시점 고정 스냅샷 합본)",
 }
 
@@ -38,13 +39,60 @@ class MarkerError(ValueError):
     """Raised when AUTO:BEGIN / AUTO:END markers are malformed, nested, or duplicated."""
 
 
+def _esc_cell(text: object) -> str:
+    """Escape pipes and newlines so dynamic labels cannot break Markdown tables."""
+    return str(text).replace("\r\n", " ").replace("\n", " ").replace("\r", " ").replace("|", "\\|").strip()
+
+
+def iter_lines_with_fence_state(text: str) -> Iterator[tuple[int, str, str, bool]]:
+    """Yield (lineno, line_no_eol, eol, in_fence) honoring CommonMark fences and blockquote prefixes."""
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+
+    for lineno, raw_line in enumerate(text.splitlines(keepends=True), start=1):
+        if raw_line.endswith("\r\n"):
+            body, eol = raw_line[:-2], "\r\n"
+        elif raw_line.endswith("\n"):
+            body, eol = raw_line[:-1], "\n"
+        elif raw_line.endswith("\r"):
+            body, eol = raw_line[:-1], "\r"
+        else:
+            body, eol = raw_line, ""
+
+        m = _FENCE_OPEN_RE.match(body)
+        if not in_fence:
+            if m:
+                marker, info = m.group(1), m.group(2)
+                # CommonMark: backtick fence info string cannot contain backticks
+                if not (marker[0] == "`" and "`" in info):
+                    in_fence = True
+                    fence_char = marker[0]
+                    fence_len = len(marker)
+                    yield lineno, body, eol, True
+                    continue
+            yield lineno, body, eol, False
+        else:
+            if m:
+                marker, rest = m.group(1), m.group(2)
+                if marker[0] == fence_char and len(marker) >= fence_len and not rest.strip():
+                    in_fence = False
+                    fence_char = ""
+                    fence_len = 0
+                    yield lineno, body, eol, True
+                    continue
+            yield lineno, body, eol, True
+
+
 def find_marker_ids(text: str) -> tuple[str, ...]:
-    """Validate marker structure in a markdown document and return ordered marker block IDs."""
+    """Validate marker structure outside fenced code blocks and return ordered marker block IDs."""
     found: list[str] = []
     seen: set[str] = set()
-    active_id: str = ""
+    active_id = ""
 
-    for lineno, line in enumerate(text.splitlines(), start=1):
+    for lineno, line, _, in_fence in iter_lines_with_fence_state(text):
+        if in_fence:
+            continue
         m_begin = BEGIN_RE.match(line)
         m_end = END_RE.match(line)
         if m_begin:
@@ -74,49 +122,50 @@ def find_marker_ids(text: str) -> tuple[str, ...]:
 
 
 def patch_markers(text: str, blocks: Mapping[str, str]) -> tuple[str, tuple[str, ...]]:
-    """Replace contents inside matching AUTO:BEGIN/END markers while preserving everything outside."""
+    """Replace contents inside matching AUTO:BEGIN/END markers while preserving outer bytes & EOLs."""
     find_marker_ids(text)
-    trailing_newline = text.endswith("\n")
-    lines = text.splitlines()
+    if not text:
+        return text, ()
 
     out: list[str] = []
     patched: list[str] = []
     skipping = False
+    default_eol = "\r\n" if "\r\n" in text else "\n"
 
-    for line in lines:
-        m_begin = BEGIN_RE.match(line)
-        m_end = END_RE.match(line)
+    for _, line, eol, in_fence in iter_lines_with_fence_state(text):
+        if not in_fence:
+            m_begin = BEGIN_RE.match(line)
+            m_end = END_RE.match(line)
 
-        if m_begin:
-            block_id = m_begin.group(1)
-            out.append(line)
-            if block_id in blocks:
-                body = blocks[block_id].rstrip("\n")
-                if body:
-                    out.extend(body.splitlines())
-                patched.append(block_id)
-                skipping = True
-            else:
+            if m_begin:
+                block_id = m_begin.group(1)
+                line_eol = eol or default_eol
+                out.append(line + line_eol)
+                if block_id in blocks:
+                    body = blocks[block_id].rstrip("\r\n")
+                    if body:
+                        for bline in body.splitlines():
+                            out.append(bline + line_eol)
+                    patched.append(block_id)
+                    skipping = True
+                else:
+                    skipping = False
+                continue
+
+            if m_end:
                 skipping = False
-            continue
-
-        if m_end:
-            skipping = False
-            out.append(line)
-            continue
+                out.append(line + eol)
+                continue
 
         if not skipping:
-            out.append(line)
+            out.append(line + eol)
 
-    result = "\n".join(out)
-    if trailing_newline or result:
-        result += "\n"
-    return result, tuple(patched)
+    return "".join(out), tuple(patched)
 
 
-def _fmt_pct(value: object) -> str:
-    if isinstance(value, (int, float)):
-        return f"{value:.2f}%"
+def _fmt_pct(value: object, decimals: int = 2) -> str:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return f"{value:.{decimals}f}%"
     return "측정 불가"
 
 
@@ -124,16 +173,15 @@ def render_readme_live_snapshot(catalog: GardenCatalog, snapshot: WorkspaceSnaps
     """Render AUTO:README_LIVE_SNAPSHOT block combining metrics + central-docs + workspace SSOT."""
     lines: list[str] = []
     lines.append(
-        f"> **자동 집계 스냅샷 (`{snapshot.generated_at}`)** — "
-        "`python3 -m garden sync` · 검증 `python3 -m garden check`"
+        f"> **자동 집계 스냅샷 (`{_esc_cell(snapshot.generated_at)}`)** — "
+        "`python3 -m garden sync` · 검증 `python3 -m garden check --strict-upstream`"
     )
     lines.append("")
     lines.append("| 관측 입력원 | 상태 | 핵심 실측 요약 |")
     lines.append("| :--- | :---: | :--- |")
 
-    # Workspace SSOT (repos.tsv & bin/)
     if catalog.workspace_status == "live":
-        owners_str = " · ".join(f"`{k}` {v}" for k, v in catalog.owner_counts)
+        owners_str = " · ".join(f"`{_esc_cell(k)}` {v}" for k, v in catalog.owner_counts)
         lines.append(
             f"| **워크스페이스 SSOT (`repos.tsv` · `bin/`)** | `live` | "
             f"총 **`{catalog.repos_total}개` 저장소** (`~/githubs` {len(catalog.workspace_repos)} + 형제 "
@@ -146,7 +194,6 @@ def render_readme_live_snapshot(catalog: GardenCatalog, snapshot: WorkspaceSnaps
             "오프라인/격리 환경 — `~/githubs` 미접근 상태 |"
         )
 
-    # Pillar A (git log)
     tot_long = sum(m.commits_long for m in snapshot.repo_metrics)
     tot_work = sum(m.work_long for m in snapshot.repo_metrics)
     tot_proc = sum(m.process_long for m in snapshot.repo_metrics)
@@ -163,31 +210,33 @@ def render_readme_live_snapshot(catalog: GardenCatalog, snapshot: WorkspaceSnaps
         f"`3×3` 경보 `{warns}건` · 재작업 주의 `{rework_alerts}건` |"
     )
 
-    # Pillar B (hooks)
     h = snapshot.hook_metrics
     lines.append(
-        f"| **기둥 B · Claude 훅 (`~/.claude/hooks-logs`)** | `{h.status}` | "
-        f"도구 실패율 `E_tool={_fmt_pct(h.tool_failure_rate_pct)}` · "
-        f"계획 위반 `V_plan={_fmt_pct(h.unplanned_edit_rate_pct)}` · "
-        f"초안 승격 `P_draft={_fmt_pct(h.draft_promotion_rate_pct)}` · "
-        f"물리 차단 `B_hook={_fmt_pct(h.hook_block_rate_pct)}` |"
+        f"| **기둥 B · Claude 훅 (`~/.claude/hooks-logs`)** | `{_esc_cell(h.status)}` | "
+        f"도구 실패율 `E_tool={_fmt_pct(h.tool_failure_rate_pct, 2)}` · "
+        f"계획 위반 `V_plan={_fmt_pct(h.unplanned_edit_rate_pct, 2)}` · "
+        f"초안 승격 `P_draft={_fmt_pct(h.draft_promotion_rate_pct, 2)}` · "
+        f"물리 차단 `B_hook={_fmt_pct(h.hook_block_rate_pct, 2)}` |"
     )
 
-    # Pillar C (eBPF)
     e = snapshot.ebpf_metrics
     lines.append(
-        f"| **기둥 C · eBPF 런타임 (`krayctl`)** | `{e.status}` | "
-        f"`R_net={_fmt_pct(e.net_drop_retransmit_rate_pct)}` · "
-        f"`R_tail={_fmt_pct(e.tail_latency_exceed_rate_pct)}` · "
-        f"`R_verdict={_fmt_pct(e.verdict_fault_rate_pct)}` (`traced={e.traced_requests:,}`) |"
+        f"| **기둥 C · eBPF 런타임 (`krayctl`)** | `{_esc_cell(e.status)}` | "
+        f"`R_net={_fmt_pct(e.net_drop_retransmit_rate_pct, 3)}` · "
+        f"`R_tail={_fmt_pct(e.tail_latency_exceed_rate_pct, 3)}` · "
+        f"`R_verdict={_fmt_pct(e.verdict_fault_rate_pct, 3)}` (`traced={e.traced_requests:,}`) |"
     )
 
-    # Central-docs MANIFEST.json
     c = snapshot.central_docs
     if c is None or c.status == "unavailable":
         lines.append(
             "| **중앙 아카이브 (`~/central-docs/MANIFEST.json`)** | `unavailable` | "
             "`MANIFEST.json` 미접근 — 오프라인/격리 환경 |"
+        )
+    elif c.status == "corrupt":
+        lines.append(
+            "| **중앙 아카이브 (`~/central-docs/MANIFEST.json`)** | `corrupt` | "
+            f"⚠️ MANIFEST.json 손상 감지 ({_esc_cell('; '.join(c.audit_warnings))}) |"
         )
     else:
         leak_note = (
@@ -196,8 +245,8 @@ def render_readme_live_snapshot(catalog: GardenCatalog, snapshot: WorkspaceSnaps
             else ""
         )
         lines.append(
-            f"| **중앙 아카이브 (`~/central-docs/MANIFEST.json`)** | `{c.status}` | "
-            f"수집 `{c.total_files:,}건` (순수 `{c.clean_files:,}` · `.md {c.md_files:,}`) · "
+            f"| **중앙 아카이브 (`~/central-docs/MANIFEST.json`)** | `{_esc_cell(c.status)}` | "
+            f"수집 `{c.total_files:,}건` (비-혼입 `{c.clean_files:,}` · `.md {c.md_files:,}`) · "
             f"프롬프트 **`{c.extracted_prompt_count:,}건`** · L4 궤적 `{c.trajectory_session_count:,}세션` · "
             f"민감정보 정화 `{c.redaction_total:,}건`{leak_note} |"
         )
@@ -221,7 +270,8 @@ def render_readme_maps_table(catalog: GardenCatalog) -> str:
     lines.append("| :-: | :--- | :---: | :--- | --: |")
     for idx, m in enumerate(catalog.maps):
         lines.append(
-            f"| **{idx:02d}** | [`{m.rel_path}`](./{m.rel_path}) | `{m.snapshot_date}` | {m.title} | {m.line_count:,} |"
+            f"| **{idx:02d}** | [`{_esc_cell(m.rel_path)}`](./{m.rel_path}) | "
+            f"`{_esc_cell(m.snapshot_date)}` | {_esc_cell(m.title)} | {m.line_count:,} |"
         )
     return "\n".join(lines)
 
@@ -264,43 +314,69 @@ def render_readme_garden_inventory(catalog: GardenCatalog) -> str:
     lines.append("| :---: | :--- | :--- | --: |")
     for note in catalog.dated_notes:
         lines.append(
-            f"| `{note.date}` | [`{note.rel_path}`](./{note.rel_path}) | {note.title} | {note.line_count:,} |"
+            f"| `{_esc_cell(note.date)}` | [`{_esc_cell(note.rel_path)}`](./{note.rel_path}) | "
+            f"{_esc_cell(note.title)} | {note.line_count:,} |"
         )
     return "\n".join(lines)
 
 
 def render_metrics_snapshot_block(snapshot: WorkspaceSnapshot) -> str:
-    """Render AUTO:METRICS_SNAPSHOT block for PROJECT_LIMITS_AND_IDEAS.md §0.4."""
-    return render_metrics_markdown(snapshot).rstrip("\n")
+    """Render AUTO:METRICS_SNAPSHOT block for PROJECT_LIMITS_AND_IDEAS.md §0.4 (H4/H5 under H3)."""
+    return render_metrics_markdown(snapshot, base_heading="####").rstrip("\n")
 
 
-def render_handoff_live_status(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) -> str:
-    """Render AUTO:HANDOFF_LIVE_STATUS block for CLAUDE_HANDOFF.md."""
+def _format_draft_list(drafts: tuple[str, ...], max_items: int = 8) -> str:
+    """Format draft IDs prioritizing newest drafts so active handoffs (e.g. DRAFT-9/15) stay visible."""
+    if not drafts:
+        return "없음"
+    if len(drafts) <= max_items:
+        shown = ", ".join(f"`{_esc_cell(d)}`" for d in drafts)
+        return f"`{len(drafts)}건` ({shown})"
+    tail = drafts[-max_items:]
+    omitted = len(drafts) - max_items
+    shown = ", ".join(f"`{_esc_cell(d)}`" for d in tail)
+    return f"`{len(drafts)}건` (초기 {omitted}건 외 최신: {shown})"
+
+
+def render_handoff_live_status(
+    catalog: GardenCatalog,
+    snapshot: WorkspaceSnapshot,
+    include_dirty: bool = False,
+) -> str:
+    """Render deterministic AUTO:HANDOFF_LIVE_STATUS block (committed state; dirty shown in report only)."""
     lines: list[str] = []
-    lines.append(
-        f"> **실시간 읽기 전용 상태 (`{snapshot.generated_at}`)** — "
-        "`repos.tsv`에서 `owner != antigravity` 저장소의 브랜치·워킹트리·`backlog/drafts/`를 자동 수집합니다."
+    mode_note = (
+        "커밋 기준 브랜치·`backlog/drafts/`와 실시간 미커밋 파일 수를 표시합니다."
+        if include_dirty
+        else "커밋 기준 `backlog/drafts/`와 브랜치를 자동 수집합니다 *(타 세션 미커밋 변경은 `garden report`에서만 진단 표시)*."
     )
+    lines.append(f"> **자동 수집 상태 (`{_esc_cell(snapshot.generated_at)}`)** — {mode_note}")
     lines.append("")
     if catalog.workspace_status != "live":
-        lines.append("*(오프라인/격리 환경 — `~/githubs` 미접근으로 실시간 상태 생략)*")
+        lines.append("*(오프라인/격리 환경 — `~/githubs` 미접근으로 상태 생략)*")
         return "\n".join(lines)
 
     if not catalog.handoff_states:
         lines.append("*(비-`antigravity` 담당 저장소 없음)*")
         return "\n".join(lines)
 
-    lines.append("| 담당 | 저장소 | 현재 브랜치 | 미커밋 변경 | 대기 `backlog/drafts/` |")
-    lines.append("| :---: | :--- | :--- | :---: | :--- |")
-    for st in catalog.handoff_states:
-        dirty_str = "clean" if st.dirty_files == 0 else f"**`{st.dirty_files}건`**"
-        if st.draft_count == 0:
-            draft_str = "없음"
-        else:
-            preview = ", ".join(f"`{d}`" for d in st.drafts[:6])
-            more = f" 외 {st.draft_count - 6}건" if st.draft_count > 6 else ""
-            draft_str = f"`{st.draft_count}건` ({preview}{more})"
-        lines.append(f"| `{st.owner}` | `{st.rel_path}` | `{st.branch}` | {dirty_str} | {draft_str} |")
+    if include_dirty:
+        lines.append("| 담당 | 저장소 | 현재 브랜치 | 미커밋 변경 | 커밋된 `backlog/drafts/` |")
+        lines.append("| :---: | :--- | :--- | :---: | :--- |")
+        for st in catalog.handoff_states:
+            dirty_str = "clean" if st.dirty_files == 0 else f"**`{st.dirty_files}건`**"
+            lines.append(
+                f"| `{_esc_cell(st.owner)}` | `{_esc_cell(st.rel_path)}` | "
+                f"`{_esc_cell(st.branch)}` | {dirty_str} | {_format_draft_list(st.drafts)} |"
+            )
+    else:
+        lines.append("| 담당 | 저장소 | 현재 브랜치 | 커밋된 `backlog/drafts/` |")
+        lines.append("| :---: | :--- | :--- | :--- |")
+        for st in catalog.handoff_states:
+            lines.append(
+                f"| `{_esc_cell(st.owner)}` | `{_esc_cell(st.rel_path)}` | "
+                f"`{_esc_cell(st.branch)}` | {_format_draft_list(st.drafts)} |"
+            )
     return "\n".join(lines)
 
 
@@ -311,7 +387,7 @@ def build_managed_blocks(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) ->
         "README_MAPS_TABLE": render_readme_maps_table(catalog),
         "README_GARDEN_INVENTORY": render_readme_garden_inventory(catalog),
         "METRICS_SNAPSHOT": render_metrics_snapshot_block(snapshot),
-        "HANDOFF_LIVE_STATUS": render_handoff_live_status(catalog, snapshot),
+        "HANDOFF_LIVE_STATUS": render_handoff_live_status(catalog, snapshot, include_dirty=False),
     }
 
 
@@ -324,12 +400,12 @@ def render_unified_report(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) -
         "",
         "---",
         "",
-        render_metrics_snapshot_block(snapshot),
+        render_metrics_markdown(snapshot, base_heading="##").rstrip("\n"),
         "",
         "---",
         "",
-        "## 비-`antigravity` 담당 저장소 실시간 상태 (`CLAUDE_HANDOFF`)",
+        "## 비-`antigravity` 담당 저장소 현황 (`CLAUDE_HANDOFF` · 실시간 미커밋 포함)",
         "",
-        render_handoff_live_status(catalog, snapshot),
+        render_handoff_live_status(catalog, snapshot, include_dirty=True),
     ]
     return "\n".join(sections) + "\n"

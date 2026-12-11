@@ -1,15 +1,15 @@
 # ---
 # title: garden-catalog
-# description: workspace SSOT(repos.tsv·tools.tsv·bin/)·핸드오프 대상 레포 실상태·로컬 github-gardenning 자산 카탈로그 읽기 전용 수집기
+# description: workspace SSOT(repos.tsv·tools.tsv·bin/)·핸드오프 대상 레포 커밋 기준 상태·로컬 github-gardenning 자산 카탈로그 읽기 전용 수집기
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
 # updated_date: '2026-12-11'
 # ---
-# [왜] 저장소 수·CLI 수·핸드오프 상태·로컬 산출물 인덱스를 문서에 하드코딩하면 변경 즉시 드리프트가 발생한다.
-# [동작] 입력: github-gardenning·~/githubs 경로 → 처리: repos.tsv·tools.tsv·bin/·비-antigravity 레포 git/drafts·로컬 파일 트리를 읽기 전용 수집(항상 *.bak 제외)하고 docs(sync): 커밋과 호스트 타임존에 무관한 결정론적 기준 시각을 산출 → 출력: GardenCatalog 불변 모델.
-# [확인] tests/test_garden.py 및 tests/test_regression.py 임시 워크스페이스·타임존 불변·커밋 후 불변성 테스트로 확인.
+# [왜] 저장소 수·CLI 수·핸드오프 상태·로컬 산출물 인덱스를 문서에 하드코딩하면 변경 즉시 드리프트가 발생하며, 타 세션 미커밋 파일에 의존하면 check가 수시로 흔들린다.
+# [동작] 입력: github-gardenning·~/githubs 경로·선택적 as_of → 처리: repos.tsv·tools.tsv·bin/·비-antigravity 레포의 as_of 시점 커밋 트리 drafts·로컬 파일 트리를 읽기 전용 수집(대소문자 무관 *.bak 제외)하고 상한 없는 비-sync 최신 커밋 기준 시각을 산출 → 출력: GardenCatalog 불변 모델.
+# [확인] tests/test_garden.py 및 tests/test_regression.py 임시 워크스페이스·31연속 sync 커밋·타임존 불변·as_of 재현 테스트로 확인.
 # [한계] ~/githubs 접근 불가(오프라인/샌드박스) 환경에서는 workspace_status='unavailable'로 표기하고 로컬 자산만 수집한다.
 """Read-only collector for workspace SSOT tables, handoff repo states, and local garden assets."""
 
@@ -43,7 +43,7 @@ class RepoOwnership:
 
 @dataclass(frozen=True)
 class HandoffRepoState:
-    """Read-only live git and draft state for a non-antigravity owned repository."""
+    """Read-only git and draft state for a non-antigravity owned repository."""
 
     name: str
     rel_path: str
@@ -102,6 +102,8 @@ class GardenCatalog:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> GardenCatalog:
         """Reconstruct immutable GardenCatalog from JSON dictionary."""
+        if not isinstance(data, dict):
+            raise TypeError("GardenCatalog JSON must be an object")
         return cls(
             workspace_status=str(data["workspace_status"]),
             repos_total=int(data["repos_total"]),
@@ -155,6 +157,11 @@ class GardenCatalog:
             has_prompt_methods=bool(data["has_prompt_methods"]),
             has_trace_dashboard=bool(data["has_trace_dashboard"]),
         )
+
+
+def _has_bak_segment(path: pathlib.Path) -> bool:
+    """Return True if any path component ends with .bak (case-insensitive)."""
+    return any(part.lower().endswith(".bak") for part in path.parts)
 
 
 def _git_stdout(repo_path: pathlib.Path, args: Sequence[str]) -> str | None:
@@ -230,19 +237,54 @@ def _parse_tools_tsv(workspace_dir: pathlib.Path) -> tuple[int, int]:
     return repo_cnt, ext_cnt
 
 
-def _draft_sort_key(label: str) -> tuple[str, int, str]:
-    """Sort draft labels like DRAFT-1, DRAFT-2, ..., DRAFT-10 naturally."""
-    m = re.match(r"^([A-Z]+)-(\d+)$", label)
-    if m:
-        return (m.group(1), int(m.group(2)), label)
-    return (label, 0, label)
+def _draft_sort_key(label: str) -> tuple[tuple[int, int | str], ...]:
+    """General alphanumeric natural sort key (DRAFT-1, DRAFT-2, DRAFT-10, AO-DRAFT-2, DRAFT-1A)."""
+    tokens = re.split(r"(\d+)", label)
+    return tuple((0, int(tok)) if tok.isdigit() else (1, tok) for tok in tokens if tok)
+
+
+def _list_committed_drafts(repo_path: pathlib.Path, as_of: datetime.datetime | None) -> list[str]:
+    """List backlog/drafts/*.md deterministically from committed git tree at <= as_of (or HEAD)."""
+    if (repo_path / ".git").exists():
+        rev = "HEAD"
+        if as_of is not None:
+            rev_out = _git_stdout(repo_path, ["rev-list", "-n", "1", f"--before={as_of.isoformat()}", "HEAD"])
+            if rev_out is not None and rev_out.strip():
+                rev = rev_out.strip()
+            else:
+                return []
+        tree_out = _git_stdout(repo_path, ["ls-tree", "--name-only", rev, "backlog/drafts/"])
+        if tree_out is not None:
+            drafts: list[str] = []
+            for entry in tree_out.splitlines():
+                p = pathlib.PurePosixPath(entry.strip())
+                if not entry.strip() or p.suffix.lower() != ".md" or p.name.lower().endswith(".bak"):
+                    continue
+                if p.name.lower() == "readme.md":
+                    continue
+                drafts.append(p.stem.split(" - ", 1)[0].strip().upper())
+            drafts.sort(key=_draft_sort_key)
+            return drafts
+
+    # Fallback for non-git fixture directories without commits
+    drafts_dir = repo_path / "backlog" / "drafts"
+    drafts = []
+    if drafts_dir.is_dir():
+        for fp in drafts_dir.iterdir():
+            if fp.is_file() and fp.suffix.lower() == ".md" and not _has_bak_segment(fp):
+                if fp.name.lower() == "readme.md":
+                    continue
+                drafts.append(fp.stem.split(" - ", 1)[0].strip().upper())
+        drafts.sort(key=_draft_sort_key)
+    return drafts
 
 
 def _collect_handoff_states(
     workspace_dir: pathlib.Path,
     repos: Sequence[RepoOwnership],
+    as_of: datetime.datetime | None = None,
 ) -> tuple[HandoffRepoState, ...]:
-    """Collect read-only branch, dirty count, and open drafts for non-antigravity repos."""
+    """Collect read-only branch, live dirty count, and committed drafts for non-antigravity repos."""
     states: list[HandoffRepoState] = []
     for repo in repos:
         if repo.owner == "antigravity":
@@ -254,16 +296,7 @@ def _collect_handoff_states(
         branch = branch_out.strip() if branch_out else "N/A"
         status_out = _git_stdout(repo_path, ["status", "--porcelain"])
         dirty = len([ln for ln in status_out.splitlines() if ln.strip()]) if status_out else 0
-
-        drafts_dir = repo_path / "backlog" / "drafts"
-        drafts: list[str] = []
-        if drafts_dir.is_dir():
-            for p in drafts_dir.iterdir():
-                if p.is_file() and p.suffix.lower() == ".md" and not p.name.endswith(".bak"):
-                    if p.name.lower() == "readme.md":
-                        continue
-                    drafts.append(p.stem.split(" - ", 1)[0].strip().upper())
-            drafts.sort(key=_draft_sort_key)
+        drafts = _list_committed_drafts(repo_path, as_of=as_of)
 
         states.append(
             HandoffRepoState(
@@ -287,20 +320,19 @@ def resolve_deterministic_as_of(
 ) -> datetime.datetime:
     """Derive a timezone-independent event timestamp from non-sync git commits and MANIFEST.json.
 
-    Excludes `docs(sync):` publication commits so `garden sync -> git commit -> garden check`
-    is a fixed point (0 drift), and preserves the winning event's own timezone offset instead
-    of converting to the host OS local timezone.
+    Scans git log without an arbitrary commit-count cap so >30 consecutive `docs(sync):` commits
+    still resolve to the latest non-sync commit rather than falling back to wall-clock time.
     """
     candidates: list[datetime.datetime] = []
 
     repos = _parse_repos_tsv(workspace_dir)
     repo_paths: list[pathlib.Path] = [workspace_dir / r.rel_path for r in repos]
-    repo_paths.extend(path for _, path in sibling_dirs)
+    repo_paths.extend(path for _, path in sibling_dirs if path.is_dir())
 
     for rp in repo_paths:
         if not (rp / ".git").exists():
             continue
-        out = _git_stdout(rp, ["log", "-n", "30", "--format=%cI\t%s"])
+        out = _git_stdout(rp, ["log", "--format=%cI\t%s"])
         if not out:
             continue
         for row in out.splitlines():
@@ -308,7 +340,7 @@ def resolve_deterministic_as_of(
             if not iso_part.strip() or is_sync_commit(subject):
                 continue
             iso = iso_part.strip()
-            if iso.endswith("Z"):
+            if iso.endswith(("Z", "z")):
                 iso = iso[:-1] + "+00:00"
             try:
                 parsed = datetime.datetime.fromisoformat(iso)
@@ -329,7 +361,7 @@ def resolve_deterministic_as_of(
                 gen = raw.get("generated_at") if isinstance(raw, dict) else None
                 if isinstance(gen, str) and gen.strip():
                     iso = gen.strip()
-                    if iso.endswith("Z"):
+                    if iso.endswith(("Z", "z")):
                         iso = iso[:-1] + "+00:00"
                     parsed = datetime.datetime.fromisoformat(iso)
                     if parsed.tzinfo is None:
@@ -347,32 +379,37 @@ def collect_garden_catalog(
     garden_dir: pathlib.Path,
     workspace_dir: pathlib.Path,
     sibling_dirs: Sequence[tuple[str, pathlib.Path]] = (),
+    as_of: datetime.datetime | None = None,
 ) -> GardenCatalog:
-    """Collect workspace SSOT metadata and local github-gardenning catalog (strictly skipping *.bak)."""
+    """Collect workspace SSOT metadata and local github-gardenning catalog (skipping all *.bak)."""
     workspace_repos = _parse_repos_tsv(workspace_dir)
     workspace_live = bool(workspace_repos)
 
     owner_counter: collections.Counter[str] = collections.Counter(r.owner for r in workspace_repos)
     owner_counts = tuple(sorted(owner_counter.items(), key=lambda kv: (-kv[1], kv[0])))
 
-    sibling_existing = sum(1 for _, p in sibling_dirs if p.is_dir())
+    seen_repo_paths = {(workspace_dir / r.rel_path).resolve() for r in workspace_repos}
+    sibling_existing = sum(
+        1 for _, p in sibling_dirs if p.is_dir() and p.resolve() not in seen_repo_paths
+    )
     repos_total = (len(workspace_repos) + sibling_existing) if workspace_live else 0
 
     bin_dir = workspace_dir / "bin"
     bin_symlink_count = (
-        sum(1 for p in bin_dir.iterdir() if p.is_symlink() and not p.name.endswith(".bak"))
+        sum(1 for p in bin_dir.iterdir() if p.is_symlink() and not p.name.lower().endswith(".bak"))
         if bin_dir.is_dir()
         else 0
     )
     tools_repo_count, tools_external_count = _parse_tools_tsv(workspace_dir)
-    handoff_states = _collect_handoff_states(workspace_dir, workspace_repos) if workspace_live else ()
+    handoff_states = (
+        _collect_handoff_states(workspace_dir, workspace_repos, as_of=as_of) if workspace_live else ()
+    )
 
-    # Local maps/
     maps_list: list[MapFileInfo] = []
     maps_dir = garden_dir / "maps"
     if maps_dir.is_dir():
         for p in sorted(maps_dir.iterdir(), key=lambda x: x.name):
-            if p.is_file() and p.suffix.lower() == ".md" and not p.name.endswith(".bak"):
+            if p.is_file() and p.suffix.lower() == ".md" and not _has_bak_segment(p):
                 title, snap_date, lcnt = _extract_heading_and_date(p)
                 maps_list.append(
                     MapFileInfo(
@@ -383,10 +420,9 @@ def collect_garden_catalog(
                     )
                 )
 
-    # Local root dated notes
     notes_list: list[NoteFileInfo] = []
     for p in sorted(garden_dir.iterdir(), key=lambda x: x.name):
-        if not p.is_file() or p.name.endswith(".bak"):
+        if not p.is_file() or _has_bak_segment(p):
             continue
         match = DATED_NOTE_RE.match(p.name)
         if match:
@@ -400,7 +436,6 @@ def collect_garden_catalog(
                 )
             )
 
-    # Living root docs
     living_names = (
         "README.md",
         "PROJECT_LIMITS_AND_IDEAS.md",
@@ -414,29 +449,28 @@ def collect_garden_catalog(
         if fp.is_file():
             living_docs.append((name, len(fp.read_text(encoding="utf-8", errors="ignore").splitlines())))
 
-    # Badges
     badges_dir = garden_dir / "badges"
     badge_files = (
         tuple(
             f"badges/{p.name}"
             for p in sorted(badges_dir.iterdir(), key=lambda x: x.name)
-            if p.is_file() and p.suffix.lower() == ".svg" and not p.name.endswith(".bak")
+            if p.is_file() and p.suffix.lower() == ".svg" and not _has_bak_segment(p)
         )
         if badges_dir.is_dir()
         else ()
     )
 
-    # Python packages / tests
     pkg_counts: list[tuple[str, int]] = []
-    for pkg_name in ("metrics", "garden", "tests"):
+    for pkg_name in ("metrics", "garden", "scripts", "tests"):
         pdir = garden_dir / pkg_name
         if pdir.is_dir():
             py_cnt = sum(
                 1
                 for f in pdir.rglob("*.py")
-                if "__pycache__" not in f.parts and not f.name.endswith(".bak")
+                if "__pycache__" not in f.parts and not _has_bak_segment(f)
             )
-            pkg_counts.append((f"{pkg_name}/", py_cnt))
+            if py_cnt > 0:
+                pkg_counts.append((f"{pkg_name}/", py_cnt))
 
     return GardenCatalog(
         workspace_status="live" if workspace_live else "unavailable",

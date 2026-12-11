@@ -77,11 +77,12 @@ def assign_repo_cell(
     slow_max: int = 2,
     medium_max: int = 10,
 ) -> MatrixAssignment:
-    """Assign one repository metric to its 3x3 cell and rework quality status."""
+    """Assign one repository metric to its 3x3 cell and exact unrounded rework quality status."""
     scope = metric.scope if metric.scope in SCOPE_ORDER else "vertical"
     freq = classify_frequency(metric.work_short, slow_max=slow_max, medium_max=medium_max)
     cell_id, label, _, is_warning = CELL_TABLE[(scope, freq)]
-    q_status = assess_quality(metric.work_long, metric.quality_fix_pct)
+    exact_qfix = (100.0 * metric.fix_long / metric.work_long) if metric.work_long > 0 else metric.quality_fix_pct
+    q_status = assess_quality(metric.work_long, exact_qfix)
     return MatrixAssignment(
         repo_name=metric.name,
         scope=scope,

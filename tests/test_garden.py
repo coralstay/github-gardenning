@@ -67,12 +67,26 @@ def _create_fixture(root: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path, pat
     )
     _init_git(ws / ".github-profile", [("2026-12-10T10:00:00Z", "docs: profile")])
     (ws / ".github-profile" / "README.md").write_text("# Profile\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(ws / ".github-profile"), "add", "README.md"], check=True)
+    env_p = dict(os.environ)
+    env_p["GIT_AUTHOR_DATE"] = "2026-12-10T10:05:00Z"
+    env_p["GIT_COMMITTER_DATE"] = "2026-12-10T10:05:00Z"
+    subprocess.run(["git", "-C", str(ws / ".github-profile"), "commit", "-q", "-m", "docs: add profile"], check=True, env=env_p)
 
     _init_git(ws / "coralstay-software-factory", [("2026-12-10T11:00:00Z", "feat: draft")])
     drafts = ws / "coralstay-software-factory" / "backlog" / "drafts"
     drafts.mkdir(parents=True)
     (drafts / "draft-1 - sample-draft.md").write_text("# Draft 1\n", encoding="utf-8")
     (drafts / "draft-99 - ignored.md.bak").write_text("MUST NOT BE READ\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(ws / "coralstay-software-factory"), "add", "-A"], check=True)
+    env_f = dict(os.environ)
+    env_f["GIT_AUTHOR_DATE"] = "2026-12-10T11:05:00Z"
+    env_f["GIT_COMMITTER_DATE"] = "2026-12-10T11:05:00Z"
+    subprocess.run(
+        ["git", "-C", str(ws / "coralstay-software-factory"), "commit", "-q", "-m", "docs: add draft 1"],
+        check=True,
+        env=env_f,
+    )
 
     bin_dir = ws / "bin"
     bin_dir.mkdir()
@@ -167,6 +181,30 @@ class TestMarkerEngine(unittest.TestCase):
         with self.assertRaises(MarkerError):
             find_marker_ids("<!-- AUTO:BEGIN A -->\n<!-- AUTO:END A -->\n<!-- AUTO:BEGIN A -->\n<!-- AUTO:END A -->\n")
 
+    def test_ignores_fenced_markers_and_preserves_trailing_newline_and_crlf(self) -> None:
+        src = (
+            "```markdown\n"
+            "<!-- AUTO:BEGIN FAKE_IN_FENCE -->\n"
+            "example\n"
+            "<!-- AUTO:END FAKE_IN_FENCE -->\n"
+            "```\n"
+            "> ~~~md\n"
+            "> <!-- AUTO:BEGIN FAKE_IN_QUOTE -->\n"
+            "> ~~~\n"
+            "<!-- AUTO:BEGIN REAL -->\nold\n<!-- AUTO:END REAL -->"
+        )
+        self.assertEqual(find_marker_ids(src), ("REAL",))
+        updated, patched = patch_markers(src, {"REAL": "fresh"})
+        self.assertEqual(patched, ("REAL",))
+        self.assertFalse(updated.endswith("\n"))
+        self.assertIn("<!-- AUTO:BEGIN FAKE_IN_FENCE -->", updated)
+        self.assertIn("<!-- AUTO:BEGIN REAL -->\nfresh\n<!-- AUTO:END REAL -->", updated)
+
+        # CRLF preserved
+        crlf_src = "Top\r\n<!-- AUTO:BEGIN A -->\r\nold\r\n<!-- AUTO:END A -->\r\nEnd\r\n"
+        crlf_out, _ = patch_markers(crlf_src, {"A": "line1\nline2"})
+        self.assertEqual(crlf_out, "Top\r\n<!-- AUTO:BEGIN A -->\r\nline1\r\nline2\r\n<!-- AUTO:END A -->\r\nEnd\r\n")
+
 
 class TestGardenPipeline(unittest.TestCase):
     """End-to-end deterministic sync, check, snapshot replay, and lint gate tests."""
@@ -233,9 +271,212 @@ class TestGardenPipeline(unittest.TestCase):
                 self.assertEqual(main(["report", "--garden-dir", str(garden), "--from-snapshot", str(snap_file), "--format", "markdown"]), 0)
             self.assertEqual(rep_live.getvalue(), rep_snap.getvalue())
 
+            # JSON snapshot written during sync must also equal post-sync live JSON (no stale line counts!)
+            json_live, json_snap = io.StringIO(), io.StringIO()
+            with redirect_stdout(json_live):
+                self.assertEqual(main(["report", *common, "--format", "json"]), 0)
+            with redirect_stdout(json_snap):
+                self.assertEqual(main(["report", "--garden-dir", str(garden), "--from-snapshot", str(snap_file), "--format", "json"]), 0)
+            self.assertEqual(json_live.getvalue(), json_snap.getvalue())
+
+            # Embedded metrics in PROJECT_LIMITS_AND_IDEAS.md use H4/H5 headings, and HANDOFF omits volatile dirty_files
+            limits_text = (garden / "PROJECT_LIMITS_AND_IDEAS.md").read_text(encoding="utf-8")
+            self.assertIn("#### 3대 에이전틱 관측 실측 스냅샷", limits_text)
+            self.assertIn("\n##### 기둥 A", limits_text)
+            handoff_text = (garden / "CLAUDE_HANDOFF.md").read_text(encoding="utf-8")
+            self.assertNotIn("로컬 변경:", handoff_text)
+
             chk_snap = io.StringIO()
             with redirect_stdout(chk_snap):
                 self.assertEqual(main(["check", "--garden-dir", str(garden), "--from-snapshot", str(snap_file)]), 0)
+
+    def test_sync_mirrors_profile_readme_and_respects_no_profile_mirror(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ws, cd, hooks, garden = _create_fixture(root)
+            common = [
+                "--garden-dir",
+                str(garden),
+                "--workspace",
+                str(ws),
+                "--central-docs",
+                str(cd),
+                "--hooks-dir",
+                str(hooks),
+            ]
+            # Upstream profile README updates to new content
+            new_profile = "# Coralstay Updated Profile\n- `bin/` 51 tools\n"
+            (ws / ".github-profile" / "README.md").write_text(new_profile, encoding="utf-8")
+
+            # With --no-profile-mirror, GITHUB_PROFILE_README.md stays stale
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["sync", *common, "--no-profile-mirror"]), 0)
+            self.assertEqual((garden / "GITHUB_PROFILE_README.md").read_text(encoding="utf-8"), "# Profile\n")
+
+            # Default sync automatically mirrors upstream README into GITHUB_PROFILE_README.md
+            out_sync = io.StringIO()
+            with redirect_stdout(out_sync):
+                self.assertEqual(main(["sync", *common]), 0)
+            self.assertIn("GITHUB_PROFILE_README.md", out_sync.getvalue())
+            self.assertEqual((garden / "GITHUB_PROFILE_README.md").read_text(encoding="utf-8"), new_profile)
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["check", *common, "--strict-upstream"]), 0)
+
+    def test_unknown_marker_corrupt_manifest_manifest_file_path_and_bad_args(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ws, cd, hooks, garden = _create_fixture(root)
+            # Passing MANIFEST.json file path directly (instead of dir) must still work
+            common_file = [
+                "--garden-dir",
+                str(garden),
+                "--workspace",
+                str(ws),
+                "--central-docs",
+                str(cd / "MANIFEST.json"),
+                "--hooks-dir",
+                str(hooks),
+            ]
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["sync", *common_file]), 0)
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["check", *common_file, "--strict-upstream"]), 0)
+
+            # Unknown AUTO:BEGIN marker causes check FAIL
+            (garden / "README.md").write_text(
+                (garden / "README.md").read_text(encoding="utf-8")
+                + "\n<!-- AUTO:BEGIN UNKNOWN_TYPO_ID -->\nfoo\n<!-- AUTO:END UNKNOWN_TYPO_ID -->\n",
+                encoding="utf-8",
+            )
+            out_unk = io.StringIO()
+            with redirect_stdout(out_unk):
+                self.assertEqual(main(["check", *common_file]), 1)
+            self.assertIn("[FAIL] markers.drift", out_unk.getvalue())
+            self.assertIn("UNKNOWN_TYPO_ID", out_unk.getvalue())
+
+            # Corrupt MANIFEST.json fails check EVEN WITHOUT --strict-upstream
+            (cd / "MANIFEST.json").write_text("{corrupt-json", encoding="utf-8")
+            out_corrupt = io.StringIO()
+            with redirect_stdout(out_corrupt):
+                self.assertEqual(main(["check", *common_file]), 1)
+            self.assertIn("[FAIL] upstream.central_docs_health", out_corrupt.getvalue())
+
+            # Non-dict --from-snapshot exits 1 cleanly
+            bad_snap = root / "bad_snap.json"
+            bad_snap.write_text("[]", encoding="utf-8")
+            err_snap = io.StringIO()
+            with redirect_stderr(err_snap):
+                self.assertEqual(main(["check", "--garden-dir", str(garden), "--from-snapshot", str(bad_snap)]), 1)
+            self.assertIn("error:", err_snap.getvalue())
+
+            # Missing workspace without --local-only fails fast without mutating managed docs
+            before_readme = (garden / "README.md").read_text(encoding="utf-8")
+            err_ws = io.StringIO()
+            with redirect_stderr(err_ws):
+                self.assertEqual(
+                    main(["sync", "--garden-dir", str(garden), "--workspace", str(root / "no-such-ws")]),
+                    1,
+                )
+            self.assertIn("workspace SSOT not accessible", err_ws.getvalue())
+            self.assertEqual((garden / "README.md").read_text(encoding="utf-8"), before_readme)
+
+            # --short-days > --long-days returns 2
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(main(["check", "--short-days", "40", "--long-days", "30"]), 2)
+
+    def test_checker_handles_fences_inline_code_complex_links_and_dynamic_dated_notes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ws, cd, hooks, garden = _create_fixture(root)
+            common = [
+                "--garden-dir",
+                str(garden),
+                "--workspace",
+                str(ws),
+                "--central-docs",
+                str(cd),
+                "--hooks-dir",
+                str(hooks),
+            ]
+            (garden / "has space.md").write_text("# Space Doc\n", encoding="utf-8")
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["sync", *common]), 0)
+
+            # Valid markdown constructs that MUST NOT false-positive:
+            # inline code, blockquoted fence, nested 4-backtick fence, <space link>, ?query#frag, valid nested badge
+            (garden / "ref" / "README.md").write_text(
+                "# Ref\n"
+                "Inline code `/Users/alice/secret` and `[broken](./no-such.md)` are ignored.\n\n"
+                "> ```sh\n"
+                "> echo /Users/alice/in-quoted-fence\n"
+                "> ```\n\n"
+                "````markdown\n"
+                "```sh\n"
+                "/Users/alice/in-nested-fence\n"
+                "```\n"
+                "````\n\n"
+                "[spaced](<../has space.md>)\n"
+                "[query](../README.md?plain=1#top)\n"
+                "[![badge](../badges/repos.svg)](../README.md)\n",
+                encoding="utf-8",
+            )
+            out_ok = io.StringIO()
+            with redirect_stdout(out_ok):
+                self.assertEqual(main(["check", *common, "--strict-upstream"]), 0, msg=out_ok.getvalue())
+
+            # Violations in a newly added dated note (>= 2026-12-01) and ref/README.md:
+            # bare /Users/alice, repo-escaping link, broken nested badge link, broken angle-bracket link
+            (garden / "2026-12-15-new-decision.md").write_text(
+                "# New Decision\n"
+                "Bare path: /Users/alice\n"
+                "[escape](../../../etc/hosts)\n"
+                "[![badge](badges/repos.svg)](./missing-target.md)\n"
+                "[missing spaced](<missing space.md>)\n",
+                encoding="utf-8",
+            )
+            out_bad = io.StringIO()
+            with redirect_stdout(out_bad):
+                self.assertEqual(main(["check", *common]), 1)
+            txt = out_bad.getvalue()
+            self.assertIn("[FAIL] lint.local_absolute_paths", txt)
+            self.assertIn("2026-12-15-new-decision.md", txt)
+            self.assertIn("[FAIL] lint.relative_links", txt)
+            self.assertIn("../../../etc/hosts", txt)
+            self.assertIn("./missing-target.md", txt)
+            self.assertIn("missing space.md", txt)
+
+    def test_handoff_shows_newest_drafts_beyond_eight(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ws, cd, hooks, garden = _create_fixture(root)
+            drafts = ws / "coralstay-software-factory" / "backlog" / "drafts"
+            for num in range(2, 13):
+                (drafts / f"draft-{num} - item-{num}.md").write_text(f"# Draft {num}\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(ws / "coralstay-software-factory"), "add", "-A"], check=True)
+            env_f = dict(os.environ)
+            env_f["GIT_AUTHOR_DATE"] = "2026-12-10T11:10:00Z"
+            env_f["GIT_COMMITTER_DATE"] = "2026-12-10T11:10:00Z"
+            subprocess.run(
+                ["git", "-C", str(ws / "coralstay-software-factory"), "commit", "-q", "-m", "docs: add 12 drafts"],
+                check=True,
+                env=env_f,
+            )
+            common = [
+                "--garden-dir",
+                str(garden),
+                "--workspace",
+                str(ws),
+                "--central-docs",
+                str(cd),
+                "--hooks-dir",
+                str(hooks),
+            ]
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["sync", *common]), 0)
+            handoff = (garden / "CLAUDE_HANDOFF.md").read_text(encoding="utf-8")
+            self.assertIn("DRAFT-12", handoff)
+            self.assertIn("DRAFT-9", handoff)
+            self.assertIn("초기 4건 외 최신", handoff)
 
     def test_check_catches_abs_path_broken_link_mirror_drift_and_strict_upstream(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

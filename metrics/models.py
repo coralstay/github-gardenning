@@ -90,7 +90,7 @@ class MatrixAssignment:
     repo_name: str
     scope: str
     frequency_band: str  # "slow" | "medium" | "fast"
-    cell_id: str  # "1".."9" (①..⑨)
+    cell_id: str  # "①".."⑨"
     cell_label: str
     is_warning: bool
     quality_status: str  # "healthy" | "watch" | "rework_alert" | "low_sample"
@@ -160,6 +160,18 @@ class WorkspaceSnapshot:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> WorkspaceSnapshot:
         """Reconstruct immutable WorkspaceSnapshot from serialized JSON dictionary."""
+        if not isinstance(data, dict):
+            raise TypeError("WorkspaceSnapshot JSON root must be an object")
+
+        def _opt_float(val: object) -> float | None:
+            if val is None or isinstance(val, bool):
+                return None
+            return float(val)  # type: ignore[arg-type]
+
+        def _opt_int(val: object) -> int | None:
+            if val is None or isinstance(val, bool):
+                return None
+            return int(val)  # type: ignore[arg-type]
         repo_metrics = tuple(
             RepoMetric(
                 name=str(m["name"]),
@@ -208,19 +220,19 @@ class WorkspaceSnapshot:
             post_tool_use=int(hm["post_tool_use"]),
             post_tool_failure=int(hm["post_tool_failure"]),
             stop_events=int(hm["stop_events"]),
-            tool_failure_rate_pct=hm.get("tool_failure_rate_pct"),
+            tool_failure_rate_pct=_opt_float(hm.get("tool_failure_rate_pct")),
             top_failed_tools=tuple((str(k), int(v)) for k, v in hm.get("top_failed_tools", ())),
             pipeline_sessions=int(hm["pipeline_sessions"]),
             edited_sessions=int(hm["edited_sessions"]),
             plan_mode_sessions=int(hm["plan_mode_sessions"]),
             plan_approved_sessions=int(hm["plan_approved_sessions"]),
             edited_before_plan_sessions=int(hm["edited_before_plan_sessions"]),
-            unplanned_edit_rate_pct=hm.get("unplanned_edit_rate_pct"),
+            unplanned_edit_rate_pct=_opt_float(hm.get("unplanned_edit_rate_pct")),
             drafts_created=int(hm["drafts_created"]),
             drafts_promoted=int(hm["drafts_promoted"]),
-            draft_promotion_rate_pct=hm.get("draft_promotion_rate_pct"),
-            hook_block_events=hm.get("hook_block_events"),
-            hook_block_rate_pct=hm.get("hook_block_rate_pct"),
+            draft_promotion_rate_pct=_opt_float(hm.get("draft_promotion_rate_pct")),
+            hook_block_events=_opt_int(hm.get("hook_block_events")),
+            hook_block_rate_pct=_opt_float(hm.get("hook_block_rate_pct")),
             dead_rules_records=int(hm["dead_rules_records"]),
             context_hogs_records=int(hm["context_hogs_records"]),
             config_watch_records=int(hm["config_watch_records"]),
@@ -231,9 +243,9 @@ class WorkspaceSnapshot:
             status=str(em["status"]),
             target_service=str(em["target_service"]),
             traced_requests=int(em["traced_requests"]),
-            net_drop_retransmit_rate_pct=em.get("net_drop_retransmit_rate_pct"),
-            tail_latency_exceed_rate_pct=em.get("tail_latency_exceed_rate_pct"),
-            verdict_fault_rate_pct=em.get("verdict_fault_rate_pct"),
+            net_drop_retransmit_rate_pct=_opt_float(em.get("net_drop_retransmit_rate_pct")),
+            tail_latency_exceed_rate_pct=_opt_float(em.get("tail_latency_exceed_rate_pct")),
+            verdict_fault_rate_pct=_opt_float(em.get("verdict_fault_rate_pct")),
             note=str(em["note"]),
         )
         cd_raw = data.get("central_docs")

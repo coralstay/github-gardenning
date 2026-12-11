@@ -87,8 +87,19 @@ def discover_repos(
     sibling_dirs: Sequence[tuple[str, pathlib.Path]] = (),
     scope_overrides: dict[str, str] | None = None,
 ) -> list[RepoSpec]:
-    """Load repository list from dev-toolchain/workspace/repos.tsv plus sibling repos."""
+    """Load deduplicated repository list from dev-toolchain/workspace/repos.tsv plus sibling repos."""
     specs: list[RepoSpec] = []
+    seen_names: set[str] = set()
+    seen_paths: set[pathlib.Path] = set()
+
+    def _append(name: str, repo_path: pathlib.Path) -> None:
+        resolved = repo_path.resolve()
+        if name in seen_names or resolved in seen_paths:
+            return
+        seen_names.add(name)
+        seen_paths.add(resolved)
+        specs.append(RepoSpec(name=name, path=str(repo_path), scope=resolve_scope(name, scope_overrides)))
+
     tsv_path = workspace_dir / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"
     if tsv_path.is_file():
         for raw_line in tsv_path.read_text(encoding="utf-8").splitlines():
@@ -98,10 +109,10 @@ def discover_repos(
             rel = line.split("\t")[0].strip()
             repo_path = workspace_dir / rel
             name = "coralstay" if rel == ".github-profile" else repo_path.name
-            specs.append(RepoSpec(name=name, path=str(repo_path), scope=resolve_scope(name, scope_overrides)))
+            _append(name, repo_path)
     for name, path in sibling_dirs:
-        if path.exists():
-            specs.append(RepoSpec(name=name, path=str(path), scope=resolve_scope(name, scope_overrides)))
+        if path.is_dir():
+            _append(name, path)
     return specs
 
 

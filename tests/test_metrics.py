@@ -30,6 +30,7 @@ from metrics.collectors.central_docs_collector import collect_central_docs_pilla
 from metrics.collectors.ebpf_collector import collect_ebpf_pillar
 from metrics.collectors.git_collector import (
     collect_git_pillar,
+    discover_repos,
     is_fix_or_revert_commit,
     is_process_commit,
 )
@@ -41,7 +42,7 @@ from metrics.matrix import (
     verify_monotonicity,
 )
 from metrics.models import RepoMetric, RepoSpec, WorkspaceSnapshot
-from metrics.renderer import render_json
+from metrics.renderer import render_json, render_markdown
 
 
 def _init_temp_git_repo(repo_dir: pathlib.Path, commits: list[tuple[str, str]]) -> None:
@@ -121,6 +122,23 @@ class TestGitCollector(unittest.TestCase):
             self.assertEqual(pairs[0].co_change_days, 2)
             self.assertEqual(pairs[0].union_days, 3)
             self.assertAlmostEqual(pairs[0].jaccard_pct, 66.7)
+
+    def test_discover_repos_deduplicates_duplicate_tsv_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ws = root / "githubs"
+            tsv = ws / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"
+            tsv.parent.mkdir(parents=True)
+            tsv.write_text(
+                "demo-repo\tgit@example:demo.git\tantigravity\n"
+                "demo-repo\tgit@example:demo.git\tantigravity\n"
+                "./demo-repo\tgit@example:demo.git\tantigravity\n",
+                encoding="utf-8",
+            )
+            _init_temp_git_repo(ws / "demo-repo", [("2026-12-10T10:00:00Z", "feat: one")])
+            specs = discover_repos(ws, sibling_dirs=[("alias-demo", ws / "demo-repo")])
+            self.assertEqual(len(specs), 1)
+            self.assertEqual(specs[0].name, "demo-repo")
 
 
 class TestHooksAndEbpfCollectors(unittest.TestCase):
@@ -221,6 +239,157 @@ class TestHooksAndEbpfCollectors(unittest.TestCase):
             self.assertAlmostEqual(live.tail_latency_exceed_rate_pct or 0.0, 1.5)
             self.assertAlmostEqual(live.verdict_fault_rate_pct or 0.0, 0.4)
 
+    def test_hooks_pipeline_as_of_precision_empty_blocks_and_stop_dedup(self) -> None:
+        as_of = datetime.datetime(2026, 12, 10, 12, 0, tzinfo=datetime.timezone.utc)
+        with tempfile.TemporaryDirectory() as tmp:
+            hdir = pathlib.Path(tmp)
+            # Lowercase z, compact +0900, and numeric epoch timestamps
+            (hdir / "nerf-receipts.jsonl").write_text(
+                "\n".join(
+                    [
+                        json.dumps({"event": "PostToolUse", "tool_name": "Bash", "timestamp": "2026-12-10t10:00:00z"}),
+                        json.dumps(
+                            {"event": "PostToolUseFailure", "tool_name": "Pipe|Tool", "timestamp": "2026-12-10T19:00:00+0900"}
+                        ),
+                        json.dumps({"event": "Stop", "timestamp": 1796900000}),
+                        json.dumps({"event": "PostToolUseFailure", "tool_name": "Future", "timestamp": "2026-12-11T00:00:00Z"}),
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            # Stop block should NOT double-count denominator when Stop receipt already exists
+            (hdir / "hook-blocks.jsonl").write_text(
+                "\n".join(
+                    [
+                        json.dumps({"event": "Stop", "hook_name": "stop_guard", "timestamp": "2026-12-10T10:30:00Z"}),
+                        json.dumps({"event": "PreToolUse", "hook_name": "pre_guard", "timestamp": "2026-12-10T11:00:00Z"}),
+                        json.dumps({"event": "PreToolUse", "hook_name": "future_guard", "timestamp": "2026-12-12T00:00:00Z"}),
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            pdir = hdir / "pipeline"
+            pdir.mkdir()
+            # Included session: exact P_draft 130/180 = 72.22%, malformed string field tolerated
+            (pdir / "s_ok.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at": "2026-12-10T11:00:00Z",
+                        "plan_mode_seen": True,
+                        "plan_approved_count": 1,
+                        "project_edit_count": 3,
+                        "edited_before_plan": False,
+                        "draft_create_count": 180,
+                        "draft_promote_count": 130,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            # Included session with edited_before_plan=True but 0 edits -> must NOT count as unplanned edit
+            (pdir / "s_zero_edit.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at": "2026-12-10T09:00:00Z",
+                        "project_edit_count": 0,
+                        "edited_before_plan": True,
+                        "draft_create_count": "not-an-int",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            # Included session via mtime fallback (before as_of)
+            s_mtime_ok = pdir / "s_mtime_ok.json"
+            s_mtime_ok.write_text(
+                json.dumps({"project_edit_count": 2, "edited_before_plan": True}),
+                encoding="utf-8",
+            )
+            old_ts = datetime.datetime(2026, 12, 9, 0, 0, tzinfo=datetime.timezone.utc).timestamp()
+            os.utime(s_mtime_ok, (old_ts, old_ts))
+
+            # Excluded session via mtime fallback (after as_of)
+            s_mtime_future = pdir / "s_mtime_future.json"
+            s_mtime_future.write_text(
+                json.dumps({"project_edit_count": 9, "edited_before_plan": True, "draft_create_count": 100}),
+                encoding="utf-8",
+            )
+            fut_ts = datetime.datetime(2026, 12, 15, 0, 0, tzinfo=datetime.timezone.utc).timestamp()
+            os.utime(s_mtime_future, (fut_ts, fut_ts))
+
+            # Excluded session via JSON timestamp after as_of
+            (pdir / "s_future.json").write_text(
+                json.dumps({"updated_at": "2026-12-11T00:00:00Z", "project_edit_count": 5, "edited_before_plan": True}),
+                encoding="utf-8",
+            )
+            # Excluded session via malformed present timestamp (fail-closed even when mtime < as_of)
+            s_bad_ts = pdir / "s_bad_ts.json"
+            s_bad_ts.write_text(
+                json.dumps({"updated_at": "not-a-timestamp", "project_edit_count": 5, "edited_before_plan": True}),
+                encoding="utf-8",
+            )
+            os.utime(s_bad_ts, (old_ts, old_ts))
+
+            m = collect_hooks_pillar(hdir, as_of=as_of)
+            self.assertEqual(m.status, "live")
+            self.assertEqual(m.edited_sessions, 2)
+            self.assertEqual(m.edited_before_plan_sessions, 1)
+            self.assertAlmostEqual(m.unplanned_edit_rate_pct or 0.0, 50.0)
+            # Exact 2-decimal precision: 130 / 180 = 72.22% (never 72.20%)
+            self.assertAlmostEqual(m.draft_promotion_rate_pct or 0.0, 72.22)
+            # 2 blocks (1 Stop + 1 PreToolUse) / (2 tool attempts + 1 Stop + 1 PreToolUse block) = 2/4 = 50.0%
+            self.assertEqual(m.hook_block_events, 2)
+            self.assertAlmostEqual(m.hook_block_rate_pct or 0.0, 50.0)
+
+            # Empty hook-blocks.jsonl with zero receipts -> unavailable and B_hook is None (not fake 0.0%)
+            empty_dir = pathlib.Path(tmp) / "empty_hooks"
+            empty_dir.mkdir()
+            (empty_dir / "hook-blocks.jsonl").write_text("", encoding="utf-8")
+            m_empty = collect_hooks_pillar(empty_dir, as_of=as_of)
+            self.assertEqual(m_empty.status, "unavailable")
+            self.assertIsNone(m_empty.hook_block_events)
+            self.assertIsNone(m_empty.hook_block_rate_pct)
+
+    def test_ebpf_missing_or_corrupt_snapshot_errors_cleanly(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            missing = root / "does_not_exist.json"
+            with self.assertRaises(FileNotFoundError):
+                collect_ebpf_pillar(missing)
+
+            arr_snap = root / "array.json"
+            arr_snap.write_text("[]", encoding="utf-8")
+            with self.assertRaises(TypeError):
+                collect_ebpf_pillar(arr_snap)
+
+            neg_snap = root / "neg.json"
+            neg_snap.write_text(json.dumps({"traced_requests": -5}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                collect_ebpf_pillar(neg_snap)
+
+            # CLI returns exit 1 cleanly (no traceback) for missing or invalid eBPF JSON
+            ws = root / "githubs"
+            tsv = ws / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"
+            tsv.parent.mkdir(parents=True)
+            tsv.write_text("demo-repo\tgit@example:demo.git\tantigravity\n", encoding="utf-8")
+            _init_temp_git_repo(ws / "demo-repo", [("2026-12-10T10:00:00Z", "feat: demo")])
+            for bad in (missing, arr_snap):
+                err = io.StringIO()
+                with redirect_stderr(err):
+                    rc = main(
+                        [
+                            "--workspace",
+                            str(ws),
+                            "--hooks-dir",
+                            str(root / "no-hooks"),
+                            "--no-siblings",
+                            "--ebpf-snapshot",
+                            str(bad),
+                        ]
+                    )
+                self.assertEqual(rc, 1)
+                self.assertIn("error:", err.getvalue())
+
 
 class TestMatrixRendererAndCli(unittest.TestCase):
     """3x3 matrix monotonicity, cell mapping, quality thresholds, renderer, and CLI."""
@@ -269,6 +438,77 @@ class TestMatrixRendererAndCli(unittest.TestCase):
         self.assertEqual(assess_quality(10, 20.0), "watch")
         self.assertEqual(assess_quality(21, 33.3), "rework_alert")
 
+    def test_unrounded_quality_thresholds_prevent_boundary_misclassification(self) -> None:
+        # 17 / 113 = 15.0442...% (rounds to 15.0) -> MUST be "watch", not "healthy"
+        m_watch = RepoMetric(
+            name="border-watch",
+            scope="vertical",
+            commits_short=1,
+            work_short=1,
+            commits_long=113,
+            work_long=113,
+            process_long=0,
+            fix_long=17,
+            total_commits=113,
+            last_commit_date="2026-12-10",
+            process_overhead_pct=0.0,
+            quality_fix_pct=15.0,
+            active_dates_long=("2026-12-10",),
+        )
+        self.assertEqual(assign_repo_cell(m_watch).quality_status, "watch")
+
+        # 126 / 503 = 25.0497...% (rounds to 25.0) -> MUST be "rework_alert", not "watch"
+        m_alert = RepoMetric(
+            name="border-alert",
+            scope="vertical",
+            commits_short=1,
+            work_short=1,
+            commits_long=503,
+            work_long=503,
+            process_long=0,
+            fix_long=126,
+            total_commits=503,
+            last_commit_date="2026-12-10",
+            process_overhead_pct=0.0,
+            quality_fix_pct=25.0,
+            active_dates_long=("2026-12-10",),
+        )
+        self.assertEqual(assign_repo_cell(m_alert).quality_status, "rework_alert")
+
+        # Exact 15/100 -> healthy; exact 25/100 -> watch
+        m_exact_15 = RepoMetric(
+            name="exact-15",
+            scope="vertical",
+            commits_short=1,
+            work_short=1,
+            commits_long=100,
+            work_long=100,
+            process_long=0,
+            fix_long=15,
+            total_commits=100,
+            last_commit_date="2026-12-10",
+            process_overhead_pct=0.0,
+            quality_fix_pct=15.0,
+            active_dates_long=("2026-12-10",),
+        )
+        self.assertEqual(assign_repo_cell(m_exact_15).quality_status, "healthy")
+        m_exact_25 = RepoMetric(
+            name="exact-25",
+            scope="vertical",
+            commits_short=1,
+            work_short=1,
+            commits_long=100,
+            work_long=100,
+            process_long=0,
+            fix_long=25,
+            total_commits=100,
+            last_commit_date="2026-12-10",
+            process_overhead_pct=0.0,
+            quality_fix_pct=25.0,
+            active_dates_long=("2026-12-10",),
+        )
+        self.assertEqual(assign_repo_cell(m_exact_25).quality_status, "watch")
+
     def test_cli_markdown_json_and_usage_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
@@ -303,6 +543,85 @@ class TestMatrixRendererAndCli(unittest.TestCase):
             with redirect_stderr(err_asof):
                 rc_bad_asof = main(["--as-of", "not-a-date"])
             self.assertEqual(rc_bad_asof, 2)
+
+            err_win = io.StringIO()
+            with redirect_stderr(err_win):
+                rc_bad_win = main(["--short-days", "40", "--long-days", "30"])
+            self.assertEqual(rc_bad_win, 2)
+
+            # Lowercase z and compact +0900 --as-of variants succeed
+            for ts in ("2026-12-10T12:00:00z", "2026-12-10T12:00:00+0900"):
+                with redirect_stdout(io.StringIO()):
+                    rc_ts = main(
+                        [
+                            "--workspace",
+                            str(ws),
+                            "--hooks-dir",
+                            str(root / "missing-hooks"),
+                            "--no-siblings",
+                            "--as-of",
+                            ts,
+                            "--format",
+                            "json",
+                        ]
+                    )
+                self.assertEqual(rc_ts, 0)
+
+    def test_renderer_heading_depth_dynamic_window_ebpf_3dec_and_pipe_escape(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ws = root / "githubs"
+            tsv = ws / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"
+            tsv.parent.mkdir(parents=True)
+            tsv.write_text("demo-repo\tgit@example:demo.git\tantigravity\n", encoding="utf-8")
+            _init_temp_git_repo(ws / "demo-repo", [("2026-12-10T10:00:00Z", "feat: demo")])
+            snap_ebpf = root / "ebpf.json"
+            snap_ebpf.write_text(
+                json.dumps(
+                    {
+                        "target_service": "svc|prod",
+                        "traced_requests": 100000,
+                        "kfree_skb_drops": 2,
+                        "tcp_retransmits": 2,
+                        "tail_latency_exceeded": 15,
+                        "verdict_faults": 4,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out_json = io.StringIO()
+            with redirect_stdout(out_json):
+                rc = main(
+                    [
+                        "--workspace",
+                        str(ws),
+                        "--hooks-dir",
+                        str(root / "missing-hooks"),
+                        "--no-siblings",
+                        "--short-days",
+                        "5",
+                        "--long-days",
+                        "14",
+                        "--ebpf-snapshot",
+                        str(snap_ebpf),
+                        "--as-of",
+                        "2026-12-10T12:00:00Z",
+                        "--format",
+                        "json",
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            snap = WorkspaceSnapshot.from_dict(json.loads(out_json.getvalue()))
+            md = render_markdown(snap, base_heading="####")
+            self.assertIn("#### 3대 에이전틱 관측 실측 스냅샷", md)
+            self.assertIn("\n##### 기둥 A", md)
+            self.assertIn("\n##### 기둥 B", md)
+            self.assertIn("\n##### 기둥 C", md)
+            self.assertIn("**0.004%**", md)
+            self.assertIn("**0.015%**", md)
+            self.assertIn("`K_14`", md)
+            self.assertIn("`J_14`", md)
+            self.assertIn("svc\\|prod", md)
 
     def test_central_docs_adapter_as_of_and_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -350,10 +669,42 @@ class TestMatrixRendererAndCli(unittest.TestCase):
             self.assertEqual(cd_metrics.total_files, 3)
             self.assertEqual(cd_metrics.clean_files, 2)
             self.assertEqual(cd_metrics.opensource_leak_files, 1)
-            self.assertEqual(cd_metrics.md_files, 2)
+            self.assertEqual(cd_metrics.md_files, 1)
             self.assertEqual(cd_metrics.non_md_files, 1)
             self.assertEqual(cd_metrics.redaction_total, 10)
             self.assertEqual(collect_central_docs_pillar(root / "missing").status, "unavailable")
+
+            # Corrupt MANIFEST.json (bad JSON, non-dict root, bad int field) -> status == "corrupt"
+            bad_cd = root / "bad-cd"
+            bad_cd.mkdir()
+            (bad_cd / "MANIFEST.json").write_text("{not-json", encoding="utf-8")
+            self.assertEqual(collect_central_docs_pillar(bad_cd).status, "corrupt")
+            (bad_cd / "MANIFEST.json").write_text("[]", encoding="utf-8")
+            self.assertEqual(collect_central_docs_pillar(bad_cd).status, "corrupt")
+            (bad_cd / "MANIFEST.json").write_text(json.dumps({"total_count": "oops"}), encoding="utf-8")
+            self.assertEqual(collect_central_docs_pillar(bad_cd).status, "corrupt")
+
+            # Boolean in redaction_stats ignored & nested /.opensource/ project detected
+            bool_cd = root / "bool-cd"
+            bool_cd.mkdir()
+            (bool_cd / "MANIFEST.json").write_text(
+                json.dumps(
+                    {
+                        "total_count": 2,
+                        "redaction_stats": {"FLAG": True, "REAL": 7},
+                        "items": [
+                            {"project": "a/.opensource/sub", "extension": ".md"},
+                            {"project": "clean-proj", "extension": ".md"},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            bool_m = collect_central_docs_pillar(bool_cd)
+            self.assertEqual(bool_m.redaction_total, 7)
+            self.assertEqual(bool_m.opensource_leak_files, 1)
+            self.assertEqual(bool_m.clean_files, 1)
+            self.assertEqual(bool_m.md_files, 1)
 
             # Byte-identical deterministic JSON with fixed --as-of excluding post-cutoff commit
             argv = [
