@@ -22,14 +22,28 @@ import sys
 from typing import List, Optional, Sequence, Tuple
 
 from metrics import __version__
+from metrics.collectors.central_docs_collector import collect_central_docs_pillar
 from metrics.collectors.ebpf_collector import collect_ebpf_pillar
 from metrics.collectors.git_collector import collect_git_pillar, discover_repos
 from metrics.collectors.hooks_collector import collect_hooks_pillar
 from metrics.matrix import classify_workspace, verify_monotonicity
-from metrics.models import WorkspaceSnapshot
+from metrics.models import CentralDocsMetrics, WorkspaceSnapshot
 from metrics.renderer import render_json, render_markdown
 
 SCHEMA_VERSION = "1.0.0"
+
+
+def parse_as_of(value: Optional[str]) -> Optional[datetime.datetime]:
+    """Parse an optional ISO-8601 timestamp for deterministic point-in-time snapshots."""
+    if not value:
+        return None
+    normalized = value.strip()
+    if normalized.endswith("Z"):
+        normalized = normalized[:-1] + "+00:00"
+    parsed = datetime.datetime.fromisoformat(normalized)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=datetime.datetime.now().astimezone().tzinfo)
+    return parsed
 
 
 def build_snapshot(
@@ -40,8 +54,9 @@ def build_snapshot(
     as_of: Optional[datetime.datetime] = None,
     short_days: int = 7,
     long_days: int = 30,
+    central_docs_dir: Optional[pathlib.Path] = None,
 ) -> WorkspaceSnapshot:
-    """Orchestrate all three collectors and the 3x3 matrix classifier into one snapshot."""
+    """Orchestrate all collectors and the 3x3 matrix classifier into one immutable snapshot."""
     if not verify_monotonicity():
         raise RuntimeError("3x3 matrix monotonicity invariant violated")
 
@@ -56,6 +71,9 @@ def build_snapshot(
     assignments = classify_workspace(repo_metrics)
     hook_metrics = collect_hooks_pillar(hooks_logs_dir)
     ebpf_metrics = collect_ebpf_pillar(ebpf_snapshot)
+    central_docs: Optional[CentralDocsMetrics] = (
+        collect_central_docs_pillar(central_docs_dir) if central_docs_dir is not None else None
+    )
 
     return WorkspaceSnapshot(
         schema_version=SCHEMA_VERSION,
@@ -67,6 +85,7 @@ def build_snapshot(
         co_change_pairs=co_change_pairs,
         hook_metrics=hook_metrics,
         ebpf_metrics=ebpf_metrics,
+        central_docs=central_docs,
     )
 
 
@@ -104,6 +123,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--short-days", type=int, default=7, help="Short frequency window in days (default: 7)")
     parser.add_argument("--long-days", type=int, default=30, help="Long quality/coupling window in days (default: 30)")
     parser.add_argument(
+        "--central-docs",
+        type=pathlib.Path,
+        default=None,
+        help="Path to ~/central-docs directory or MANIFEST.json (default: <workspace>/../central-docs)",
+    )
+    parser.add_argument(
+        "--no-central-docs",
+        action="store_true",
+        help="Skip reading ~/central-docs/MANIFEST.json",
+    )
+    parser.add_argument(
+        "--as-of",
+        type=str,
+        default=None,
+        help="Fixed ISO-8601 timestamp for reproducible snapshots (e.g. 2026-12-11T15:30:00+09:00)",
+    )
+    parser.add_argument(
         "--no-siblings",
         action="store_true",
         help="Do not include sibling repos (~/central-docs, ~/github-gardenning)",
@@ -120,13 +156,23 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print("error: --short-days and --long-days must be positive integers", file=sys.stderr)
         return 2
 
+    try:
+        as_of = parse_as_of(args.as_of)
+    except ValueError as exc:
+        print(f"error: invalid --as-of timestamp: {exc}", file=sys.stderr)
+        return 2
+
     siblings: List[Tuple[str, pathlib.Path]] = []
+    home = args.workspace.parent
     if not args.no_siblings:
-        home = args.workspace.parent
         siblings = [
             ("central-docs", home / "central-docs"),
             ("github-gardenning", home / "github-gardenning"),
         ]
+
+    central_docs_dir: Optional[pathlib.Path] = None
+    if not args.no_central_docs:
+        central_docs_dir = args.central_docs if args.central_docs is not None else (home / "central-docs")
 
     try:
         snapshot = build_snapshot(
@@ -134,8 +180,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             sibling_dirs=siblings,
             hooks_logs_dir=args.hooks_dir,
             ebpf_snapshot=args.ebpf_snapshot,
+            as_of=as_of,
             short_days=args.short_days,
             long_days=args.long_days,
+            central_docs_dir=central_docs_dir,
         )
     except Exception as exc:  # pragma: no cover - defensive CLI boundary
         print(f"error: {exc}", file=sys.stderr)

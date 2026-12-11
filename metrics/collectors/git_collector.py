@@ -139,6 +139,7 @@ def collect_repo_metric(
 
     since_short = (as_of - datetime.timedelta(days=short_days)).isoformat()
     since_long = (as_of - datetime.timedelta(days=long_days)).isoformat()
+    until_iso = as_of.isoformat()
 
     total_lines = _git_lines(repo_path, ["rev-list", "--count", "HEAD"])
     total_commits = int(total_lines[0]) if total_lines else 0
@@ -146,8 +147,14 @@ def collect_repo_metric(
     last_lines = _git_lines(repo_path, ["log", "-1", "--format=%cd", "--date=short"])
     last_date = last_lines[0] if last_lines else "N/A"
 
-    short_subjects = _git_lines(repo_path, ["log", f"--since={since_short}", "--format=%s"])
-    long_rows = _git_lines(repo_path, ["log", f"--since={since_long}", "--format=%cd\t%s", "--date=short"])
+    short_subjects = _git_lines(
+        repo_path,
+        ["log", f"--since={since_short}", f"--until={until_iso}", "--format=%s"],
+    )
+    long_rows = _git_lines(
+        repo_path,
+        ["log", f"--since={since_long}", f"--until={until_iso}", "--format=%cd\t%s", "--date=short"],
+    )
 
     commits_short = len(short_subjects)
     work_short = sum(1 for s in short_subjects if not is_process_commit(s))

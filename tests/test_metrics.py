@@ -25,7 +25,8 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
-from metrics.cli import build_snapshot, main
+from metrics.cli import main
+from metrics.collectors.central_docs_collector import collect_central_docs_pillar
 from metrics.collectors.ebpf_collector import collect_ebpf_pillar
 from metrics.collectors.git_collector import (
     collect_git_pillar,
@@ -39,8 +40,8 @@ from metrics.matrix import (
     classify_frequency,
     verify_monotonicity,
 )
-from metrics.models import RepoMetric, RepoSpec
-from metrics.renderer import render_json, render_markdown
+from metrics.models import RepoMetric, RepoSpec, WorkspaceSnapshot
+from metrics.renderer import render_json
 
 
 def _init_temp_git_repo(repo_dir: pathlib.Path, commits: list[tuple[str, str]]) -> None:
@@ -297,6 +298,89 @@ class TestMatrixRendererAndCli(unittest.TestCase):
             with redirect_stderr(err_buf):
                 rc_bad = main(["--short-days", "0"])
             self.assertEqual(rc_bad, 2)
+
+            err_asof = io.StringIO()
+            with redirect_stderr(err_asof):
+                rc_bad_asof = main(["--as-of", "not-a-date"])
+            self.assertEqual(rc_bad_asof, 2)
+
+    def test_central_docs_adapter_as_of_and_roundtrip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ws = root / "githubs"
+            tsv = ws / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"
+            tsv.parent.mkdir(parents=True)
+            tsv.write_text("demo-repo\tgit@example:demo.git\tantigravity\n", encoding="utf-8")
+            _init_temp_git_repo(
+                ws / "demo-repo",
+                [
+                    ("2026-12-09T10:00:00Z", "feat: before cutoff"),
+                    ("2026-12-12T10:00:00Z", "feat: after cutoff"),
+                ],
+            )
+            cd = root / "central-docs"
+            cd.mkdir()
+            (cd / "MANIFEST.json").write_text(
+                json.dumps(
+                    {
+                        "generated_at": "2026-12-10T16:30:00+09:00",
+                        "total_count": 3,
+                        "decision_digest_count": 10,
+                        "extracted_prompt_count": 500,
+                        "preserved_prompt_count": 12,
+                        "trajectory_session_count": 5,
+                        "trajectory_event_count": 1200,
+                        "git_commit_count": 42,
+                        "redaction_stats": {"LOCAL_HOST_USER": 9, "PII_EMAIL": 1},
+                        "counts_by_category": {"design": 2, "decision": 1},
+                        "counts_by_hierarchy": {"L1-repo-context": 2, "L3-intent-prompts": 1},
+                        "audit_warnings": ["미분류 문서 파일 2건 발견"],
+                        "items": [
+                            {"category": "decision", "project": "demo-repo", "origin_scope": "workspace", "extension": ".md"},
+                            {"category": "design", "project": "freeride/.opensource", "origin_scope": "workspace", "extension": ".md"},
+                            {"category": "design", "project": "global-claude", "origin_scope": "global-claude", "extension": ".json"},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            cd_metrics = collect_central_docs_pillar(cd)
+            self.assertEqual(cd_metrics.status, "warn")
+            self.assertEqual(cd_metrics.total_files, 3)
+            self.assertEqual(cd_metrics.clean_files, 2)
+            self.assertEqual(cd_metrics.opensource_leak_files, 1)
+            self.assertEqual(cd_metrics.md_files, 2)
+            self.assertEqual(cd_metrics.non_md_files, 1)
+            self.assertEqual(cd_metrics.redaction_total, 10)
+            self.assertEqual(collect_central_docs_pillar(root / "missing").status, "unavailable")
+
+            # Byte-identical deterministic JSON with fixed --as-of excluding post-cutoff commit
+            argv = [
+                "--workspace",
+                str(ws),
+                "--hooks-dir",
+                str(root / "missing-hooks"),
+                "--central-docs",
+                str(cd),
+                "--no-siblings",
+                "--as-of",
+                "2026-12-10T12:00:00Z",
+                "--format",
+                "json",
+            ]
+            out1, out2 = io.StringIO(), io.StringIO()
+            with redirect_stdout(out1):
+                self.assertEqual(main(argv), 0)
+            with redirect_stdout(out2):
+                self.assertEqual(main(argv), 0)
+            self.assertEqual(out1.getvalue(), out2.getvalue())
+
+            parsed = json.loads(out1.getvalue())
+            self.assertEqual(parsed["repo_metrics"][0]["work_short"], 1)
+            self.assertEqual(parsed["central_docs"]["extracted_prompt_count"], 500)
+            reconstructed = WorkspaceSnapshot.from_dict(parsed)
+            self.assertEqual(render_json(reconstructed), out1.getvalue())
 
 
 if __name__ == "__main__":

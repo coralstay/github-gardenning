@@ -1,0 +1,446 @@
+# ---
+# title: garden-catalog
+# description: workspace SSOT(repos.tsv·tools.tsv·bin/)·핸드오프 대상 레포 실상태·로컬 github-gardenning 자산 카탈로그 읽기 전용 수집기
+# authors: [coralstay]
+# license: AGPL-3.0-only
+# status: draft
+# created_date: '2026-12-11'
+# updated_date: '2026-12-11'
+# ---
+# [왜] 저장소 수·CLI 수·핸드오프 상태·로컬 산출물 인덱스를 문서에 하드코딩하면 변경 즉시 드리프트가 발생한다.
+# [동작] 입력: github-gardenning·~/githubs 경로 → 처리: repos.tsv·tools.tsv·bin/·비-antigravity 레포 git/drafts·로컬 파일 트리를 읽기 전용 수집(항상 *.bak 제외) → 출력: GardenCatalog 불변 모델.
+# [확인] tests/test_garden.py 임시 워크스페이스 픽스처 및 직렬화 라운드트립 테스트로 확인.
+# [한계] ~/githubs 접근 불가(오프라인/샌드박스) 환경에서는 workspace_status='unavailable'로 표기하고 로컬 자산만 수집한다.
+"""Read-only collector for workspace SSOT tables, handoff repo states, and local garden assets."""
+
+from __future__ import annotations
+
+import collections
+import datetime
+import json
+import pathlib
+import re
+import subprocess
+from dataclasses import asdict, dataclass
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+DATED_NOTE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)\.md$")
+SNAPSHOT_DATE_RE = re.compile(r"작성(?:일|/갱신일)?\*\*:\s*`(\d{4}-\d{2}-\d{2})`")
+
+
+@dataclass(frozen=True)
+class RepoOwnership:
+    """One repository row parsed from dev-toolchain/workspace/repos.tsv."""
+
+    rel_path: str
+    name: str
+    remote_url: str
+    owner: str
+
+
+@dataclass(frozen=True)
+class HandoffRepoState:
+    """Read-only live git and draft state for a non-antigravity owned repository."""
+
+    name: str
+    rel_path: str
+    owner: str
+    branch: str
+    dirty_files: int
+    draft_count: int
+    drafts: Tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class MapFileInfo:
+    """Metadata for one domain map under maps/."""
+
+    rel_path: str
+    title: str
+    snapshot_date: str
+    line_count: int
+
+
+@dataclass(frozen=True)
+class NoteFileInfo:
+    """Metadata for one root dated markdown note."""
+
+    rel_path: str
+    date: str
+    title: str
+    line_count: int
+
+
+@dataclass(frozen=True)
+class GardenCatalog:
+    """Complete deterministic catalog of workspace metadata and local github-gardenning assets."""
+
+    workspace_status: str  # "live" | "unavailable"
+    repos_total: int
+    workspace_repos: Tuple[RepoOwnership, ...]
+    owner_counts: Tuple[Tuple[str, int], ...]
+    bin_symlink_count: int
+    tools_repo_count: int
+    tools_external_count: int
+    handoff_states: Tuple[HandoffRepoState, ...]
+    maps: Tuple[MapFileInfo, ...]
+    dated_notes: Tuple[NoteFileInfo, ...]
+    root_living_docs: Tuple[Tuple[str, int], ...]
+    badge_files: Tuple[str, ...]
+    code_packages: Tuple[Tuple[str, int], ...]
+    has_ref_index: bool
+    has_prompt_methods: bool
+    has_trace_dashboard: bool
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize catalog to plain JSON-compatible dictionary."""
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "GardenCatalog":
+        """Reconstruct immutable GardenCatalog from JSON dictionary."""
+        return cls(
+            workspace_status=str(data["workspace_status"]),
+            repos_total=int(data["repos_total"]),
+            workspace_repos=tuple(
+                RepoOwnership(
+                    rel_path=str(r["rel_path"]),
+                    name=str(r["name"]),
+                    remote_url=str(r["remote_url"]),
+                    owner=str(r["owner"]),
+                )
+                for r in data.get("workspace_repos", ())
+            ),
+            owner_counts=tuple((str(k), int(v)) for k, v in data.get("owner_counts", ())),
+            bin_symlink_count=int(data["bin_symlink_count"]),
+            tools_repo_count=int(data["tools_repo_count"]),
+            tools_external_count=int(data["tools_external_count"]),
+            handoff_states=tuple(
+                HandoffRepoState(
+                    name=str(h["name"]),
+                    rel_path=str(h["rel_path"]),
+                    owner=str(h["owner"]),
+                    branch=str(h["branch"]),
+                    dirty_files=int(h["dirty_files"]),
+                    draft_count=int(h["draft_count"]),
+                    drafts=tuple(str(d) for d in h.get("drafts", ())),
+                )
+                for h in data.get("handoff_states", ())
+            ),
+            maps=tuple(
+                MapFileInfo(
+                    rel_path=str(m["rel_path"]),
+                    title=str(m["title"]),
+                    snapshot_date=str(m["snapshot_date"]),
+                    line_count=int(m["line_count"]),
+                )
+                for m in data.get("maps", ())
+            ),
+            dated_notes=tuple(
+                NoteFileInfo(
+                    rel_path=str(n["rel_path"]),
+                    date=str(n["date"]),
+                    title=str(n["title"]),
+                    line_count=int(n["line_count"]),
+                )
+                for n in data.get("dated_notes", ())
+            ),
+            root_living_docs=tuple((str(k), int(v)) for k, v in data.get("root_living_docs", ())),
+            badge_files=tuple(str(b) for b in data.get("badge_files", ())),
+            code_packages=tuple((str(k), int(v)) for k, v in data.get("code_packages", ())),
+            has_ref_index=bool(data["has_ref_index"]),
+            has_prompt_methods=bool(data["has_prompt_methods"]),
+            has_trace_dashboard=bool(data["has_trace_dashboard"]),
+        )
+
+
+def _git_stdout(repo_path: pathlib.Path, args: Sequence[str]) -> Optional[str]:
+    """Run read-only git command and return stdout text or None on failure."""
+    proc = subprocess.run(
+        ["git", "-C", str(repo_path), *args],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return None
+    return proc.stdout
+
+
+def _extract_heading_and_date(path: pathlib.Path) -> Tuple[str, str, int]:
+    """Read markdown first heading, snapshot date metadata, and line count."""
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    lines = text.splitlines()
+    title = path.stem
+    snap_date = "N/A"
+    for line in lines[:20]:
+        stripped = line.strip()
+        if stripped.startswith("# ") and title == path.stem:
+            title = stripped[2:].strip()
+        match = SNAPSHOT_DATE_RE.search(stripped)
+        if match and snap_date == "N/A":
+            snap_date = match.group(1)
+    return title, snap_date, len(lines)
+
+
+def _parse_repos_tsv(workspace_dir: pathlib.Path) -> Tuple[RepoOwnership, ...]:
+    """Parse dev-toolchain/workspace/repos.tsv deterministically."""
+    tsv_path = workspace_dir / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"
+    if not tsv_path.is_file():
+        return ()
+    rows: List[RepoOwnership] = []
+    for raw_line in tsv_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        rel = parts[0].strip()
+        remote = parts[1].strip() if len(parts) > 1 else ""
+        owner = parts[2].strip() if len(parts) > 2 else "unknown"
+        name = "coralstay" if rel == ".github-profile" else pathlib.PurePosixPath(rel).name
+        rows.append(RepoOwnership(rel_path=rel, name=name, remote_url=remote, owner=owner))
+    rows.sort(key=lambda r: r.rel_path)
+    return tuple(rows)
+
+
+def _parse_tools_tsv(workspace_dir: pathlib.Path) -> Tuple[int, int]:
+    """Count repository-owned CLI entries vs external tool entries in tools.tsv."""
+    tsv_path = workspace_dir / "dev-tools" / "dev-toolchain" / "workspace" / "tools.tsv"
+    if not tsv_path.is_file():
+        return 0, 0
+    repo_cnt = 0
+    ext_cnt = 0
+    for raw_line in tsv_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) < 2:
+            continue
+        provider = parts[1].strip()
+        if provider == "prereq":
+            continue
+        if provider == "repo":
+            repo_cnt += 1
+        else:
+            ext_cnt += 1
+    return repo_cnt, ext_cnt
+
+
+def _collect_handoff_states(
+    workspace_dir: pathlib.Path,
+    repos: Sequence[RepoOwnership],
+) -> Tuple[HandoffRepoState, ...]:
+    """Collect read-only branch, dirty count, and open drafts for non-antigravity repos."""
+    states: List[HandoffRepoState] = []
+    for repo in repos:
+        if repo.owner == "antigravity":
+            continue
+        repo_path = workspace_dir / repo.rel_path
+        if not repo_path.is_dir():
+            continue
+        branch_out = _git_stdout(repo_path, ["rev-parse", "--abbrev-ref", "HEAD"])
+        branch = branch_out.strip() if branch_out else "N/A"
+        status_out = _git_stdout(repo_path, ["status", "--porcelain"])
+        dirty = len([ln for ln in status_out.splitlines() if ln.strip()]) if status_out else 0
+
+        drafts_dir = repo_path / "backlog" / "drafts"
+        drafts: List[str] = []
+        if drafts_dir.is_dir():
+            for p in drafts_dir.iterdir():
+                if p.is_file() and p.suffix.lower() == ".md" and not p.name.endswith(".bak"):
+                    if p.name.lower() == "readme.md":
+                        continue
+                    drafts.append(p.stem.split(" - ", 1)[0].strip().upper())
+
+            def _draft_sort_key(label: str) -> Tuple[str, int, str]:
+                m = re.match(r"^([A-Z]+)-(\d+)$", label)
+                if m:
+                    return (m.group(1), int(m.group(2)), label)
+                return (label, 0, label)
+
+            drafts.sort(key=_draft_sort_key)
+
+        states.append(
+            HandoffRepoState(
+                name=repo.name,
+                rel_path=repo.rel_path,
+                owner=repo.owner,
+                branch=branch,
+                dirty_files=dirty,
+                draft_count=len(drafts),
+                drafts=tuple(drafts),
+            )
+        )
+    states.sort(key=lambda s: (s.owner, s.rel_path))
+    return tuple(states)
+
+
+def resolve_deterministic_as_of(
+    workspace_dir: pathlib.Path,
+    sibling_dirs: Sequence[Tuple[str, pathlib.Path]],
+    central_docs_dir: Optional[pathlib.Path],
+) -> datetime.datetime:
+    """Derive a deterministic event-based timestamp from latest git commit and MANIFEST.json.
+
+    Using the maximum upstream event timestamp prevents spurious diff churn when running
+    `sync` or `check` repeatedly without any underlying commit or archive change.
+    """
+    candidates: List[datetime.datetime] = []
+
+    repos = _parse_repos_tsv(workspace_dir)
+    repo_paths: List[pathlib.Path] = [workspace_dir / r.rel_path for r in repos]
+    repo_paths.extend(path for _, path in sibling_dirs)
+
+    for rp in repo_paths:
+        if not (rp / ".git").exists():
+            continue
+        out = _git_stdout(rp, ["log", "-1", "--format=%cI"])
+        if not out or not out.strip():
+            continue
+        iso = out.strip()
+        if iso.endswith("Z"):
+            iso = iso[:-1] + "+00:00"
+        try:
+            candidates.append(datetime.datetime.fromisoformat(iso))
+        except ValueError:
+            continue
+
+    if central_docs_dir is not None:
+        manifest_path = (
+            central_docs_dir / "MANIFEST.json" if central_docs_dir.is_dir() else central_docs_dir
+        )
+        if manifest_path.is_file():
+            try:
+                raw = json.loads(manifest_path.read_text(encoding="utf-8"))
+                gen = raw.get("generated_at") if isinstance(raw, dict) else None
+                if isinstance(gen, str) and gen.strip():
+                    iso = gen.strip()
+                    if iso.endswith("Z"):
+                        iso = iso[:-1] + "+00:00"
+                    parsed = datetime.datetime.fromisoformat(iso)
+                    if parsed.tzinfo is None:
+                        parsed = parsed.replace(tzinfo=datetime.datetime.now().astimezone().tzinfo)
+                    candidates.append(parsed)
+            except (OSError, json.JSONDecodeError, ValueError):
+                pass
+
+    if candidates:
+        local_tz = datetime.datetime.now().astimezone().tzinfo
+        return max(candidates).astimezone(local_tz)
+    return datetime.datetime.now(datetime.timezone.utc).astimezone()
+
+
+def collect_garden_catalog(
+    garden_dir: pathlib.Path,
+    workspace_dir: pathlib.Path,
+    sibling_dirs: Sequence[Tuple[str, pathlib.Path]] = (),
+) -> GardenCatalog:
+    """Collect workspace SSOT metadata and local github-gardenning catalog (strictly skipping *.bak)."""
+    workspace_repos = _parse_repos_tsv(workspace_dir)
+    workspace_live = bool(workspace_repos)
+
+    owner_counter: collections.Counter[str] = collections.Counter(r.owner for r in workspace_repos)
+    owner_counts = tuple(sorted(owner_counter.items(), key=lambda kv: (-kv[1], kv[0])))
+
+    sibling_existing = sum(1 for _, p in sibling_dirs if p.is_dir())
+    repos_total = (len(workspace_repos) + sibling_existing) if workspace_live else 0
+
+    bin_dir = workspace_dir / "bin"
+    bin_symlink_count = (
+        sum(1 for p in bin_dir.iterdir() if p.is_symlink() and not p.name.endswith(".bak"))
+        if bin_dir.is_dir()
+        else 0
+    )
+    tools_repo_count, tools_external_count = _parse_tools_tsv(workspace_dir)
+    handoff_states = _collect_handoff_states(workspace_dir, workspace_repos) if workspace_live else ()
+
+    # Local maps/
+    maps_list: List[MapFileInfo] = []
+    maps_dir = garden_dir / "maps"
+    if maps_dir.is_dir():
+        for p in sorted(maps_dir.iterdir(), key=lambda x: x.name):
+            if p.is_file() and p.suffix.lower() == ".md" and not p.name.endswith(".bak"):
+                title, snap_date, lcnt = _extract_heading_and_date(p)
+                maps_list.append(
+                    MapFileInfo(
+                        rel_path=f"maps/{p.name}",
+                        title=title,
+                        snapshot_date=snap_date,
+                        line_count=lcnt,
+                    )
+                )
+
+    # Local root dated notes
+    notes_list: List[NoteFileInfo] = []
+    for p in sorted(garden_dir.iterdir(), key=lambda x: x.name):
+        if not p.is_file() or p.name.endswith(".bak"):
+            continue
+        match = DATED_NOTE_RE.match(p.name)
+        if match:
+            title, _, lcnt = _extract_heading_and_date(p)
+            notes_list.append(
+                NoteFileInfo(
+                    rel_path=p.name,
+                    date=match.group(1),
+                    title=title,
+                    line_count=lcnt,
+                )
+            )
+
+    # Living root docs
+    living_names = (
+        "README.md",
+        "PROJECT_LIMITS_AND_IDEAS.md",
+        "GITHUB_PROFILE_README.md",
+        "CLAUDE_HANDOFF.md",
+        "WORKSPACE_TREE_MAP.md",
+    )
+    living_docs: List[Tuple[str, int]] = []
+    for name in living_names:
+        fp = garden_dir / name
+        if fp.is_file():
+            living_docs.append((name, len(fp.read_text(encoding="utf-8", errors="ignore").splitlines())))
+
+    # Badges
+    badges_dir = garden_dir / "badges"
+    badge_files = (
+        tuple(
+            f"badges/{p.name}"
+            for p in sorted(badges_dir.iterdir(), key=lambda x: x.name)
+            if p.is_file() and p.suffix.lower() == ".svg" and not p.name.endswith(".bak")
+        )
+        if badges_dir.is_dir()
+        else ()
+    )
+
+    # Python packages / tests
+    pkg_counts: List[Tuple[str, int]] = []
+    for pkg_name in ("metrics", "garden", "tests"):
+        pdir = garden_dir / pkg_name
+        if pdir.is_dir():
+            py_cnt = sum(
+                1
+                for f in pdir.rglob("*.py")
+                if "__pycache__" not in f.parts and not f.name.endswith(".bak")
+            )
+            pkg_counts.append((f"{pkg_name}/", py_cnt))
+
+    return GardenCatalog(
+        workspace_status="live" if workspace_live else "unavailable",
+        repos_total=repos_total,
+        workspace_repos=workspace_repos,
+        owner_counts=owner_counts,
+        bin_symlink_count=bin_symlink_count,
+        tools_repo_count=tools_repo_count,
+        tools_external_count=tools_external_count,
+        handoff_states=handoff_states,
+        maps=tuple(maps_list),
+        dated_notes=tuple(notes_list),
+        root_living_docs=tuple(living_docs),
+        badge_files=badge_files,
+        code_packages=tuple(pkg_counts),
+        has_ref_index=(garden_dir / "ref" / "README.md").is_file(),
+        has_prompt_methods=(garden_dir / "prompt-methods" / "README.md").is_file(),
+        has_trace_dashboard=(garden_dir / "trace_dashboard.html").is_file(),
+    )

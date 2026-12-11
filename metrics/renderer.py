@@ -27,8 +27,8 @@ def _fmt_pct(value: Optional[float]) -> str:
 
 
 def render_json(snapshot: WorkspaceSnapshot) -> str:
-    """Render snapshot as pretty UTF-8 JSON."""
-    return json.dumps(snapshot.to_dict(), ensure_ascii=False, indent=2)
+    """Render snapshot as canonical, key-sorted UTF-8 JSON."""
+    return json.dumps(snapshot.to_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n"
 
 
 def render_markdown(snapshot: WorkspaceSnapshot) -> str:
@@ -124,4 +124,37 @@ def render_markdown(snapshot: WorkspaceSnapshot) -> str:
     lines.append(
         f"| 병목·장애 판정 빈도 (`R_verdict`) | **{_fmt_pct(e.verdict_fault_rate_pct)}** | `traced_requests={e.traced_requests}` |"
     )
+
+    if snapshot.central_docs is not None:
+        c = snapshot.central_docs
+        lines.append("")
+        lines.append(f"### 연결 입력 — `~/central-docs/MANIFEST.json` (`status: {c.status}`)")
+        lines.append("")
+        if c.status == "unavailable":
+            lines.append("*(MANIFEST.json 미탐지 — 오프라인/격리 환경 또는 미수집 상태)*")
+        else:
+            lines.append("| 항목 | 실측값 | 비고 |")
+            lines.append("| :--- | :---: | :--- |")
+            lines.append(
+                f"| 수집 파일 (전체 / 순수 워크스페이스) | **`{c.total_files:,}`** / `{c.clean_files:,}` | "
+                f"`.md={c.md_files:,}` · 비-MD=`{c.non_md_files:,}` · `.opensource` 혼입=`{c.opensource_leak_files:,}` |"
+            )
+            lines.append(
+                f"| 영구 보존 프롬프트 (Append-only) | **`{c.extracted_prompt_count:,}건`** | "
+                f"이전 아카이브 승계 `{c.preserved_prompt_count:,}건` |"
+            )
+            lines.append(
+                f"| L4 실행 궤적 · Git 커밋 | **`{c.trajectory_session_count:,}세션`** / `{c.git_commit_count:,}커밋` | "
+                f"총 `{c.trajectory_event_count:,}` 스텝 |"
+            )
+            lines.append(
+                f"| 핵심 결정·메모리 · 민감정보 정화 | **`{c.decision_digest_count:,}건`** / `{c.redaction_total:,}치환` | "
+                f"스냅샷 시각 `{c.generated_at or 'N/A'}` |"
+            )
+            if c.counts_by_hierarchy:
+                hier_str = " · ".join(f"`{k}`={v:,}" for k, v in c.counts_by_hierarchy)
+                lines.append(f"| 5계층 분포 (`L0`~`L4`) | `{len(c.counts_by_hierarchy)}계층` | {hier_str} |")
+            if c.audit_warnings:
+                warn_str = "; ".join(c.audit_warnings)
+                lines.append(f"| 커버리지 감사 경고 | ⚠️ `{len(c.audit_warnings)}건` | {warn_str} |")
     return "\n".join(lines) + "\n"
