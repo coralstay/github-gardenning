@@ -1,14 +1,16 @@
 # ---
 # title: central-docs-collector-adapter
-# description: ~/central-docs/MANIFEST.json을 읽기 전용 입력으로 바인딩해 수집 문서·프롬프트·L0~L4 계층·궤적·정화·감사 경고를 집계하는 어댑터
+# description: ~/central-docs/MANIFEST.json을 읽기 전용 바인딩해 수집·프롬프트·계층·경고를 집계하는 어댑터
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
-# [왜] central-docs-collector가 이미 전수 수집·정화해 둔 MANIFEST.json을 재스캔 없이 입력으로 묶되, 파일 부재(unavailable)와 손상(corrupt)을 엄격히 구분해야 게이트 우회를 막을 수 있다.
-# [동작] 입력: ~/central-docs 디렉터리 또는 MANIFEST.json 경로 → 처리: 읽기 전용 JSON·타입 검증 후 *.opensource 혼입 건수를 분리 집계하고 카테고리·계층·출처·경고를 정규화 → 출력: CentralDocsMetrics 불변 모델.
+# [왜] MANIFEST.json을 재스캔 없이 입력으로 묶되, 파일 부재(unavailable)와 손상(corrupt)을
+#   엄격히 구분해야 게이트 우회를 막을 수 있다.
+# [동작] 입력: ~/central-docs 디렉터리 또는 MANIFEST.json 경로 → 처리: JSON·타입 검증 후
+#   .opensource 혼입을 분리 집계하고 카테고리·계층·출처·경고 정규화 → 출력: CentralDocsMetrics.
 # [확인] tests/test_metrics.py 및 tests/test_regression.py 정상·경고·부재·손상 JSON 픽스처 테스트로 확인.
 # [한계] central-docs-collector를 대신 실행하지 않으며, 직전 수집이 생성한 MANIFEST.json 스냅샷 시점의 사실만 읽는다.
 """Read-only adapter binding ~/central-docs/MANIFEST.json as a canonical provenance input."""

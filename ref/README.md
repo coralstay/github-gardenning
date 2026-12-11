@@ -28,3 +28,11 @@
 | David L. Parnas (`1972`) | *On the Criteria To Be Used in Decomposing Systems into Modules* (*CACM*, 15(12):1053–1058) | [`DOI: 10.1145/361598.361623`](https://doi.org/10.1145/361598.361623) · [`CMU-CS-71-101`](https://doi.org/10.1184/R1/6607958) | 변경 가능성(Axis of Change) 기준 모듈 분리 원리 |
 | Nachiappan Nagappan & Thomas Ball (`2005`) | *Use of Relative Code Churn Measures to Predict System Defect Density* (*ICSE '05*, pp. 284–292) | [`DOI: 10.1145/1062455.1062514`](https://doi.org/10.1145/1062455.1062514) | 절대 변경량이 아닌 **상대 코드 변경량(Relative Churn)** 이 결함 밀도를 `89%` 정확도로 예측 |
 | Harald Gall, Karin Hajek, & Mehdi Jazayeri (`1998`) | *Detection of Logical Coupling Based on Product Release History* (*ICSM '98*, pp. 190–198) | [`DOI: 10.1109/ICSM.1998.738508`](https://doi.org/10.1109/ICSM.1998.738508) | 릴리스 이력 기반 **논리적·시간적 동시 변경 결합(Logical Coupling)** 최초 정식화 |
+
+---
+
+## 3. Python 공식 PEP 레퍼런스 (`ref/peps/` `14종` · Public Domain / CC0)
+
+`github-gardenning`의 Python 3.9+ 표준 라이브러리 패키지·CLI가 준수하는 공식 PEP 14종 원문(`.rst`, 출처 [`python/peps`](https://github.com/python/peps))을 로컬 `ref/peps/`에 확보했고, 상세 규칙과 [`pyproject.toml`](../pyproject.toml) 강제 매핑은 **[`ref/PEP_REFERENCE.md`](./PEP_REFERENCE.md)** 에 정리했습니다.
+
+- **로컬 확보 목록**: `PEP 8` · `PEP 20` · `PEP 257` · `PEP 440` · `PEP 484` · `PEP 517` · `PEP 518` · `PEP 557` · `PEP 563` · `PEP 585` · `PEP 604` · `PEP 621` · `PEP 649` · `PEP 723` (전수 `SHA-256` 검증 완료, `.gitignore`의 `ref/*` 규칙으로 원문 `.rst`는 로컬 격리하고 [`ref/PEP_REFERENCE.md`](./PEP_REFERENCE.md)만 Git 추적)

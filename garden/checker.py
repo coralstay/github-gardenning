@@ -1,16 +1,18 @@
 # ---
 # title: garden-checker
-# description: 마커 드리프트(미등록 ID 포함)·로컬 절대경로 금지·CommonMark 상대 링크 실재(경계 검사)·프로필 미러 SHA-256·3×3 단조성·central-docs 무결성 게이트
+# description: 마커 드리프트·로컬 절대경로·상대 링크·프로필 미러·SVG 배지·3×3 단조성·MANIFEST 게이트
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
-# [왜] 문서 드리프트·오타 마커·깨진 링크·저장소 외부 탈출 경로·머신 전용 절대경로(/Users/...)·손상된 MANIFEST.json을 종료 코드 0/1의 결정론적 게이트로 차단한다.
-# [동작] 입력: garden 디렉터리·GardenCatalog·WorkspaceSnapshot·옵션 → 처리: CommonMark 펜스·인라인 백틱을 구분하며 6개 무결성 검사를 읽기 전용 수행 → 출력: CheckReport(텍스트 또는 JSON) 및 exit 0/1.
+# [왜] 문서 드리프트·오타 마커·깨진 링크·외부 탈출·/Users/ 절대경로·손상 MANIFEST를
+#   종료 코드 0/1의 결정론적 게이트로 차단한다.
+# [동작] 입력: garden 디렉터리·GardenCatalog·WorkspaceSnapshot·옵션 → 처리: CommonMark 펜스·인라인 백틱을
+#   구분하며 7개 무결성 검사를 읽기 전용 수행 → 출력: CheckReport(텍스트/JSON) 및 exit 0/1.
 # [확인] tests/test_garden.py 및 tests/test_regression.py 각 PASS/WARN/FAIL 분기·경계 파서 테스트로 확인.
-# [한계] 외부 HTTP/HTTPS URL 도달성 검사는 네트워크 의존을 배제하기 위해 수행하지 않으며 로컬 경로와 해시 일치만 검증한다.
+# [한계] 외부 HTTP/HTTPS 도달성 검사는 비결정성을 막기 위해 수행하지 않으며 로컬 경로와 해시만 검증한다.
 """Deterministic read-only integrity and drift gate for github-gardenning."""
 
 from __future__ import annotations
@@ -23,7 +25,9 @@ import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from urllib.parse import unquote
+from xml.etree import ElementTree
 
+from garden.badges import build_managed_badges
 from garden.catalog import DATED_NOTE_RE, GardenCatalog
 from garden.markers import (
     MarkerError,
@@ -43,12 +47,21 @@ LIVE_MANAGED_FILES: tuple[str, ...] = (
     "CLAUDE_HANDOFF.md",
 )
 
+
+def resolve_managed_files(garden_dir: pathlib.Path) -> tuple[str, ...]:
+    """Return mandatory core managed docs plus todo/README.md whenever todo/ exists."""
+    files = list(LIVE_MANAGED_FILES)
+    if (garden_dir / "todo").is_dir():
+        files.append("todo/README.md")
+    return tuple(files)
+
 LIVE_LINT_FILES: tuple[str, ...] = (
     "README.md",
     "PROJECT_LIMITS_AND_IDEAS.md",
     "GITHUB_PROFILE_README.md",
     "CLAUDE_HANDOFF.md",
     "ref/README.md",
+    "ref/PEP_REFERENCE.md",
 )
 
 LINT_DATED_NOTES_SINCE = "2026-12-01"
@@ -73,6 +86,7 @@ class CheckReport:
     exit_code: int
 
     def to_dict(self) -> dict[str, object]:
+        """Serialize CheckReport with Agent-Ergonomic summary envelope."""
         base = asdict(self)
         passed = sum(1 for r in self.results if r.status == "PASS")
         warned = sum(1 for r in self.results if r.status == "WARN")
@@ -109,6 +123,14 @@ def _collect_lint_files(garden_dir: pathlib.Path, base_files: Sequence[str] = LI
         if m and m.group(1) >= LINT_DATED_NOTES_SINCE and p.name not in seen:
             files.append(p.name)
             seen.add(p.name)
+    todo_dir = garden_dir / "todo"
+    if todo_dir.is_dir():
+        for p in sorted(todo_dir.iterdir(), key=lambda x: x.name):
+            if p.is_file() and p.suffix.lower() == ".md" and not p.name.lower().endswith(".bak"):
+                rel = f"todo/{p.name}"
+                if rel not in seen:
+                    files.append(rel)
+                    seen.add(rel)
     return tuple(files)
 
 
@@ -168,12 +190,13 @@ def _check_monotonicity() -> CheckResult:
 def _check_markers_drift(
     garden_dir: pathlib.Path,
     blocks: Mapping[str, str],
-    managed_files: Sequence[str] = LIVE_MANAGED_FILES,
+    managed_files: Sequence[str] | None = None,
 ) -> CheckResult:
+    target_files = tuple(managed_files) if managed_files is not None else resolve_managed_files(garden_dir)
     drifts: list[str] = []
     checked_blocks = 0
 
-    for rel in managed_files:
+    for rel in target_files:
         path = garden_dir / rel
         if not path.is_file():
             drifts.append(f"{rel}: missing managed file")
@@ -221,7 +244,7 @@ def _check_markers_drift(
     return CheckResult(
         check_id="markers.drift",
         status="PASS",
-        summary=f"{len(managed_files)} managed files / {checked_blocks} AUTO blocks match byte-for-byte",
+        summary=f"{len(target_files)} managed files / {checked_blocks} AUTO blocks match byte-for-byte",
     )
 
 
@@ -397,6 +420,46 @@ def _check_central_docs_health(
     )
 
 
+def _check_badges_drift(
+    garden_dir: pathlib.Path,
+    catalog: GardenCatalog,
+    snapshot: WorkspaceSnapshot,
+) -> CheckResult:
+    expected = build_managed_badges(catalog, snapshot)
+    if not expected:
+        return CheckResult(
+            check_id="badges.drift",
+            status="SKIP",
+            summary="skipped (offline/unavailable upstream inputs)",
+        )
+    drifted: list[str] = []
+    for rel, want in sorted(expected.items()):
+        path = garden_dir / rel
+        if not path.is_file():
+            drifted.append(f"{rel}: missing generated SVG badge")
+            continue
+        actual = path.read_text(encoding="utf-8", errors="ignore")
+        try:
+            ElementTree.fromstring(actual)
+        except ElementTree.ParseError as exc:
+            drifted.append(f"{rel}: invalid XML ({exc})")
+            continue
+        if actual != want:
+            drifted.append(f"{rel}: SVG out of sync with live metrics (run `garden sync`)")
+    if drifted:
+        return CheckResult(
+            check_id="badges.drift",
+            status="FAIL",
+            summary=f"{len(drifted)} managed SVG badge(s) out of sync",
+            details=tuple(drifted),
+        )
+    return CheckResult(
+        check_id="badges.drift",
+        status="PASS",
+        summary=f"{len(expected)} managed SVG badge(s) match byte-for-byte",
+    )
+
+
 def run_checks(
     garden_dir: pathlib.Path,
     catalog: GardenCatalog,
@@ -406,7 +469,6 @@ def run_checks(
     strict_upstream: bool = False,
 ) -> CheckReport:
     """Execute all deterministic integrity checks without modifying any files."""
-    _ = catalog
     lint_files = _collect_lint_files(garden_dir)
     results = (
         _check_monotonicity(),
@@ -414,6 +476,7 @@ def run_checks(
         _check_local_absolute_paths(garden_dir, lint_files),
         _check_relative_links(garden_dir, lint_files),
         _check_profile_mirror(garden_dir, workspace_dir),
+        _check_badges_drift(garden_dir, catalog, snapshot),
         _check_central_docs_health(snapshot, strict_upstream=strict_upstream),
     )
     has_fail = any(r.status == "FAIL" for r in results)

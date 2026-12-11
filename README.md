@@ -100,8 +100,11 @@
 
 ### 파일 네이밍
 - **분석·사유 마크다운 노트**: `YYYY-MM-DD-<kebab-case-topic>.md` (시점 고정 기록)
-- **상시 갱신 정본 (`AUTO` 마커 관리)**: [`README.md`](./README.md), [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md), [`CLAUDE_HANDOFF.md`](./CLAUDE_HANDOFF.md)
+- **상시 갱신 정본 (`AUTO` 마커 관리)**: [`README.md`](./README.md), [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md), [`CLAUDE_HANDOFF.md`](./CLAUDE_HANDOFF.md), [`todo/README.md`](./todo/README.md)
+- **가드닝 후속 할 일 큐 (`requirements-engineering`/`Backlog.md` 분리)**: [`todo/`](./todo/README.md) (`todo/NNN-<slug>.md`)
 - **프로필 미러 원고 (`SHA-256` 일치 검증)**: [`GITHUB_PROFILE_README.md`](./GITHUB_PROFILE_README.md) ↔ `~/githubs/.github-profile/README.md`
+- **자동 생성 SVG 배지 (`badges.drift` 검증)**: [`badges/repos.svg`](./badges/repos.svg), [`badges/archive.svg`](./badges/archive.svg) *(수동 배지 `runtime.svg`·`languages.svg`는 고정)*
+- **기준 스냅샷 · CI 게이트**: `snapshots/baseline.json` · [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
 - **도메인별 구조 지도 스냅샷**: `maps/NN-<domain-slug>.md` 및 단일 통합본 [`WORKSPACE_TREE_MAP.md`](./WORKSPACE_TREE_MAP.md)
 - **시각화·정적 산출물**: [`trace_dashboard.html`](./trace_dashboard.html), [`badges/`](./badges/)
 
@@ -125,10 +128,11 @@
 
 ### 통합 `garden` CLI 명령어 (권장)
 ```sh
-garden verify --with-linters          # 프로필 미러 + AUTO 동기화 → 2차 0변경(멱등) → 로컬/UTC check → 단위·계약·회귀·프로퍼티 테스트 → ruff/source-header/cli-audit
+garden verify --with-linters          # 프로필 미러 + SVG 배지 + AUTO 동기화 → 2차 0변경(멱등) → 로컬/UTC check → 테스트 → ruff/source-header/cli-audit/actionlint
 garden verify --check-only --json     # 파일 수정 없이 검증만 수행하고 순수 JSON 리포트 출력
-garden sync --dry-run --json          # 디스크 변경 없이 갱신 대상 미리보기 (--no-profile-mirror 지원)
-garden check --strict-upstream --json # 드리프트·오타 마커·링크·/Users/ 경로·프로필 미러·단조성·MANIFEST 건강도 판정 (exit 0/1)
+garden sync --dry-run --json          # 디스크 변경 없이 갱신 대상 미리보기 (--no-profile-mirror · --no-badges · --update-baseline 지원)
+garden check --strict-upstream --json # 드리프트·오타 마커·링크·/Users/ 경로·프로필 미러·SVG 배지·단조성·MANIFEST 건강도 판정 (exit 0/1)
+garden diff --json                    # snapshots/baseline.json 대비 지표 변화량·3×3 셀 이동·회귀 경보 출력 (--fail-on-regression 지원)
 garden report --format markdown       # 통합 관측 리포트(실시간 미커밋 포함) 출력 (--json 지원)
 garden metrics --json                 # 3대 기둥 + MANIFEST.json 실측 스냅샷 단독 출력 (--as-of 고정 지원)
 ```
@@ -144,10 +148,11 @@ python3 -m unittest discover -s tests -v             # 단위·계약·회귀·�
 - `garden sync`로 갱신된 문서(`GITHUB_PROFILE_README.md`, `README.md`, `PROJECT_LIMITS_AND_IDEAS.md`, `CLAUDE_HANDOFF.md`)만 커밋할 때는 커밋 메시지 접두어를 **`docs(sync): ...`** 로 남깁니다.
 - `metrics`/`garden`은 `docs(sync):` 발행 커밋을 기준 시각(`as_of`)과 커밋 집계에서 제외하므로 **`sync → docs(sync): 커밋 → check`가 항상 고정점(`exit 0`)** 을 유지하며, 실제 작업 커밋(`feat:`·`fix:`·`docs:` 등)이 들어오면 즉시 드리프트를 감지합니다.
 
-### 오프라인 스냅샷 저장 및 재생
+### 오프라인 스냅샷 저장 · 재생 · 추세 비교
 ```sh
-garden sync --write-snapshot /tmp/garden-bundle.json
-garden check --from-snapshot /tmp/garden-bundle.json --json
+garden sync --update-baseline                                 # snapshots/baseline.json 기준 스냅샷 갱신
+garden check --from-snapshot snapshots/baseline.json --json   # GitHub Actions CI와 동일한 오프라인 재현 게이트
+garden diff --base snapshots/baseline.json --fail-on-regression
 ```
 
 ### 세션 시작 체크리스트

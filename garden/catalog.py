@@ -1,16 +1,17 @@
 # ---
 # title: garden-catalog
-# description: workspace SSOT(repos.tsv·tools.tsv·bin/)·핸드오프 대상 레포 커밋 기준 상태·로컬 github-gardenning 자산 카탈로그 읽기 전용 수집기
+# description: workspace SSOT·핸드오프 커밋 상태·로컬 github-gardenning 자산 카탈로그 수집기
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
-# [왜] 저장소 수·CLI 수·핸드오프 상태·로컬 산출물 인덱스를 문서에 하드코딩하면 변경 즉시 드리프트가 발생하며, 타 세션 미커밋 파일에 의존하면 check가 수시로 흔들린다.
-# [동작] 입력: github-gardenning·~/githubs 경로·선택적 as_of → 처리: repos.tsv·tools.tsv·bin/·비-antigravity 레포의 as_of 시점 커밋 트리 drafts·로컬 파일 트리를 읽기 전용 수집(대소문자 무관 *.bak 제외)하고 상한 없는 비-sync 최신 커밋 기준 시각을 산출 → 출력: GardenCatalog 불변 모델.
-# [확인] tests/test_garden.py 및 tests/test_regression.py 임시 워크스페이스·31연속 sync 커밋·타임존 불변·as_of 재현 테스트로 확인.
-# [한계] ~/githubs 접근 불가(오프라인/샌드박스) 환경에서는 workspace_status='unavailable'로 표기하고 로컬 자산만 수집한다.
+# [왜] 저장소·CLI 수·핸드오프·로컬 인덱스를 수기 작성하면 드리프트가 나며 미커밋 의존 시 check가 흔들린다.
+# [동작] 입력: garden·~/githubs·선택적 as_of → 처리: repos.tsv·tools.tsv·bin/·커밋 기준 drafts·todo·로컬
+#   자산 수집(*.bak 제외) 및 비-sync 최신 커밋 기준 시각 산출 → 출력: GardenCatalog 불변 모델.
+# [확인] tests/test_garden.py·test_regression.py 임시 워크스페이스·31연속 sync·TZ 불변 테스트로 확인.
+# [한계] ~/githubs 접근 불가 환경에서는 workspace_status='unavailable'로 두고 로컬 자산만 수집한다.
 """Read-only collector for workspace SSOT tables, handoff repo states, and local garden assets."""
 
 from __future__ import annotations
@@ -75,6 +76,19 @@ class NoteFileInfo:
 
 
 @dataclass(frozen=True)
+class TodoItemInfo:
+    """Metadata for one lightweight gardening todo card under todo/*.md."""
+
+    rel_path: str
+    item_id: str
+    title: str
+    status: str
+    priority: str
+    owner: str
+    target_repo: str
+
+
+@dataclass(frozen=True)
 class GardenCatalog:
     """Complete deterministic catalog of workspace metadata and local github-gardenning assets."""
 
@@ -94,6 +108,7 @@ class GardenCatalog:
     has_ref_index: bool
     has_prompt_methods: bool
     has_trace_dashboard: bool
+    todo_items: tuple[TodoItemInfo, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize catalog to plain JSON-compatible dictionary."""
@@ -156,6 +171,18 @@ class GardenCatalog:
             has_ref_index=bool(data["has_ref_index"]),
             has_prompt_methods=bool(data["has_prompt_methods"]),
             has_trace_dashboard=bool(data["has_trace_dashboard"]),
+            todo_items=tuple(
+                TodoItemInfo(
+                    rel_path=str(t["rel_path"]),
+                    item_id=str(t["item_id"]),
+                    title=str(t["title"]),
+                    status=str(t["status"]),
+                    priority=str(t["priority"]),
+                    owner=str(t["owner"]),
+                    target_repo=str(t.get("target_repo", "")),
+                )
+                for t in data.get("todo_items", ())
+            ),
         )
 
 
@@ -187,6 +214,41 @@ def _git_stdout(
     if proc.returncode != 0:
         return None
     return proc.stdout
+
+
+def _parse_todo_card(path: pathlib.Path) -> TodoItemInfo:
+    """Parse lightweight YAML frontmatter + heading from a todo/*.md card."""
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    lines = text.splitlines()
+    meta: dict[str, str] = {}
+    if lines and lines[0].strip() == "---":
+        for line in lines[1:40]:
+            if line.strip() == "---":
+                break
+            if ":" in line:
+                k, _, v = line.partition(":")
+                meta[k.strip().lower()] = v.strip().strip("'\"")
+    heading = ""
+    for line in lines:
+        s = line.strip()
+        if s.startswith("# "):
+            heading = s[2:].strip()
+            break
+    item_id = meta.get("id") or path.stem.split("-", 1)[0].upper()
+    title = meta.get("title") or heading or path.stem
+    status = meta.get("status") or "open"
+    priority = meta.get("priority") or "medium"
+    owner = meta.get("owner") or "antigravity"
+    target_repo = meta.get("target_repo") or ""
+    return TodoItemInfo(
+        rel_path=f"todo/{path.name}",
+        item_id=item_id,
+        title=title,
+        status=status,
+        priority=priority,
+        owner=owner,
+        target_repo=target_repo,
+    )
 
 
 def _extract_heading_and_date(path: pathlib.Path) -> tuple[str, str, int]:
@@ -518,6 +580,18 @@ def collect_garden_catalog(
             if py_cnt > 0:
                 pkg_counts.append((f"{pkg_name}/", py_cnt))
 
+    todo_list: list[TodoItemInfo] = []
+    todo_dir = garden_dir / "todo"
+    if _safe_is_dir(todo_dir):
+        for p in sorted(todo_dir.iterdir(), key=lambda x: x.name):
+            if (
+                p.is_file()
+                and p.suffix.lower() == ".md"
+                and p.name.lower() != "readme.md"
+                and not _has_bak_segment(p)
+            ):
+                todo_list.append(_parse_todo_card(p))
+
     return GardenCatalog(
         workspace_status="live" if workspace_live else "unavailable",
         repos_total=repos_total,
@@ -535,4 +609,5 @@ def collect_garden_catalog(
         has_ref_index=(garden_dir / "ref" / "README.md").is_file(),
         has_prompt_methods=(garden_dir / "prompt-methods" / "README.md").is_file(),
         has_trace_dashboard=(garden_dir / "trace_dashboard.html").is_file(),
+        todo_items=tuple(todo_list),
     )

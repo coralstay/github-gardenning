@@ -34,6 +34,7 @@ try:
 except ImportError:  # pragma: no cover - pure stdlib fallback
     HAS_HYPOTHESIS = False
 
+from garden.badges import estimate_badge_segment_width, render_badge_svg
 from garden.catalog import (
     GardenCatalog,
     HandoffRepoState,
@@ -45,6 +46,7 @@ from garden.catalog import (
 )
 from garden.checker import _check_local_absolute_paths, _check_relative_links
 from garden.cli import GardenBundle
+from garden.diff import compute_snapshot_diff
 from garden.markers import (
     _esc_cell as garden_esc_cell,
 )
@@ -691,6 +693,139 @@ class PropertyInvariantTests(unittest.TestCase):
                     self.assertEqual(json.loads(rc_chk.stdout)["verdict"], "PASS")
                     out_tz.append(rc_chk.stdout)
                 self.assertEqual(out_tz[0], out_tz[1])
+
+    def test_13_svg_badge_xml_validity_escaping_and_width_monotonicity(self) -> None:
+        from xml.etree import ElementTree
+
+        rng = random.Random(2026121213)
+        xml_tricky = ("저장소", "추적 기록", "A & B <C> \"D\" 'E'", "5,217 Prompts · 1,933 Docs", "🚀", "", "W" * 20)
+        for _ in range(STDLIB_TRIALS):
+            label = rng.choice(xml_tricky) + _rand_text(rng, 1).replace("\n", " ")
+            value = rng.choice(xml_tricky) + _rand_text(rng, 1).replace("\n", " ")
+            extra = rng.choice(["a", "가", "123", "MW"])
+            color = rng.choice(["#0969da", "#6e56cf", "invalid-color", "#zzzzzz", "<script>"])
+
+            w_base = estimate_badge_segment_width(value)
+            w_ext = estimate_badge_segment_width(value + extra)
+            self.assertLessEqual(w_base, w_ext)
+
+            svg1 = render_badge_svg(label, value, color=color)
+            svg2 = render_badge_svg(label, value, color=color)
+            self.assertEqual(svg1, svg2)
+            root_el = ElementTree.fromstring(svg1)
+            self.assertTrue(root_el.tag.endswith("svg"))
+            self.assertEqual(int(root_el.attrib["width"]), estimate_badge_segment_width(label) + w_base)
+
+    def test_14_snapshot_diff_identity_and_antisymmetry(self) -> None:
+        rng = random.Random(2026121214)
+
+        def _rand_snap(tag: str) -> WorkspaceSnapshot:
+            n = rng.randint(1, 5)
+            repo_names = sorted(rng.sample(["alpha", "beta", "gamma", "delta", "epsilon", "zeta"], k=n))
+            rms = []
+            assigns = []
+            for rname in repo_names:
+                scope = rng.choice(SCOPES)
+                ws = rng.randint(0, 20)
+                wl = rng.randint(max(ws, 0), 40)
+                fx = rng.randint(0, wl)
+                rm = _make_metric(rname, scope, ws, wl, fx, ("2026-12-10",))
+                rms.append(rm)
+                assigns.append(assign_repo_cell(rm))
+            hm = HookMetrics(
+                status="partial",
+                date_start="2026-12-01",
+                date_end="2026-12-10",
+                post_tool_use=100,
+                post_tool_failure=rng.randint(0, 20),
+                stop_events=10,
+                tool_failure_rate_pct=round(rng.uniform(0.0, 20.0), 2),
+                top_failed_tools=(("Bash", 1),),
+                pipeline_sessions=10,
+                edited_sessions=10,
+                plan_mode_sessions=5,
+                plan_approved_sessions=5,
+                edited_before_plan_sessions=3,
+                unplanned_edit_rate_pct=round(rng.uniform(0.0, 100.0), 2),
+                drafts_created=10,
+                drafts_promoted=7,
+                draft_promotion_rate_pct=round(rng.uniform(0.0, 100.0), 2),
+                hook_block_events=None,
+                hook_block_rate_pct=None,
+                dead_rules_records=0,
+                context_hogs_records=0,
+                config_watch_records=0,
+                dead_end_records=0,
+            )
+            cd = CentralDocsMetrics(
+                status="live",
+                generated_at="2026-12-12T00:00:00+09:00",
+                total_files=100,
+                clean_files=rng.randint(50, 200),
+                opensource_leak_files=rng.randint(0, 5),
+                md_files=50,
+                non_md_files=0,
+                decision_digest_count=1,
+                extracted_prompt_count=rng.randint(100, 6000),
+                preserved_prompt_count=10,
+                trajectory_session_count=rng.randint(1, 100),
+                trajectory_event_count=100,
+                git_commit_count=100,
+                redaction_total=10,
+                counts_by_category=(),
+                clean_counts_by_category=(),
+                counts_by_hierarchy=(),
+                counts_by_origin_scope=(),
+                audit_warnings=(),
+            )
+            return WorkspaceSnapshot(
+                schema_version="1.0.0",
+                generated_at=f"2026-12-12 00:0{tag} +0900",
+                short_window_days=7,
+                long_window_days=30,
+                repo_metrics=tuple(rms),
+                assignments=tuple(assigns),
+                co_change_pairs=(),
+                hook_metrics=hm,
+                ebpf_metrics=EbpfMetrics("not_connected", "svc", 0, None, None, None, "none"),
+                central_docs=cd,
+            )
+
+        for _ in range(120):
+            a = _rand_snap("1")
+            b = _rand_snap("2")
+
+            # Identity: diff(A, A) == 0 everywhere
+            d_aa = compute_snapshot_diff(a, a)
+            self.assertFalse(d_aa.has_changes)
+            self.assertEqual(d_aa.commits_long_delta, 0)
+            self.assertEqual(d_aa.global_q_fix_delta_pct, 0.0)
+            self.assertEqual(d_aa.cell_moves, ())
+            self.assertEqual(d_aa.quality_moves, ())
+            self.assertEqual(d_aa.regressions, ())
+            self.assertEqual(d_aa.improvements, ())
+
+            # Antisymmetry: diff(A, B) == -diff(B, A)
+            d_ab = compute_snapshot_diff(a, b)
+            d_ba = compute_snapshot_diff(b, a)
+            self.assertEqual(d_ab.has_changes, d_ba.has_changes)
+            self.assertEqual(d_ab.repo_count_delta, -d_ba.repo_count_delta)
+            self.assertEqual(d_ab.commits_long_delta, -d_ba.commits_long_delta)
+            self.assertEqual(d_ab.work_long_delta, -d_ba.work_long_delta)
+            self.assertEqual(d_ab.fix_long_delta, -d_ba.fix_long_delta)
+            self.assertAlmostEqual(d_ab.global_o_proc_delta_pct, -d_ba.global_o_proc_delta_pct, places=5)
+            self.assertAlmostEqual(d_ab.global_q_fix_delta_pct, -d_ba.global_q_fix_delta_pct, places=5)
+            self.assertEqual(d_ab.warning_cells_delta, -d_ba.warning_cells_delta)
+            self.assertEqual(d_ab.rework_alerts_delta, -d_ba.rework_alerts_delta)
+            self.assertEqual(d_ab.repos_added, d_ba.repos_removed)
+            self.assertEqual(d_ab.repos_removed, d_ba.repos_added)
+            self.assertEqual(len(d_ab.cell_moves), len(d_ba.cell_moves))
+            self.assertEqual(len(d_ab.quality_moves), len(d_ba.quality_moves))
+            self.assertEqual(len(d_ab.regressions), len(d_ba.improvements))
+            self.assertEqual(len(d_ab.improvements), len(d_ba.regressions))
+            self.assertEqual(d_ab.clean_files_delta, -(d_ba.clean_files_delta or 0))
+            self.assertEqual(d_ab.opensource_leak_delta, -(d_ba.opensource_leak_delta or 0))
+            self.assertEqual(d_ab.extracted_prompts_delta, -(d_ba.extracted_prompts_delta or 0))
 
 
 if __name__ == "__main__":

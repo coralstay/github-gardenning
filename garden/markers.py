@@ -288,6 +288,12 @@ def render_readme_garden_inventory(catalog: GardenCatalog) -> str:
         lines.append(f"| 상시 정본 | [`{name}`](./{name}) | {role} |")
     for pkg, py_cnt in catalog.code_packages:
         lines.append(f"| Python 패키지 | [`{pkg}`](./{pkg}) | Python 표준 라이브러리 모듈 `{py_cnt}개` |")
+    if catalog.todo_items:
+        open_cnt = sum(1 for t in catalog.todo_items if t.status.lower() != "done")
+        lines.append(
+            f"| 가드닝 할 일 큐 | [`todo/README.md`](./todo/README.md) | "
+            f"총 `{len(catalog.todo_items)}건` (`open {open_cnt}건` · `requirements-engineering`/`Backlog.md` 분리 운영) |"
+        )
     if catalog.has_ref_index:
         lines.append(
             "| 학술 근거 색인 | [`ref/README.md`](./ref/README.md) | "
@@ -380,6 +386,27 @@ def render_handoff_live_status(
     return "\n".join(lines)
 
 
+def render_todo_index(catalog: GardenCatalog) -> str:
+    """Render deterministic AUTO:TODO_INDEX summary table for todo/README.md."""
+    if not catalog.todo_items:
+        return "*(등록된 할 일 카드 없음)*"
+    open_cnt = sum(1 for t in catalog.todo_items if t.status.lower() != "done")
+    lines = [
+        f"> 총 **`{len(catalog.todo_items)}건`** (진행 대기 `open {open_cnt}건` · 완료 `{len(catalog.todo_items) - open_cnt}건`)",
+        "",
+        "| ID | 상태 | 우선순위 | 담당 | 대상 저장소 | 제목 |",
+        "| :---: | :---: | :---: | :---: | :--- | :--- |",
+    ]
+    for item in catalog.todo_items:
+        filename = item.rel_path.split("/", 1)[-1]
+        repo_cell = f"`{_esc_cell(item.target_repo)}`" if item.target_repo else "—"
+        lines.append(
+            f"| [`{_esc_cell(item.item_id)}`](./{filename}) | `{_esc_cell(item.status)}` | "
+            f"`{_esc_cell(item.priority)}` | `{_esc_cell(item.owner)}` | {repo_cell} | {_esc_cell(item.title)} |"
+        )
+    return "\n".join(lines)
+
+
 def build_managed_blocks(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) -> dict[str, str]:
     """Compute all deterministic AUTO block payloads keyed by block ID."""
     return {
@@ -388,6 +415,7 @@ def build_managed_blocks(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) ->
         "README_GARDEN_INVENTORY": render_readme_garden_inventory(catalog),
         "METRICS_SNAPSHOT": render_metrics_snapshot_block(snapshot),
         "HANDOFF_LIVE_STATUS": render_handoff_live_status(catalog, snapshot, include_dirty=False),
+        "TODO_INDEX": render_todo_index(catalog),
     }
 
 

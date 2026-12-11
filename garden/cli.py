@@ -1,15 +1,16 @@
 # ---
 # title: garden-cli
-# description: github-gardenning 결정론적 동기화(sync)·게이트 검증(check)·통합 리포트(report)·지표(metrics)·5단계 멱등 검증(verify) POSIX/Agent-Ergonomic CLI
+# description: github-gardenning 결정론적 POSIX/Agent-Ergonomic CLI (sync·check·report·metrics·verify·diff)
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
-# [왜] 프로필 미러·AUTO 마커 갱신·링크/경로 린트·3대 지표·5단계 검증을 POSIX·GNU·NO_COLOR·Agent-Ergonomic 규격의 단일 CLI로 통합해 사람과 에이전트 모두가 안전하고 결정론적으로 호출한다.
-# [동작] 입력: 서브커맨드(sync|check|report|metrics|verify)와 공통 플래그(--garden-dir · --workspace · --central-docs · --hooks-dir · --as-of · --from-snapshot · --json · --timeout) → 처리: 원자적 파일 교체(os.replace)·읽기 전용 게이트·크로스 타임존 검증 → 출력: 사람용 표 또는 --json 순수 JSON(exit 0/1/2/130).
-# [확인] tests/test_garden.py·tests/test_regression.py·tests/test_cli_contract.py·tests/test_properties.py 및 `cli-audit --strict` 통과로 확인.
+# [왜] 미러·배지·AUTO 갱신·린트·3대 지표·diff·5단계 검증을 단일 CLI로 통합해 결정론적으로 호출한다.
+# [동작] 입력: sync|check|report|metrics|verify|diff 및 공통 플래그 → 처리: os.replace 원자 교체·게이트 →
+#   출력: 사람용 표 또는 --json 순수 JSON(exit 0/1/2/130).
+# [확인] tests/test_garden.py·test_regression.py·test_cli_contract.py·test_properties.py·cli-audit 통과.
 # [한계] ~/githubs·~/central-docs·~/.claude/hooks-logs는 읽기 전용으로만 접근하며, git commit·push는 수행하지 않는다.
 """POSIX/GNU & Agent-Ergonomic CLI for github-gardenning (sync, check, report, metrics, verify)."""
 
@@ -27,6 +28,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from garden import __version__
+from garden.badges import build_managed_badges
 from garden.catalog import (
     DEFAULT_GIT_TIMEOUT,
     GardenCatalog,
@@ -34,10 +36,16 @@ from garden.catalog import (
     resolve_deterministic_as_of,
 )
 from garden.checker import (
-    LIVE_MANAGED_FILES,
     render_check_json,
     render_check_text,
+    resolve_managed_files,
     run_checks,
+)
+from garden.diff import (
+    compute_snapshot_diff,
+    load_snapshot_from_json,
+    render_diff_json,
+    render_diff_markdown,
 )
 from garden.markers import (
     MarkerError,
@@ -69,6 +77,7 @@ class GardenBundle:
     catalog: GardenCatalog
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize GardenBundle to a plain JSON-compatible dictionary."""
         return {
             "schema_version": self.schema_version,
             "tool": TOOL_NAME,
@@ -78,6 +87,7 @@ class GardenBundle:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> GardenBundle:
+        """Reconstruct immutable GardenBundle from serialized JSON dictionary."""
         if not isinstance(data, dict):
             raise TypeError("GardenBundle JSON root must be an object")
         return cls(
@@ -262,15 +272,34 @@ def sync_profile_mirror(
     return True
 
 
+def sync_managed_badges(
+    garden_dir: pathlib.Path,
+    badges: dict[str, str],
+    dry_run: bool = False,
+) -> tuple[tuple[str, bool], ...]:
+    """Atomically write managed SVG badges; return tuple of (rel_path, was_newly_created) for changes."""
+    changed: list[tuple[str, bool]] = []
+    for rel, svg in sorted(badges.items()):
+        path = garden_dir / rel
+        existed = path.is_file()
+        if existed and path.read_text(encoding="utf-8", errors="ignore") == svg:
+            continue
+        if not dry_run:
+            atomic_write_text(path, svg)
+        changed.append((rel, not existed))
+    return tuple(changed)
+
+
 def sync_managed_files(
     garden_dir: pathlib.Path,
     blocks: dict[str, str],
     dry_run: bool = False,
-    managed_files: Sequence[str] = LIVE_MANAGED_FILES,
+    managed_files: Sequence[str] | None = None,
 ) -> tuple[tuple[str, tuple[str, ...]], ...]:
     """Atomically patch all managed files idempotently and return list of (rel_path, patched_ids) that changed."""
+    targets = tuple(managed_files) if managed_files is not None else resolve_managed_files(garden_dir)
     changed: list[tuple[str, tuple[str, ...]]] = []
-    for rel in managed_files:
+    for rel in targets:
         path = garden_dir / rel
         if not path.is_file():
             continue
@@ -352,9 +381,10 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
     """Build POSIX/GNU & Agent-Ergonomic subcommand CLI parser (AE-08)."""
     root_epilog = (
         "Examples:\n"
-        f"  {prog} sync --dry-run                    Preview profile mirror & AUTO marker updates\n"
-        f"  {prog} sync --json                       Idempotently sync docs and emit JSON summary\n"
-        f"  {prog} check --strict-upstream --json    Run read-only drift/link/path/mirror gate\n"
+        f"  {prog} sync --dry-run                    Preview profile mirror, badges & AUTO updates\n"
+        f"  {prog} sync --json                       Idempotently sync docs/badges and emit JSON\n"
+        f"  {prog} check --strict-upstream --json    Run read-only drift/link/path/mirror/badge gate\n"
+        f"  {prog} diff --json                       Compare baseline snapshot vs current metrics\n"
         f"  {prog} verify --with-linters             Run 5-stage sync, idempotency, TZ, tests & lints\n"
         f"  {prog} metrics --json                    Emit 3x3 matrix + 3-pillar + MANIFEST JSON\n"
         f"  {prog} report --format markdown          Print unified workspace observation report\n"
@@ -362,7 +392,9 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
     )
     parser = argparse.ArgumentParser(
         prog=prog,
-        description="Deterministic sync, integrity gate, metrics, and 5-stage verification CLI for github-gardenning.",
+        description=(
+            "Deterministic sync, integrity gate, snapshot diff, metrics, and verification CLI for github-gardenning."
+        ),
         epilog=root_epilog,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -371,9 +403,12 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
 
     p_sync = sub.add_parser(
         "sync",
-        help="Idempotently update profile mirror and AUTO marker blocks",
-        description="Idempotently mirror GITHUB_PROFILE_README.md and patch AUTO marker blocks atomically.",
-        epilog=f"Examples:\n  {prog} sync --dry-run\n  {prog} sync --json --write-snapshot /tmp/garden.json\n",
+        help="Idempotently update profile mirror, SVG badges, and AUTO marker blocks",
+        description=(
+            "Idempotently mirror GITHUB_PROFILE_README.md, render managed SVG badges, "
+            "and patch AUTO blocks atomically."
+        ),
+        epilog=f"Examples:\n  {prog} sync --dry-run\n  {prog} sync --json --update-baseline\n",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     _add_common_args(p_sync)
@@ -382,6 +417,16 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
         "--no-profile-mirror",
         action="store_true",
         help="Skip mirroring ~/githubs/.github-profile/README.md into GITHUB_PROFILE_README.md",
+    )
+    p_sync.add_argument(
+        "--no-badges",
+        action="store_true",
+        help="Skip rendering managed SVG badges (badges/repos.svg, badges/archive.svg)",
+    )
+    p_sync.add_argument(
+        "--update-baseline",
+        action="store_true",
+        help="Also persist post-sync GardenBundle JSON to <garden-dir>/snapshots/baseline.json",
     )
     p_sync.add_argument("--json", action="store_true", help="Emit canonical JSON summary on stdout")
 
@@ -416,7 +461,10 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
         "metrics",
         help="Compute 3x3 matrix and 3-pillar + central-docs metrics standalone",
         description="Compute Pillar A/B/C + MANIFEST.json metrics standalone (equivalent to python3 -m metrics).",
-        epilog=f"Examples:\n  {prog} metrics --format markdown\n  {prog} metrics --json --as-of 2026-12-11T15:30:00+09:00\n",
+        epilog=(
+            f"Examples:\n  {prog} metrics --format markdown\n"
+            f"  {prog} metrics --json --as-of 2026-12-11T15:30:00+09:00\n"
+        ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     _add_common_args(p_metrics)
@@ -428,14 +476,25 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
     p_verify = sub.add_parser(
         "verify",
         help="Run 5-stage idempotent sync, cross-TZ check, unittest, and linter gate",
-        description="Run end-to-end idempotent verification: sync pass-1, pass-2 (0 diff), local vs UTC check, tests, and linters.",
+        description=(
+            "Run end-to-end idempotent verification: sync pass-1, pass-2 (0 diff), "
+            "local vs UTC check, tests, and linters."
+        ),
         epilog=f"Examples:\n  {prog} verify --with-linters\n  {prog} verify --check-only --with-linters --json\n",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     _add_common_args(p_verify, default_timeout=DEFAULT_VERIFY_TIMEOUT)
     p_verify.add_argument("--dry-run", action="store_true", help="Preview sync without mutating files")
-    p_verify.add_argument("--check-only", action="store_true", help="Skip sync; run strict check + tests + linters only")
-    p_verify.add_argument("--no-strict-upstream", action="store_true", help="Downgrade upstream warnings from FAIL to WARN")
+    p_verify.add_argument(
+        "--check-only",
+        action="store_true",
+        help="Skip sync; run strict check + tests + linters only",
+    )
+    p_verify.add_argument(
+        "--no-strict-upstream",
+        action="store_true",
+        help="Downgrade upstream warnings from FAIL to WARN",
+    )
     p_verify.add_argument("--skip-tests", action="store_true", help="Skip unittest discovery")
     p_verify.add_argument(
         "--with-linters",
@@ -443,6 +502,37 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
         help="Also run ~/githubs/bin/ruff, source-header lint --strict, and cli-audit --strict",
     )
     p_verify.add_argument("--json", action="store_true", help="Emit canonical JSON stage report on stdout")
+
+    p_diff = sub.add_parser(
+        "diff",
+        help="Compare a baseline snapshot against current metrics or a target snapshot",
+        description=(
+            "Compute deterministic metric deltas, 3x3 cell moves, quality transitions, "
+            "and regressions between two snapshots."
+        ),
+        epilog=f"Examples:\n  {prog} diff\n  {prog} diff --base snapshots/baseline.json --json --fail-on-regression\n",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    _add_common_args(p_diff)
+    p_diff.add_argument(
+        "--base",
+        type=pathlib.Path,
+        default=None,
+        help="Baseline GardenBundle/WorkspaceSnapshot JSON (default: <garden-dir>/snapshots/baseline.json)",
+    )
+    p_diff.add_argument(
+        "--target",
+        type=pathlib.Path,
+        default=None,
+        help="Optional target snapshot JSON (default: compute current snapshot live)",
+    )
+    p_diff.add_argument("--format", choices=("markdown", "json"), default="markdown", help="Diff output format")
+    p_diff.add_argument("--json", action="store_true", help="Shorthand for --format json (pure JSON on stdout)")
+    p_diff.add_argument(
+        "--fail-on-regression",
+        action="store_true",
+        help="Return exit code 1 if any regression is detected",
+    )
 
     return parser
 
@@ -552,6 +642,58 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
             sys.stdout.write(render_metrics_json(snapshot) if use_json else render_metrics_markdown(snapshot))
             return 0
 
+        if args.command == "diff":
+            base_path = args.base if args.base is not None else (args.garden_dir / "snapshots" / "baseline.json")
+            if not base_path.is_file():
+                sys.stderr.write(
+                    format_actionable_error(
+                        f"baseline snapshot not found: {base_path}",
+                        target=str(base_path),
+                        fix=(
+                            "Run `garden sync --update-baseline` to generate snapshots/baseline.json, "
+                            "or pass `--base <path>`."
+                        ),
+                    )
+                )
+                return 1
+            base_snap = load_snapshot_from_json(base_path)
+            if args.target is not None:
+                if not args.target.is_file():
+                    sys.stderr.write(
+                        format_actionable_error(
+                            f"target snapshot not found: {args.target}",
+                            target=str(args.target),
+                            fix=(
+                                "Pass an existing JSON snapshot to `--target` "
+                                "or omit `--target` to compare against live metrics."
+                            ),
+                        )
+                    )
+                    return 1
+                target_snap = load_snapshot_from_json(args.target)
+            else:
+                target_bundle = load_or_build_bundle(
+                    garden_dir=args.garden_dir,
+                    workspace_dir=args.workspace,
+                    hooks_logs_dir=args.hooks_dir,
+                    central_docs_dir=args.central_docs,
+                    ebpf_snapshot=args.ebpf_snapshot,
+                    as_of_raw=args.as_of,
+                    short_days=args.short_days,
+                    long_days=args.long_days,
+                    from_snapshot=args.from_snapshot,
+                    local_only=args.local_only,
+                    timeout=args.timeout,
+                )
+                target_snap = target_bundle.snapshot
+
+            diff_res = compute_snapshot_diff(base_snap, target_snap)
+            use_json = args.json or args.format == "json"
+            sys.stdout.write(render_diff_json(diff_res) if use_json else render_diff_markdown(diff_res))
+            if args.fail_on_regression and diff_res.regressions:
+                return 1
+            return 0
+
         bundle = load_or_build_bundle(
             garden_dir=args.garden_dir,
             workspace_dir=args.workspace,
@@ -573,7 +715,10 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
                     format_actionable_error(
                         f"workspace SSOT not accessible at {args.workspace}",
                         target=str(args.workspace / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"),
-                        fix="Verify --workspace points to ~/githubs, or pass --local-only / --from-snapshot for offline sync.",
+                        fix=(
+                            "Verify --workspace points to ~/githubs, "
+                            "or pass --local-only / --from-snapshot for offline sync."
+                        ),
                     )
                 )
                 return 1
@@ -583,12 +728,49 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
                 else args.workspace
             )
             mirror_changed = sync_profile_mirror(args.garden_dir, ws_for_mirror, dry_run=args.dry_run)
+
+            badge_payloads = (
+                {}
+                if (args.no_badges or args.local_only)
+                else build_managed_badges(bundle.catalog, bundle.snapshot)
+            )
+            badges_changed_info = sync_managed_badges(args.garden_dir, badge_payloads, dry_run=args.dry_run)
+            badges_changed = tuple(rel for rel, _ in badges_changed_info)
+
+            # If a brand-new SVG badge file was created on disk, refresh catalog/blocks so README inventory
+            # converges in 1 pass instead of requiring a 2nd sync pass.
+            if not args.dry_run and any(newly_created for _, newly_created in badges_changed_info):
+                bundle = load_or_build_bundle(
+                    garden_dir=args.garden_dir,
+                    workspace_dir=args.workspace,
+                    hooks_logs_dir=args.hooks_dir,
+                    central_docs_dir=args.central_docs,
+                    ebpf_snapshot=args.ebpf_snapshot,
+                    as_of_raw=args.as_of,
+                    short_days=args.short_days,
+                    long_days=args.long_days,
+                    from_snapshot=args.from_snapshot,
+                    local_only=args.local_only,
+                    timeout=args.timeout,
+                )
+                blocks = build_managed_blocks(bundle.catalog, bundle.snapshot)
+
             changed = sync_managed_files(args.garden_dir, blocks, dry_run=args.dry_run)
 
+            snapshot_targets: list[pathlib.Path] = []
             if args.write_snapshot is not None:
+                snapshot_targets.append(args.write_snapshot)
+            if args.update_baseline and not args.dry_run:
+                snapshot_targets.append(args.garden_dir / "snapshots" / "baseline.json")
+
+            if snapshot_targets:
                 post_bundle = (
                     bundle
-                    if (args.dry_run or args.from_snapshot is not None or (not changed and not mirror_changed))
+                    if (
+                        args.dry_run
+                        or args.from_snapshot is not None
+                        or (not changed and not mirror_changed and not badges_changed)
+                    )
                     else load_or_build_bundle(
                         garden_dir=args.garden_dir,
                         workspace_dir=args.workspace,
@@ -603,13 +785,16 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
                         timeout=args.timeout,
                     )
                 )
-                write_bundle_snapshot(post_bundle, args.write_snapshot)
+                for snap_path in snapshot_targets:
+                    write_bundle_snapshot(post_bundle, snap_path)
 
             mode = "dry-run" if args.dry_run else "synced"
             if args.json:
                 changed_entries: list[dict[str, object]] = []
                 if mirror_changed:
                     changed_entries.append({"path": "GITHUB_PROFILE_README.md", "blocks": ["PROFILE_MIRROR"]})
+                for rel in badges_changed:
+                    changed_entries.append({"path": rel, "blocks": ["SVG_BADGE"]})
                 for rel, ids in changed:
                     changed_entries.append({"path": rel, "blocks": list(ids)})
                 payload = {
@@ -621,18 +806,21 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
                     "as_of": bundle.snapshot.generated_at,
                     "changed_count": len(changed_entries),
                     "profile_mirror_changed": mirror_changed,
+                    "badges_changed": list(badges_changed),
                     "changed_files": changed_entries,
                 }
                 sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
                 return 0
 
-            if not mirror_changed and not changed:
+            if not mirror_changed and not badges_changed and not changed:
                 sys.stdout.write(
                     f"garden sync ({mode}): 0 files changed (up-to-date, as_of={bundle.snapshot.generated_at})\n"
                 )
             else:
                 if mirror_changed:
                     sys.stdout.write(f"garden sync ({mode}): GITHUB_PROFILE_README.md [PROFILE_MIRROR]\n")
+                for rel in badges_changed:
+                    sys.stdout.write(f"garden sync ({mode}): {rel} [SVG_BADGE]\n")
                 for rel, ids in changed:
                     sys.stdout.write(f"garden sync ({mode}): {rel} [{', '.join(ids)}]\n")
             return 0

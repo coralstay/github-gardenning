@@ -8,9 +8,10 @@
 # created_date: '2026-12-11'
 # updated_date: '2026-12-11'
 # ---
-# [왜] 기존 `scripts/garden-sync.py` 호출 경로의 하위 호환성을 유지하면서 내부 로직을 `garden.verifier` 단일 구현으로 통합하고 `cli-audit --strict` 계약을 만족시킨다.
-# [동작] 입력: CLI 옵션(--check-only · --dry-run · --with-linters · --json · --timeout · --as-of · --local-only) → 처리: garden.verifier.run_verify() 위임 실행 → 출력: 단계별 PASS/FAIL 요약 또는 --json 순수 JSON(exit 0/1/2/130).
-# [확인] `cli-audit scripts/garden-sync.py --strict`, tests/test_regression.py 및 tests/test_cli_contract.py로 확인.
+# [왜] 기존 `scripts/garden-sync.py` 하위 호환을 유지하면서 내부 로직을 `garden.verifier`로 통합한다.
+# [동작] 입력: CLI 옵션(--check-only · --dry-run · --with-linters · --json · --timeout) →
+#   처리: garden.verifier.run_verify() 위임 실행 → 출력: 요약 또는 --json 순수 JSON(exit 0/1/2/130).
+# [확인] `cli-audit scripts/garden-sync.py --strict`, tests/test_regression.py·test_cli_contract.py로 확인.
 # [한계] ~/githubs 및 ~/central-docs는 읽기 전용으로만 조회하며, git commit·push는 수행하지 않는다.
 """Backwards-compatible executable wrapper delegating to `garden.verifier` (`garden verify`)."""
 
@@ -26,9 +27,9 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from garden import __version__
-from garden.cli import format_actionable_error
-from garden.verifier import (
+from garden import __version__  # noqa: E402
+from garden.cli import format_actionable_error  # noqa: E402
+from garden.verifier import (  # noqa: E402
     DEFAULT_VERIFY_TIMEOUT,
     VerifyOptions,
     render_verify_json,
@@ -52,7 +53,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--garden-dir", type=pathlib.Path, default=REPO_ROOT, help="github-gardenning root")
-    parser.add_argument("--workspace", type=pathlib.Path, default=pathlib.Path.home() / "githubs", help="~/githubs root")
+    parser.add_argument(
+        "--workspace",
+        type=pathlib.Path,
+        default=pathlib.Path.home() / "githubs",
+        help="~/githubs root",
+    )
     parser.add_argument("--central-docs", type=pathlib.Path, default=None, help="~/central-docs dir or MANIFEST.json")
     parser.add_argument(
         "--hooks-dir",
@@ -66,7 +72,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--local-only", action="store_true", help="Run without reading ~/githubs or ~/central-docs")
     parser.add_argument("--dry-run", action="store_true", help="Preview sync without mutating files")
     parser.add_argument("--check-only", action="store_true", help="Skip sync; run strict check + tests + linters only")
-    parser.add_argument("--no-strict-upstream", action="store_true", help="Downgrade upstream warnings from FAIL to WARN")
+    parser.add_argument(
+        "--no-strict-upstream",
+        action="store_true",
+        help="Downgrade upstream warnings from FAIL to WARN",
+    )
     parser.add_argument("--skip-tests", action="store_true", help="Skip unittest discovery")
     parser.add_argument(
         "--with-linters",

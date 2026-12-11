@@ -92,7 +92,7 @@ class TestGardenCliContract(unittest.TestCase):
             self.assertNotIn(TRACEBACK_MARKER, res_ver.stdout + res_ver.stderr)
 
         # Every subcommand of garden-cli.py must provide self-describing --help with Examples
-        for subcmd in ("sync", "check", "report", "metrics", "verify"):
+        for subcmd in ("sync", "check", "report", "metrics", "verify", "diff"):
             res = _run_cli(GARDEN_CLI, [subcmd, "--help"], env_override={"NO_COLOR": "1"})
             self.assertEqual(res.returncode, 0, msg=f"{subcmd} --help failed: {res.stderr}")
             self.assertIn("Examples:", res.stdout, msg=f"{subcmd} --help missing Examples")
@@ -205,8 +205,28 @@ class TestGardenCliContract(unittest.TestCase):
             self.assertEqual(chk_json["tool"], "garden")
             self.assertEqual(chk_json["command"], "check")
             self.assertEqual(chk_json["verdict"], "PASS")
-            self.assertEqual(chk_json["summary"]["passed"], 6)
+            self.assertEqual(chk_json["summary"]["passed"], 7)
             self.assertEqual(chk_json["summary"]["failed"], 0)
+
+            # 3b) diff --base --target --json
+            snap_file = root / "snap.json"
+            res_snap = _run_cli(
+                GARDEN_CLI,
+                ["sync", *common, "--write-snapshot", str(snap_file), "--json"],
+                env_override=force_color_env,
+            )
+            self.assertEqual(res_snap.returncode, 0, msg=res_snap.stderr)
+            res_diff = _run_cli(
+                GARDEN_CLI,
+                ["diff", "--base", str(snap_file), "--target", str(snap_file), "--json", "--fail-on-regression"],
+                env_override=force_color_env,
+            )
+            self.assertEqual(res_diff.returncode, 0, msg=res_diff.stderr)
+            self.assertFalse(ANSI_RE.search(res_diff.stdout + res_diff.stderr))
+            diff_json = json.loads(res_diff.stdout)
+            self.assertEqual(diff_json["tool"], "garden")
+            self.assertEqual(diff_json["command"], "diff")
+            self.assertEqual(diff_json["verdict"], "UNCHANGED")
 
             # 4) report --json
             res_rep = _run_cli(GARDEN_CLI, ["report", *common, "--json"], env_override=force_color_env)

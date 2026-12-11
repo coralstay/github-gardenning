@@ -1,0 +1,62 @@
+# PEP 517 / PEP 518 / PEP 621 project metadata and strict PEP 8 / PEP 257 / PEP 585 / PEP 604 lint configuration.
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "github-gardenning"
+version = "0.1.0"
+description = "Deterministic 3x3 operating matrix, 3-pillar workspace metrics, and integrity gate CLI for coralstay."
+readme = "README.md"
+license = { text = "AGPL-3.0-only" }
+authors = [{ name = "coralstay" }]
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+garden = "garden.cli:main"
+garden-metrics = "metrics.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["garden*", "metrics*"]
+
+[tool.ruff]
+# Keep target-version compatible with system Python 3.9+ while allowing PEP 585/604 via PEP 563 (`from __future__ import annotations`).
+target-version = "py39"
+line-length = 120
+
+[tool.ruff.lint]
+# PEP 8 (E, W, I, N), Pyflakes (F), PEP 585/604 upgrades (UP), Bugbear (B), PEP 257 docstrings (D), Ruff (RUF), TypeError guard (TRY004)
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "N",
+    "UP",
+    "B",
+    "D",
+    "RUF",
+    "TRY004",
+]
+ignore = [
+    # Allow intentional Unicode symbols (①..⑨, ×, —) and Korean typography in docstrings/reports
+    "RUF001",
+    "RUF002",
+    "RUF003",
+    # Allow compact single-line summary docstrings without blank line before class body (PEP 257 D203/D213 conflicts)
+    "D203",
+    "D213",
+    # Allow internal/private helper functions without mandatory docstrings when self-evident
+    "D103",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["D100", "D101", "D102", "D103", "D104", "E501"]
+"metrics/renderer.py" = ["E501"]
+"garden/markers.py" = ["E501"]
+"garden/diff.py" = ["E501"]

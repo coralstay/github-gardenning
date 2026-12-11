@@ -1,14 +1,15 @@
 # ---
 # title: metrics-models
-# description: 3대 관측 기둥(git log · Claude 훅 · eBPF), central-docs MANIFEST 입력, 3×3 매트릭스 판정 결과를 표현하는 불변 데이터 모델
+# description: 3대 관측 기둥·MANIFEST 입력·3×3 매트릭스 판정 결과를 표현하는 불변 데이터 모델
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
-# [왜] 수집기·매트릭스 판정기·렌더러가 비정형 dict로 결합되면 필드 누락이나 타입 드리프트가 조용히 퍼진다.
-# [동작] 입력: 각 수집기·분류기 산출 값 → 처리: frozen dataclass 불변 계약으로 캡슐화 및 직렬화(to_dict/from_dict) 제공 → 출력: 타입이 고정된 스냅샷 모델.
+# [왜] 수집기·매트릭스 판정기·렌더러가 비정형 dict로 결합되면 필드 누락이나 타입 드리프트가 퍼진다.
+# [동작] 입력: 수집기·분류기 산출 값 → 처리: frozen dataclass 불변 계약 캡슐화 및
+#   to_dict/from_dict 직렬화 제공 → 출력: 타입이 고정된 스냅샷 모델.
 # [확인] tests/test_metrics.py 및 tests/test_regression.py 직렬화·불변성 라운드트립 테스트로 확인.
 # [한계] 스키마 버전 관리는 단순 문자열(schema_version)로 두며 외부 JSON Schema 검증기는 의존하지 않는다.
 """Immutable data contracts shared across collectors, matrix classifier, and renderers."""

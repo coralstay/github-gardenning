@@ -1,14 +1,16 @@
 # ---
 # title: ebpf-collector
-# description: 기둥 C 수집기 — ebpf-wire-to-code-tracer 실운영 타겟 JSON 스냅샷 기반 R_net·R_tail·R_verdict 산출 및 미연결 정직 표기
+# description: 기둥 C 수집기 — eBPF JSON 스냅샷 기반 R_net·R_tail·R_verdict 산출 및 미연결 표기
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
-# [왜] 26 ebpf-wire-to-code-tracer와 24 react-next-spring-postgresql-terraform-aws가 아직 연결되지 않은 상태에서 가짜 0%를 출력하면 안 되며, 명시적으로 지정한 스냅샷 파일이 없거나 깨져 있으면 조용히 넘기지 않아야 한다.
-# [동작] 입력: 선택적 krayctl 요약 JSON 경로 → 처리: 경로 미지정 시 not_connected(None) 반환, 경로 지정 시 파일 실재·JSON 객체 구조 검증 후 R_net·R_tail·R_verdict 계산 → 출력: EbpfMetrics 불변 모델.
+# [왜] eBPF 타겟 미연결 상태에서 가짜 0%를 출력하면 안 되며, 명시 지정 스냅샷이 없거나 깨지면
+#   조용히 넘기지 않고 실패해야 한다.
+# [동작] 입력: 선택적 krayctl 요약 JSON 경로 → 처리: 미지정 시 not_connected 반환, 지정 시
+#   실재·JSON 객체 검증 후 R_net·R_tail·R_verdict 계산 → 출력: EbpfMetrics 불변 모델.
 # [확인] tests/test_metrics.py 및 tests/test_regression.py 미연결·정상·없는 경로·배열 JSON 테스트로 확인.
 # [한계] 실시간 데몬 스트리밍은 다루지 않으며 ebpf DRAFT-4 완료 후 생성되는 정적 JSON 스냅샷 계약만 읽는다.
 """Pillar C collector: runtime eBPF fault & tail-latency adapter (honest not-connected fallback)."""

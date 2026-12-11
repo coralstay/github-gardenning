@@ -223,8 +223,8 @@ class TestDeterminismRegressions(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(garden_main(["sync", *common]), 0)
 
-            # Commit synced docs with docs(sync): even at a later timestamp
-            _git(garden, ["add", "README.md", "PROJECT_LIMITS_AND_IDEAS.md", "CLAUDE_HANDOFF.md"])
+            # Commit synced docs & generated badges with docs(sync): even at a later timestamp
+            _git(garden, ["add", "README.md", "PROJECT_LIMITS_AND_IDEAS.md", "CLAUDE_HANDOFF.md", "badges/"])
             _git(
                 garden,
                 ["commit", "-q", "-m", "docs(sync): publish deterministic snapshot"],
@@ -236,7 +236,7 @@ class TestDeterminismRegressions(unittest.TestCase):
             with redirect_stdout(out_post):
                 rc_post = garden_main(["check", *common, "--strict-upstream"])
             self.assertEqual(rc_post, 0, msg=out_post.getvalue())
-            self.assertIn("6 passed, 0 warned, 0 failed", out_post.getvalue())
+            self.assertIn("7 passed, 0 warned, 0 failed", out_post.getvalue())
 
             # Uncommitted WIP files or uncommitted drafts in a sibling repo MUST NOT break garden check!
             factory = ws / "coralstay-software-factory"
@@ -265,7 +265,7 @@ class TestDeterminismRegressions(unittest.TestCase):
             # Re-sync + commit docs(sync): -> check MUST pass again (exit 0)
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(garden_main(["sync", *common]), 0)
-            _git(garden, ["add", "README.md", "PROJECT_LIMITS_AND_IDEAS.md", "CLAUDE_HANDOFF.md"])
+            _git(garden, ["add", "README.md", "PROJECT_LIMITS_AND_IDEAS.md", "CLAUDE_HANDOFF.md", "badges/"])
             _git(
                 garden,
                 ["commit", "-q", "-m", "docs(sync): refresh after real feature"],
@@ -291,7 +291,7 @@ class TestDeterminismRegressions(unittest.TestCase):
             ]
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(garden_main(["sync", *common]), 0)
-            _git(garden, ["add", "README.md", "PROJECT_LIMITS_AND_IDEAS.md", "CLAUDE_HANDOFF.md"])
+            _git(garden, ["add", "README.md", "PROJECT_LIMITS_AND_IDEAS.md", "CLAUDE_HANDOFF.md", "badges/"])
             _git(
                 garden,
                 ["commit", "-q", "-m", "docs(sync): initial sync"],
@@ -494,11 +494,37 @@ class TestDeterminismRegressions(unittest.TestCase):
             for fp in sorted((REPO_ROOT / folder).rglob("*.py")):
                 if "__pycache__" not in fp.parts:
                     py_files.append(fp)
-        self.assertGreaterEqual(len(py_files), 18)
+        self.assertGreaterEqual(len(py_files), 20)
         for fp in py_files:
-            head = "\n".join(fp.read_text(encoding="utf-8").splitlines()[:20])
+            head = "\n".join(fp.read_text(encoding="utf-8").splitlines()[:30])
             for marker in ("# ---", "# [왜]", "# [동작]", "# [확인]", "# [한계]"):
                 self.assertIn(marker, head, msg=f"{fp.relative_to(REPO_ROOT)} missing `{marker}`")
+
+    def test_pyproject_toml_pep621_metadata_and_pep_reference_present(self) -> None:
+        """PEP 517/518/621 pyproject.toml and ref/PEP_REFERENCE.md must exist with consistent version."""
+        from garden import __version__ as garden_ver
+        from metrics import __version__ as metrics_ver
+
+        pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn("[build-system]", pyproject)
+        self.assertIn("[project]", pyproject)
+        self.assertIn(f'version = "{garden_ver}"', pyproject)
+        self.assertEqual(garden_ver, metrics_ver)
+        self.assertIn('requires-python = ">=3.9"', pyproject)
+        self.assertIn('garden = "garden.cli:main"', pyproject)
+        self.assertTrue((REPO_ROOT / "ref" / "PEP_REFERENCE.md").is_file())
+
+    def test_baseline_snapshot_contains_no_local_user_paths(self) -> None:
+        """Committed snapshots/baseline.json (if present) must be valid GardenBundle JSON without /Users/ paths."""
+        from garden.cli import GardenBundle
+
+        baseline = REPO_ROOT / "snapshots" / "baseline.json"
+        if not baseline.is_file():
+            return
+        raw_text = baseline.read_text(encoding="utf-8")
+        self.assertNotIn("/Users/", raw_text)
+        bundle = GardenBundle.from_dict(json.loads(raw_text))
+        self.assertEqual(bundle.schema_version, "1.0.0")
 
 
 if __name__ == "__main__":

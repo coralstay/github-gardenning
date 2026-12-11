@@ -478,6 +478,165 @@ class TestGardenPipeline(unittest.TestCase):
             self.assertIn("DRAFT-9", handoff)
             self.assertIn("초기 4건 외 최신", handoff)
 
+    def test_badges_generation_drift_detection_and_no_badges_opt_out(self) -> None:
+        from xml.etree import ElementTree
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ws, cd, hooks, garden = _create_fixture(root)
+            (garden / "badges" / "runtime.svg").write_text("<svg>custom-static</svg>\n", encoding="utf-8")
+            common = [
+                "--garden-dir",
+                str(garden),
+                "--workspace",
+                str(ws),
+                "--central-docs",
+                str(cd),
+                "--hooks-dir",
+                str(hooks),
+            ]
+            # --no-badges leaves repos.svg untouched and skips archive.svg creation
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["sync", *common, "--no-badges"]), 0)
+            self.assertEqual((garden / "badges" / "repos.svg").read_text(encoding="utf-8"), "<svg/>\n")
+            self.assertFalse((garden / "badges" / "archive.svg").exists())
+
+            # Default sync generates both managed SVG badges in 1 pass and leaves static runtime.svg intact
+            out_s1 = io.StringIO()
+            with redirect_stdout(out_s1):
+                self.assertEqual(main(["sync", *common]), 0)
+            self.assertIn("badges/repos.svg", out_s1.getvalue())
+            self.assertIn("badges/archive.svg", out_s1.getvalue())
+            self.assertEqual((garden / "badges" / "runtime.svg").read_text(encoding="utf-8"), "<svg>custom-static</svg>\n")
+
+            # Valid XML and 2nd pass changes 0 files
+            for rel in ("badges/repos.svg", "badges/archive.svg"):
+                svg_text = (garden / rel).read_text(encoding="utf-8")
+                ElementTree.fromstring(svg_text)
+            out_s2 = io.StringIO()
+            with redirect_stdout(out_s2):
+                self.assertEqual(main(["sync", *common]), 0)
+            self.assertIn("0 files changed", out_s2.getvalue())
+
+            # Corrupting or drifting a managed badge causes check FAIL
+            (garden / "badges" / "repos.svg").write_text("<svg>stale</svg>\n", encoding="utf-8")
+            (garden / "badges" / "archive.svg").write_text("<not-valid-xml", encoding="utf-8")
+            out_chk = io.StringIO()
+            with redirect_stdout(out_chk):
+                self.assertEqual(main(["check", *common]), 1)
+            self.assertIn("[FAIL] badges.drift", out_chk.getvalue())
+            self.assertIn("badges/repos.svg", out_chk.getvalue())
+            self.assertIn("badges/archive.svg", out_chk.getvalue())
+
+    def test_todo_index_sync_and_card_linting(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ws, cd, hooks, garden = _create_fixture(root)
+            todo_dir = garden / "todo"
+            todo_dir.mkdir()
+            (todo_dir / "README.md").write_text(
+                "# Todo\n\n<!-- AUTO:BEGIN TODO_INDEX -->\nstale\n<!-- AUTO:END TODO_INDEX -->\n",
+                encoding="utf-8",
+            )
+            (todo_dir / "001-sample.md").write_text(
+                "---\nid: TODO-001\ntitle: 샘플 과제\nstatus: open\npriority: high\nowner: antigravity\ntarget_repo: demo\n---\n"
+                "# 샘플\n[back](../README.md)\n",
+                encoding="utf-8",
+            )
+            (todo_dir / "999-ignored.md.bak").write_text("MUST NOT BE READ\n", encoding="utf-8")
+            common = [
+                "--garden-dir",
+                str(garden),
+                "--workspace",
+                str(ws),
+                "--central-docs",
+                str(cd),
+                "--hooks-dir",
+                str(hooks),
+            ]
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["sync", *common]), 0)
+            todo_idx = (todo_dir / "README.md").read_text(encoding="utf-8")
+            self.assertIn("TODO-001", todo_idx)
+            self.assertIn("샘플 과제", todo_idx)
+            self.assertNotIn("999-ignored", todo_idx)
+            self.assertIn("todo/README.md", (garden / "README.md").read_text(encoding="utf-8"))
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["check", *common, "--strict-upstream"]), 0)
+
+            # Broken link or /Users/ path in todo card MUST fail check
+            (todo_dir / "001-sample.md").write_text(
+                "---\nid: TODO-001\ntitle: 샘플 과제\nstatus: open\npriority: high\nowner: antigravity\n---\n"
+                "# 샘플\nBad /Users/alice/secret and [broken](./nope.md)\n",
+                encoding="utf-8",
+            )
+            out_bad = io.StringIO()
+            with redirect_stdout(out_bad):
+                self.assertEqual(main(["check", *common]), 1)
+            self.assertIn("[FAIL] lint.local_absolute_paths", out_bad.getvalue())
+            self.assertIn("[FAIL] lint.relative_links", out_bad.getvalue())
+            self.assertIn("todo/001-sample.md", out_bad.getvalue())
+
+    def test_diff_command_baseline_regression_and_missing_base(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ws, cd, hooks, garden = _create_fixture(root)
+            common = [
+                "--garden-dir",
+                str(garden),
+                "--workspace",
+                str(ws),
+                "--central-docs",
+                str(cd),
+                "--hooks-dir",
+                str(hooks),
+            ]
+            # Missing baseline returns exit 1 with actionable error
+            err_miss = io.StringIO()
+            with redirect_stderr(err_miss):
+                self.assertEqual(main(["diff", *common]), 1)
+            self.assertIn("baseline snapshot not found", err_miss.getvalue())
+            self.assertIn("fix:", err_miss.getvalue())
+
+            # Create baseline via sync --update-baseline
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["sync", *common, "--update-baseline"]), 0)
+            baseline = garden / "snapshots" / "baseline.json"
+            self.assertTrue(baseline.is_file())
+
+            # Diff against identical baseline -> UNCHANGED, exit 0
+            out_same = io.StringIO()
+            with redirect_stdout(out_same):
+                self.assertEqual(main(["diff", *common, "--json", "--fail-on-regression"]), 0)
+            same_data = json.loads(out_same.getvalue())
+            self.assertEqual(same_data["verdict"], "UNCHANGED")
+            self.assertFalse(same_data["has_changes"])
+
+            # Mutate a target snapshot with a quality regression + opensource leak -> REGRESSION
+            degraded = json.loads(baseline.read_text(encoding="utf-8"))
+            degraded["snapshot"]["assignments"][0]["quality_status"] = "healthy"
+            base_copy = root / "base_healthy.json"
+            base_copy.write_text(json.dumps(degraded), encoding="utf-8")
+
+            degraded2 = json.loads(base_copy.read_text(encoding="utf-8"))
+            degraded2["snapshot"]["assignments"][0]["quality_status"] = "rework_alert"
+            degraded2["snapshot"]["assignments"][0]["cell_id"] = "③"
+            degraded2["snapshot"]["assignments"][0]["is_warning"] = True
+            degraded2["snapshot"]["central_docs"]["opensource_leak_files"] = 5
+            target_bad = root / "target_regressed.json"
+            target_bad.write_text(json.dumps(degraded2), encoding="utf-8")
+
+            out_reg = io.StringIO()
+            with redirect_stdout(out_reg):
+                rc_reg = main(
+                    ["diff", "--base", str(base_copy), "--target", str(target_bad), "--json", "--fail-on-regression"]
+                )
+            self.assertEqual(rc_reg, 1)
+            reg_data = json.loads(out_reg.getvalue())
+            self.assertEqual(reg_data["verdict"], "REGRESSION")
+            self.assertGreaterEqual(reg_data["summary"]["regressions"], 2)
+            self.assertEqual(reg_data["opensource_leak_delta"], 5)
+
     def test_check_catches_abs_path_broken_link_mirror_drift_and_strict_upstream(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)

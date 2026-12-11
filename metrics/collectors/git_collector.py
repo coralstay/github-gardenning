@@ -1,14 +1,16 @@
 # ---
 # title: git-collector
-# description: 기둥 A 수집기 — git log 기반 실질 변경 빈도(W_d), 절차 비중(O_proc), 질 지표(Q_fix), 동시 변경 결합도(K_30·J_30) 실측
+# description: 기둥 A 수집기 — git log 기반 W_d·O_proc·Q_fix·동시 변경 결합도(K_30·J_30) 실측
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
-# [왜] 전체 커밋 수만 세면 Backlog.md 절차 메타 커밋(71~94%)과 자동 문서 동기화 커밋(docs(sync):)이 변경 빈도와 결함 비율을 왜곡하고 커밋 직후 자기 참조 드리프트를 만든다.
-# [동작] 입력: RepoSpec 목록·기준 시각(as_of)·단기/장기 일수 → 처리: 읽기 전용 git log(--until=as_of) 실행 후 docs(sync): 커밋을 제외하고 절차 커밋(P_d)·실질 작업(W_d)·수정 커밋(F_d)을 분리해 W_d·O_proc·Q_fix·K_d·J_d 계산 → 출력: RepoMetric·CoChangePair 튜플.
+# [왜] 전체 커밋 수만 세면 절차 메타 커밋과 docs(sync): 커밋이 변경 빈도·결함 비율을 왜곡하고
+#   커밋 직후 자기 참조 드리프트를 만든다.
+# [동작] 입력: RepoSpec 목록·as_of·단기/장기 일수 → 처리: 읽기 전용 git log 실행 후 docs(sync):를
+#   제외하고 P_d·W_d·F_d를 분리해 W_d·O_proc·Q_fix·K_d·J_d 계산 → 출력: RepoMetric·CoChangePair.
 # [확인] tests/test_metrics.py 및 tests/test_regression.py 임시 git 저장소·시점 고정·커밋 후 불변성 회귀 테스트로 검증.
 # [한계] Q_fix는 커밋 메시지 접두어(fix:/revert:) 규약 준수도에 의존하는 로컬 프록시이며 프로덕션 장애율과 다르다.
 """Pillar A collector: effective commit frequency, process overhead, rework quality, and co-change."""

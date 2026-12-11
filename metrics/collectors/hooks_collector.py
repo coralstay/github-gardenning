@@ -1,16 +1,17 @@
 # ---
 # title: hooks-collector
-# description: 기둥 B 수집기 — ~/.claude/hooks-logs/ 기반 도구 실패율(E_tool), 계획 위반률(V_plan), 초안 승격률(P_draft), 물리 차단률(B_hook) 집계
+# description: 기둥 B 수집기 — ~/.claude/hooks-logs/ 기반 E_tool·V_plan·P_draft·B_hook 집계
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
 # [왜] git log만으로는 커밋 전에 에이전트가 겪은 도구 실패·계획 누락·훅 물리 차단 마찰을 볼 수 없다.
-# [동작] 입력: hooks-logs 디렉터리 경로 및 선택적 기준 시각(as_of) → 처리: as_of 이하의 nerf-receipts.jsonl · pipeline/*.json · 보조 JSONL · 선택적 hook-blocks.jsonl을 읽기 전용 집계하고 동점자 정렬과 소수점 정밀도를 고정 → 출력: HookMetrics 불변 모델.
-# [확인] tests/test_metrics.py 및 tests/test_regression.py 합성 JSONL·pipeline as_of 컷오프·빈 파일·손상 필드 테스트로 확인.
-# [한계] claude-code-agile-hooks DRAFT-15가 구현되기 전에는 hook-blocks.jsonl이 없어 B_hook이 None(측정 불가)로 반환된다.
+# [동작] 입력: hooks-logs 경로 및 선택적 as_of → 처리: as_of 이하의 nerf-receipts·pipeline·보조 JSONL·
+#   hook-blocks를 읽기 전용 집계하고 동점자 정렬과 정밀도를 고정 → 출력: HookMetrics 불변 모델.
+# [확인] tests/test_metrics.py·test_regression.py 합성 JSONL·as_of 컷오프·빈/손상 필드 테스트로 확인.
+# [한계] agile-hooks DRAFT-15 구현 전에는 hook-blocks.jsonl이 없어 B_hook이 None(측정 불가)로 남는다.
 """Pillar B collector: Claude Code hook telemetry and friction rates."""
 
 from __future__ import annotations

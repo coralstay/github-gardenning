@@ -1,14 +1,15 @@
 # ---
 # title: metrics-cli
-# description: 3×3 매트릭스 및 3대 관측 지표·central-docs MANIFEST 입력을 계산·출력하는 Python 3.9+ 표준 라이브러리 CLI 진입점
+# description: 3×3 매트릭스 및 3대 지표·MANIFEST 입력을 계산·출력하는 Python 3.9+ CLI 진입점
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
-# [왜] git log·Claude 훅·eBPF 스냅샷·MANIFEST.json을 단일 명령으로 시점 고정 재현 집계해 수동 집계 오류를 없앤다.
-# [동작] 입력: CLI 인자(--workspace · --hooks-dir · --ebpf-snapshot · --central-docs · --as-of · --format markdown|json) → 처리: 수집기 4종과 3×3 분류기 실행 후 렌더러 호출 → 출력: 표준출력(종료 코드 0/1/2).
+# [왜] git log·Claude 훅·eBPF 스냅샷·MANIFEST.json을 단일 명령으로 시점 고정 재현 집계한다.
+# [동작] 입력: CLI 인자(--workspace·--hooks-dir·--ebpf-snapshot·--central-docs·--as-of·--json) →
+#   처리: 수집기 4종과 3×3 분류기 실행 후 렌더러 호출 → 출력: 표준출력(exit 0/1/2).
 # [확인] tests/test_metrics.py 및 tests/test_regression.py CLI·시점 고정·타임존 불변 테스트로 확인.
 # [한계] 읽기 전용 조회 도구이며 원격 fetch나 문서 자동 덮어쓰기는 수행하지 않는다.
 """Command-line interface for componentized workspace metrics."""

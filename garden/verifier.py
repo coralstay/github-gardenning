@@ -1,15 +1,16 @@
 # ---
 # title: garden-verifier
-# description: 프로필 미러·AUTO 마커 2회 멱등 동기화·로컬/UTC 바이트 동일 체크·회귀/프로퍼티 테스트·린트·CLI 계약 감사를 통합 실행하는 검증 엔진
+# description: 프로필 미러·배지·AUTO 2회 멱등 동기화·TZ 검증·테스트·린트 통합 검증 엔진
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
-# [왜] 동기화·멱등성 재확인·크로스 타임존 게이트·테스트·정적 린트·CLI 블랙박스 감사를 개별 실행하면 단계가 누락되거나 비결정 회귀가 숨는다.
-# [동작] 입력: VerifyOptions(대상 경로·옵션·타임아웃·json 여부) → 처리: ① sync 1차 ② sync 2차(0변경 증명) ③ check(로컬 TZ vs TZ=UTC 바이트 동일) ④ unittest ⑤ 선택적 ruff·source-header --strict·cli-audit --strict 실행 → 출력: VerifyReport(사람용 요약 또는 --json 순수 JSON, exit 0/1).
-# [확인] tests/test_regression.py·tests/test_cli_contract.py 서브프로세스 검증 및 `garden verify --with-linters` 실환경 실행으로 확인.
+# [왜] 동기화·멱등성·크로스 타임존 게이트·테스트·린트·CLI 감사를 개별 실행하면 누락·회귀가 숨는다.
+# [동작] 입력: VerifyOptions → 처리: ① sync 1차 ② sync 2차(0변경) ③ 로컬/UTC check ④ unittest →
+#   ⑤ ruff·source-header --strict·cli-audit --strict·actionlint → 출력: VerifyReport(exit 0/1).
+# [확인] tests/test_regression.py·test_cli_contract.py 및 `garden verify --with-linters` 실행으로 확인.
 # [한계] ~/githubs 및 ~/central-docs는 읽기 전용으로만 조회하며, git commit·push는 자동 실행하지 않는다.
 """Multi-stage idempotent sync, cross-TZ invariance, test, and linter verification engine."""
 
@@ -48,6 +49,7 @@ class VerifyReport:
     stages: tuple[VerifyStage, ...]
 
     def to_dict(self) -> dict[str, object]:
+        """Serialize VerifyReport with stage summary counts and verdict."""
         passed = sum(1 for s in self.stages if s.status == "PASS")
         failed = sum(1 for s in self.stages if s.status == "FAIL")
         skipped = sum(1 for s in self.stages if s.status == "SKIP")
@@ -180,7 +182,8 @@ def run_verify(opts: VerifyOptions, stream_text: bool = True) -> VerifyReport:
             _emit_err(err1)
             stages.append(VerifyStage("sync.pass1", "FAIL", rc1, err1.strip() or out1.strip(), out1, err1))
             return VerifyReport("FAIL", rc1 if rc1 in (1, 2) else 1, tuple(stages))
-        stages.append(VerifyStage("sync.pass1", "PASS", 0, out1.strip().splitlines()[-1] if out1.strip() else "ok", out1, err1))
+        pass1_summary = out1.strip().splitlines()[-1] if out1.strip() else "ok"
+        stages.append(VerifyStage("sync.pass1", "PASS", 0, pass1_summary, out1, err1))
 
         if not opts.dry_run:
             sync_cmd2 = [py, "-m", "garden", "sync", *common]
@@ -220,7 +223,8 @@ def run_verify(opts: VerifyOptions, stream_text: bool = True) -> VerifyReport:
         if rc_loc != 0 or rc_utc != 0:
             _emit_err(err_loc)
             _emit_err(err_utc)
-            detail = (err_loc or err_utc or out_loc or out_utc).strip().splitlines()[-1] if (err_loc or err_utc or out_loc or out_utc).strip() else "check failed"
+            raw_msg = (err_loc or err_utc or out_loc or out_utc).strip()
+            detail = raw_msg.splitlines()[-1] if raw_msg else "check failed"
             stages.append(VerifyStage("check.cross_tz", "FAIL", 1, detail, out_loc, err_loc or err_utc))
             return VerifyReport("FAIL", 1, tuple(stages))
         if out_loc != out_utc:
@@ -229,7 +233,8 @@ def run_verify(opts: VerifyOptions, stream_text: bool = True) -> VerifyReport:
             stages.append(VerifyStage("check.cross_tz", "FAIL", 1, msg, out_loc, out_utc))
             return VerifyReport("FAIL", 1, tuple(stages))
         _emit("     TZ-invariance verified: local stdout == TZ=UTC stdout (byte-exact)\n")
-        stages.append(VerifyStage("check.cross_tz", "PASS", 0, "local stdout == TZ=UTC stdout (byte-exact)", out_loc, ""))
+        tz_ok_msg = "local stdout == TZ=UTC stdout (byte-exact)"
+        stages.append(VerifyStage("check.cross_tz", "PASS", 0, tz_ok_msg, out_loc, ""))
     else:
         _emit("[3/5 check] skipped (--dry-run)\n")
         stages.append(VerifyStage("check.cross_tz", "SKIP", 0, "skipped (--dry-run)"))
@@ -274,6 +279,14 @@ def run_verify(opts: VerifyOptions, stream_text: bool = True) -> VerifyReport:
         ]
         if cli_targets:
             linter_specs.append(("cli-audit", bin_dir / "cli-audit", ["--strict", *cli_targets], False))
+        workflows_dir = REPO_ROOT / ".github" / "workflows"
+        workflow_files = (
+            sorted(str(p) for p in workflows_dir.glob("*.yml")) + sorted(str(p) for p in workflows_dir.glob("*.yaml"))
+            if workflows_dir.is_dir()
+            else []
+        )
+        if workflow_files:
+            linter_specs.append(("actionlint", bin_dir / "actionlint", workflow_files, False))
 
         for label, exe, extra_args, required in linter_specs:
             if not exe.exists():

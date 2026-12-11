@@ -7,8 +7,9 @@
 # created_date: '2026-12-11'
 # updated_date: '2026-12-11'
 # ---
-# [왜] Cox(2008)·Krisper(2021)·Taggart & Wilke(2025)에 따라 3×3 매트릭스는 서열 곱셈이 아니라 비율 척도 임계치와 단조성 불변식으로 판정해야 한다.
-# [동작] 입력: RepoMetric 목록 → 처리: W_7 임계치(0~2 Slow · 3~10 Medium · 11+ Fast)와 파급 범위로 ①~⑨ 배정, Q_fix(15%/25%) 질 판정, 단조성 자체 검증 → 출력: MatrixAssignment 튜플.
+# [왜] Cox(2008)·Krisper(2021)·Taggart & Wilke(2025)에 따라 3×3은 비율 임계치·단조성으로 판정해야 한다.
+# [동작] 입력: RepoMetric 목록 → 처리: W_7 임계치(0~2·3~10·11+)와 파급 범위로 ①~⑨ 배정 및
+#   Q_fix(15%/25%) 질 판정·단조성 자체 검증 → 출력: MatrixAssignment 튜플.
 # [확인] tests/test_metrics.py 9개 셀 전수 매핑·단조성 검증·질 경계값 테스트로 확인.
 # [한계] 신규 스캐폴딩이나 아카이브 일괄 발행 예외 여부는 판정기 내부에서 자동 면제하지 않고 사람 해석에 남긴다.
 """3x3 operating matrix classifier (blast radius x effective frequency W_7) and quality assessor."""
