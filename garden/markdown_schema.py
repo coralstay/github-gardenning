@@ -432,93 +432,49 @@ def _meta_non_empty(meta: dict[str, str | list[str]], key: str) -> bool:
     return False
 
 
-def validate_markdown_document(
-    rel_path: str,
-    text: str,
-    *,
-    strict_since: str = STRICT_SCHEMA_SINCE,
+def _validate_tech_stack_frontmatter(
+    norm: str,
+    meta: dict[str, str | list[str]],
 ) -> list[SchemaViolation]:
-    """Validate one Markdown file against its 9-type schema and common hygiene rules."""
-    norm = rel_path.replace("\\", "/").lstrip("./")
-    doc_type = classify_document(norm, strict_since=strict_since)
-
-    # Allow prompt-methods/*.md to opt into strict prompt schema via frontmatter doc_type: prompt
-    meta, body_start_line, fm_errors = parse_frontmatter(text)
-    if norm.startswith("prompt-methods/") and meta is not None and meta.get("doc_type") == "prompt":
-        doc_type = "prompt"
-
-    if doc_type == "snapshot":
-        return []
-
     violations: list[SchemaViolation] = []
-    for err in fm_errors:
-        violations.append(SchemaViolation(norm, 1, "fm.syntax", err))
-
-    if doc_type == "living":
-        hygiene_v, _, _ = _validate_hygiene(norm, text, body_start_line)
-        violations.extend(hygiene_v)
-        return violations
-
-    # All 7 strict structured document types require valid YAML frontmatter
-    if meta is None:
+    if not (_meta_non_empty(meta, "purls") or _meta_non_empty(meta, "purl")):
         violations.append(
-            SchemaViolation(
-                norm,
-                1,
-                "fm.missing",
-                f"`{doc_type}` document requires YAML frontmatter (generate with `garden new {doc_type} <slug>`)",
-            )
+            SchemaViolation(norm, 1, "fm.required", "missing required frontmatter key `purls` (or `purl`)")
         )
-        hygiene_v, _, _ = _validate_hygiene(norm, text, 1)
-        violations.extend(hygiene_v)
-        return violations
-
-    # 1) doc_type field match
-    declared_type = meta.get("doc_type")
-    if declared_type != doc_type:
-        violations.append(
-            SchemaViolation(
-                norm,
-                1,
-                "fm.doc_type",
-                f"expected `doc_type: {doc_type}`, found {declared_type!r}",
-            )
-        )
-
-    # 2) Common required frontmatter keys
-    for req_key in ("title", "status", "created_date", "updated_date"):
+    for req_key in ("name", "category", "radar_ring", "docs_url"):
         if not _meta_non_empty(meta, req_key):
-            violations.append(SchemaViolation(norm, 1, "fm.required", f"missing required frontmatter key `{req_key}`"))
-
-    # 3) status enum
-    status_val = meta.get("status")
-    allowed_statuses = STATUS_ENUMS.get(doc_type, frozenset())
-    if isinstance(status_val, str) and status_val and status_val not in allowed_statuses:
-        allowed_str = ", ".join(sorted(allowed_statuses))
-        violations.append(
-            SchemaViolation(norm, 1, "fm.status", f"invalid status `{status_val}` (allowed: {allowed_str})")
-        )
-
-    # 4) ISO date format + chronological order
-    created = meta.get("created_date")
-    updated = meta.get("updated_date")
-    created_ok = isinstance(created, str) and _validate_iso_date(created)
-    updated_ok = isinstance(updated, str) and _validate_iso_date(updated)
-    if _meta_non_empty(meta, "created_date") and not created_ok:
-        violations.append(SchemaViolation(norm, 1, "fm.date", f"invalid `created_date`: {created!r} (use YYYY-MM-DD)"))
-    if _meta_non_empty(meta, "updated_date") and not updated_ok:
-        violations.append(SchemaViolation(norm, 1, "fm.date", f"invalid `updated_date`: {updated!r} (use YYYY-MM-DD)"))
-    if created_ok and updated_ok and isinstance(created, str) and isinstance(updated, str) and updated < created:
-        violations.append(
-            SchemaViolation(
-                norm,
-                1,
-                "fm.date_order",
-                f"`updated_date` ({updated}) cannot precede `created_date` ({created})",
+            violations.append(
+                SchemaViolation(norm, 1, "fm.required", f"missing required frontmatter key `{req_key}`")
             )
+    ring = meta.get("radar_ring")
+    if isinstance(ring, str) and ring and ring not in TECH_STACK_RADAR_RINGS:
+        violations.append(
+            SchemaViolation(norm, 1, "fm.radar_ring", f"invalid radar_ring `{ring}` (allowed: adopt, trial, assess, hold)")
         )
+    cat = meta.get("category")
+    if isinstance(cat, str) and cat and cat not in TECH_STACK_CATEGORIES:
+        allowed_cats = ", ".join(sorted(TECH_STACK_CATEGORIES))
+        violations.append(
+            SchemaViolation(norm, 1, "fm.category", f"invalid category `{cat}` (allowed: {allowed_cats})")
+        )
+    for url_key in ("docs_url", "github_url"):
+        uval = meta.get(url_key)
+        if isinstance(uval, str) and uval and not uval.startswith(("http://", "https://")):
+            violations.append(
+                SchemaViolation(norm, 1, "fm.url", f"`{url_key}` must start with https:// (got {uval!r})")
+            )
+    return violations
 
-    # 5) Type-specific frontmatter & filename consistency
+
+def _validate_type_frontmatter(
+    norm: str,
+    doc_type: str,
+    meta: dict[str, str | list[str]],
+    *,
+    created: str | list[str] | None,
+    created_ok: bool,
+) -> list[SchemaViolation]:
+    violations: list[SchemaViolation] = []
     if doc_type in ("decision", "note", "prompt", "retrospective"):
         if not _meta_non_empty(meta, "target_repos"):
             violations.append(
@@ -538,32 +494,7 @@ def validate_markdown_document(
         if not _meta_non_empty(meta, "owner"):
             violations.append(SchemaViolation(norm, 1, "fm.required", "missing required frontmatter key `owner`"))
     elif doc_type == "tech-stack":
-        if not (_meta_non_empty(meta, "purls") or _meta_non_empty(meta, "purl")):
-            violations.append(
-                SchemaViolation(norm, 1, "fm.required", "missing required frontmatter key `purls` (or `purl`)")
-            )
-        for req_key in ("name", "category", "radar_ring", "docs_url"):
-            if not _meta_non_empty(meta, req_key):
-                violations.append(
-                    SchemaViolation(norm, 1, "fm.required", f"missing required frontmatter key `{req_key}`")
-                )
-        ring = meta.get("radar_ring")
-        if isinstance(ring, str) and ring and ring not in TECH_STACK_RADAR_RINGS:
-            violations.append(
-                SchemaViolation(norm, 1, "fm.radar_ring", f"invalid radar_ring `{ring}` (allowed: adopt, trial, assess, hold)")
-            )
-        cat = meta.get("category")
-        if isinstance(cat, str) and cat and cat not in TECH_STACK_CATEGORIES:
-            allowed_cats = ", ".join(sorted(TECH_STACK_CATEGORIES))
-            violations.append(
-                SchemaViolation(norm, 1, "fm.category", f"invalid category `{cat}` (allowed: {allowed_cats})")
-            )
-        for url_key in ("docs_url", "github_url"):
-            uval = meta.get(url_key)
-            if isinstance(uval, str) and uval and not uval.startswith(("http://", "https://")):
-                violations.append(
-                    SchemaViolation(norm, 1, "fm.url", f"`{url_key}` must start with https:// (got {uval!r})")
-                )
+        violations.extend(_validate_tech_stack_frontmatter(norm, meta))
     elif doc_type == "todo":
         for req_key in ("id", "priority", "owner", "target_repo"):
             if not _meta_non_empty(meta, req_key):
@@ -582,11 +513,17 @@ def validate_markdown_document(
             violations.append(
                 SchemaViolation(norm, 1, "fm.priority", f"invalid priority `{prio}` (allowed: high, medium, low)")
             )
+    return violations
 
-    # 6) Hygiene + required H2 sections
-    hygiene_v, h2_headings, has_table = _validate_hygiene(norm, text, body_start_line)
-    violations.extend(hygiene_v)
 
+def _validate_required_sections(
+    norm: str,
+    doc_type: str,
+    body_start_line: int,
+    h2_headings: list[str],
+    has_table: bool,
+) -> list[SchemaViolation]:
+    violations: list[SchemaViolation] = []
     for label, pattern in REQUIRED_H2_PATTERNS.get(doc_type, ()):
         if not any(pattern.search(h) for h in h2_headings):
             violations.append(
@@ -597,7 +534,6 @@ def validate_markdown_document(
                     f"`{doc_type}` document is missing required H2 section matching {label}",
                 )
             )
-
     if doc_type == "reference":
         if not h2_headings:
             violations.append(
@@ -612,7 +548,94 @@ def validate_markdown_document(
                     "`reference` document must contain at least one Markdown reference table",
                 )
             )
+    return violations
 
+
+def validate_markdown_document(
+    rel_path: str,
+    text: str,
+    *,
+    strict_since: str = STRICT_SCHEMA_SINCE,
+) -> list[SchemaViolation]:
+    """Validate one Markdown file against its 10-type schema and common hygiene rules."""
+    norm = rel_path.replace("\\", "/").lstrip("./")
+    doc_type = classify_document(norm, strict_since=strict_since)
+
+    # Allow prompt-methods/*.md to opt into strict prompt schema via frontmatter doc_type: prompt
+    meta, body_start_line, fm_errors = parse_frontmatter(text)
+    if norm.startswith("prompt-methods/") and meta is not None and meta.get("doc_type") == "prompt":
+        doc_type = "prompt"
+
+    if doc_type == "snapshot":
+        return []
+
+    violations: list[SchemaViolation] = [SchemaViolation(norm, 1, "fm.syntax", err) for err in fm_errors]
+
+    if doc_type == "living":
+        hygiene_v, _, _ = _validate_hygiene(norm, text, body_start_line)
+        violations.extend(hygiene_v)
+        return violations
+
+    # All 8 strict structured document types require valid YAML frontmatter
+    if meta is None:
+        violations.append(
+            SchemaViolation(
+                norm,
+                1,
+                "fm.missing",
+                f"`{doc_type}` document requires YAML frontmatter (generate with `garden new {doc_type} <slug>`)",
+            )
+        )
+        hygiene_v, _, _ = _validate_hygiene(norm, text, 1)
+        violations.extend(hygiene_v)
+        return violations
+
+    # 1) doc_type field match
+    declared_type = meta.get("doc_type")
+    if declared_type != doc_type:
+        violations.append(
+            SchemaViolation(norm, 1, "fm.doc_type", f"expected `doc_type: {doc_type}`, found {declared_type!r}")
+        )
+
+    # 2) Common required frontmatter keys + status enum
+    for req_key in ("title", "status", "created_date", "updated_date"):
+        if not _meta_non_empty(meta, req_key):
+            violations.append(SchemaViolation(norm, 1, "fm.required", f"missing required frontmatter key `{req_key}`"))
+
+    status_val = meta.get("status")
+    allowed_statuses = STATUS_ENUMS.get(doc_type, frozenset())
+    if isinstance(status_val, str) and status_val and status_val not in allowed_statuses:
+        allowed_str = ", ".join(sorted(allowed_statuses))
+        violations.append(
+            SchemaViolation(norm, 1, "fm.status", f"invalid status `{status_val}` (allowed: {allowed_str})")
+        )
+
+    # 3) ISO date format + chronological order
+    created = meta.get("created_date")
+    updated = meta.get("updated_date")
+    created_ok = isinstance(created, str) and _validate_iso_date(created)
+    updated_ok = isinstance(updated, str) and _validate_iso_date(updated)
+    if _meta_non_empty(meta, "created_date") and not created_ok:
+        violations.append(SchemaViolation(norm, 1, "fm.date", f"invalid `created_date`: {created!r} (use YYYY-MM-DD)"))
+    if _meta_non_empty(meta, "updated_date") and not updated_ok:
+        violations.append(SchemaViolation(norm, 1, "fm.date", f"invalid `updated_date`: {updated!r} (use YYYY-MM-DD)"))
+    if created_ok and updated_ok and isinstance(created, str) and isinstance(updated, str) and updated < created:
+        violations.append(
+            SchemaViolation(
+                norm,
+                1,
+                "fm.date_order",
+                f"`updated_date` ({updated}) cannot precede `created_date` ({created})",
+            )
+        )
+
+    # 4) Type-specific frontmatter & filename consistency
+    violations.extend(_validate_type_frontmatter(norm, doc_type, meta, created=created, created_ok=created_ok))
+
+    # 5) Hygiene + required H2 sections
+    hygiene_v, h2_headings, has_table = _validate_hygiene(norm, text, body_start_line)
+    violations.extend(hygiene_v)
+    violations.extend(_validate_required_sections(norm, doc_type, body_start_line, h2_headings, has_table))
     return violations
 
 

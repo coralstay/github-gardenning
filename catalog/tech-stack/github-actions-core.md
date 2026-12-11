@@ -1,6 +1,6 @@
 ---
 doc_type: tech-stack
-purls: [pkg:github/actions/checkout, pkg:github/actions/setup-python, pkg:github/actions/upload-artifact, pkg:github/actions/configure-pages, pkg:github/actions/upload-pages-artifact, pkg:github/actions/deploy-pages]
+purls: [pkg:github/actions/checkout, pkg:github/actions/setup-python, pkg:github/actions/upload-artifact, pkg:github/actions/download-artifact, pkg:github/actions/configure-pages, pkg:github/actions/upload-pages-artifact, pkg:github/actions/deploy-pages]
 name: GitHub Actions Core
 title: GitHub Actions 공식 코어 액션군 (SHA 핀닝 · Pages CD)
 category: ci-tool

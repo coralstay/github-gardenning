@@ -11,9 +11,11 @@
 #   클린 Linux 러너에서 결정론적으로 차단하고, 실패 시 JSON 아티팩트로 에이전트 자가 수정(Self-Annealing)을 지원한다.
 #   전체 결정 근거: 2026-12-12-ci-cd-and-markdown-governance-decision.md · 운영 절차: runbooks/ci-operations.md.
 # [동작] 입력: paths 필터 일치 push/PR 또는 workflow_dispatch → 처리:
-#   ① static-and-security(.tool-versions SSOT: ruff · mypy · vulture · gitleaks · 에이전트 가드레일)
-#   ② fast-gate(.tool-versions + 3.9 하한선 병렬: py_compile · 오프라인 재생 · TZ=UTC diff · 빠른 단위/스키마/계약 테스트 + 요약/JSON 아티팩트)
-#   ③ deep-gate(.tool-versions + 3.9 하한선 병렬: 15대 프로퍼티 불변식 + 다중 커밋 회귀 테스트) → 출력: exit 0/1.
+#   ① static-and-security(.tool-versions SSOT: ruff(PEP+Bandit S+McCabe C901)·mypy·vulture·zizmor·actionlint·gitleaks·에이전트 가드레일)
+#   ② fast-gate(.tool-versions + 3.9 하한선 병렬: py_compile·오프라인 재생·TZ=UTC diff·자체 스택 100% 큐레이션(--check-uncurated)·AST 피트니스·변이 자가검증·커버리지>=80% + 요약/JSON 아티팩트)
+#   ③ deep-gate(.tool-versions + 3.9 하한선 병렬: 17대 프로퍼티 불변식 + 다중 커밋 회귀 테스트)
+#   ④ package-smoke(G7: PEP 517 wheel/sdist 빌드 + 격리 venv --no-deps 설치 스모크 테스트 + 불변 아티팩트/SBOM)
+#   ⑤ slsa-attest(G12: main push 한정 SLSA Level 2 빌드 증명 암호 서명) → 출력: exit 0/1.
 # [확인] actionlint 0건, tests/test_garden.py CI 계약 테스트, GitHub Actions 실제 실행 통과로 확인.
 # [한계] ~/githubs·~/central-docs 실데이터 수집과 source-header/cli-audit는 로컬 `garden verify --with-linters` 전담.
 name: CI
@@ -34,7 +36,7 @@ on:
       - "badges/**"
       - "pyproject.toml"
       - ".tool-versions"
-      - ".github/workflows/ci.yml"
+      - ".github/workflows/**"
       - ".github/dependabot.yml"
       - "README.md"
       - "PROJECT_LIMITS_AND_IDEAS.md"
@@ -60,7 +62,7 @@ on:
       - "badges/**"
       - "pyproject.toml"
       - ".tool-versions"
-      - ".github/workflows/ci.yml"
+      - ".github/workflows/**"
       - ".github/dependabot.yml"
       - "README.md"
       - "PROJECT_LIMITS_AND_IDEAS.md"
@@ -87,19 +89,20 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout repository (full history for gitleaks)
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Python from .tool-versions (SSOT)
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: ".tool-versions"
 
-      - name: Install static analysis tools (ruff, mypy, vulture)
-        run: python3 -m pip install --quiet ruff mypy vulture
+      - name: Install static and workflow security tools (ruff, mypy, vulture, zizmor, actionlint-py)
+        run: python3 -m pip install --quiet ruff mypy vulture zizmor actionlint-py
 
-      - name: Run ruff PEP 8/257/585/604 check
+      - name: Run ruff PEP 8/257/585/604 + Bandit (S) + McCabe (C901) check
         run: ruff check garden-cli.py metrics garden stack scripts tests
 
       - name: Run mypy static type check (PEP 484)
@@ -107,6 +110,12 @@ jobs:
 
       - name: Run vulture dead-code check
         run: vulture --min-confidence 80 garden-cli.py metrics garden stack scripts tests
+
+      - name: Run zizmor GitHub Actions supply-chain security audit
+        run: zizmor .github/workflows
+
+      - name: Run actionlint workflow syntax and expression check
+        run: actionlint .github/workflows/*.yml
 
       - name: Agent reward-hacking and quarantine guardrail
         run: |
@@ -118,11 +127,20 @@ jobs:
           if bak_tracked:
               sys.exit(f"FAIL: quarantined .bak file tracked in git: {bak_tracked}")
 
+          fitness_test = root / "tests" / "test_fitness_and_mutation.py"
+          if not fitness_test.is_file() or fitness_test.stat().st_size < 500:
+              sys.exit("FAIL: required G1/G5 tests/test_fitness_and_mutation.py missing or emptied")
+
           test_funcs = 0
+          assert_calls = 0
           for p in sorted((root / "tests").glob("test_*.py")):
-              test_funcs += len(re.findall(r"^\s+def test_", p.read_text(encoding="utf-8"), re.M))
-          if test_funcs < 60:
-              sys.exit(f"FAIL: test count floor breached ({test_funcs} < 60)")
+              content = p.read_text(encoding="utf-8")
+              test_funcs += len(re.findall(r"^\s+def test_", content, re.M))
+              assert_calls += len(re.findall(r"\bself\.assert[A-Za-z0-9_]*\(", content))
+          if test_funcs < 75:
+              sys.exit(f"FAIL: test count floor breached ({test_funcs} < 75)")
+          if assert_calls < 500:
+              sys.exit(f"FAIL: assertion density floor breached ({assert_calls} < 500)")
 
           noqa_count = 0
           type_ignore_count = 0
@@ -135,9 +153,12 @@ jobs:
               type_ignore_count += len(re.findall(r"#\s*type:\s*ignore\b", txt))
           if noqa_count > 6:
               sys.exit(f"FAIL: excessive inline # noqa suppressions ({noqa_count} > 6)")
-          if type_ignore_count > 2:
-              sys.exit(f"FAIL: excessive inline # type: ignore suppressions ({type_ignore_count} > 2)")
-          print(f"OK: guardrails passed (tests={test_funcs}, noqa={noqa_count}, type_ignore={type_ignore_count}, bak=0)")
+          if type_ignore_count > 0:
+              sys.exit(f"FAIL: inline # type: ignore suppressions forbidden ({type_ignore_count} > 0)")
+          print(
+              f"OK: guardrails passed (tests={test_funcs}, asserts={assert_calls}, "
+              f"noqa={noqa_count}, type_ignore={type_ignore_count}, bak=0)"
+          )
           PY
 
       - name: Run gitleaks secret scan
@@ -166,17 +187,19 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python from .tool-versions (SSOT)
         if: matrix.python-version-file != ''
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: ${{ matrix.python-version-file }}
 
       - name: Set up Python ${{ matrix.python-version }} (decision-26 floor)
         if: matrix.python-version != ''
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -199,13 +222,27 @@ jobs:
           diff -u /tmp/ci-artifacts/check-local.json /tmp/ci-artifacts/check-utc.json
           ./garden-cli.py diff --base snapshots/baseline.json --target snapshots/baseline.json --json --fail-on-regression > /tmp/ci-artifacts/diff.json
           ./garden-cli.py build-site --from-snapshot snapshots/baseline.json --out /tmp/ci-site --json > /tmp/ci-artifacts/site.json
-          ./garden-cli.py stack --local-only --format cyclonedx > /tmp/ci-artifacts/sbom-local.json
+          ./garden-cli.py stack --local-only --check-uncurated --format cyclonedx > /tmp/ci-artifacts/sbom-local.json
 
-      - name: Run fast unit, Markdown schema, stack, CLI contract & reconciler tests
+      - name: Install coverage tool (pinned Python only)
+        if: matrix.slug == 'py-pinned'
+        run: python3 -m pip install --quiet coverage
+
+      - name: Run fast unit, fitness, mutation, schema, stack, CLI & reconciler tests (with coverage >= 80%)
+        if: matrix.slug == 'py-pinned'
         env:
           NO_COLOR: "1"
         run: |
-          python3 -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile -v
+          coverage run --source=garden,metrics,stack -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile tests.test_fitness_and_mutation -v
+          coverage report -m --fail-under=80
+          coverage json -o /tmp/ci-artifacts/coverage.json
+
+      - name: Run fast unit, fitness, mutation, schema, stack, CLI & reconciler tests (pure stdlib on 3.9)
+        if: matrix.slug != 'py-pinned'
+        env:
+          NO_COLOR: "1"
+        run: |
+          python3 -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile tests.test_fitness_and_mutation -v
 
       - name: Publish Step Summary for humans and agents
         if: always()
@@ -227,11 +264,40 @@ jobs:
                   lines.append(f"| `{row['check_id']}` | `{row['status']}` | {row['summary']} |")
               with open(summary_path, "a", encoding="utf-8") as fh:
                   fh.write("\n".join(lines) + "\n")
+
+          cov_file = pathlib.Path("/tmp/ci-artifacts/coverage.json")
+          if summary_path and cov_file.is_file():
+              cov = json.loads(cov_file.read_text(encoding="utf-8"))
+              totals = cov.get("totals", {})
+              pkg_stats = {}
+              for fpath, info in cov.get("files", {}).items():
+                  pkg = fpath.split("/")[0]
+                  s = info.get("summary", {})
+                  cur = pkg_stats.setdefault(pkg, [0, 0])
+                  cur[0] += int(s.get("covered_lines", 0))
+                  cur[1] += int(s.get("num_statements", 0))
+              clines = [
+                  "",
+                  f"### Core Coverage Summary (`{totals.get('percent_covered_display', '?')}%` · floor `>= 80%`)",
+                  "",
+                  "| Package | Covered | Statements | Coverage |",
+                  "| :--- | ---: | ---: | ---: |",
+              ]
+              for pkg in sorted(pkg_stats):
+                  hit, total = pkg_stats[pkg]
+                  pct = (100.0 * hit / total) if total else 100.0
+                  clines.append(f"| `{pkg}/` | {hit} | {total} | `{pct:.1f}%` |")
+              clines.append(
+                  f"| **TOTAL** | **{totals.get('covered_lines', 0)}** | "
+                  f"**{totals.get('num_statements', 0)}** | **{totals.get('percent_covered_display', '?')}%** |"
+              )
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(clines) + "\n")
           PY
 
       - name: Upload structured JSON report artifact (Agent Self-Annealing)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-fast-report-${{ matrix.slug }}
           path: /tmp/ci-artifacts/*.json
@@ -259,17 +325,19 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python from .tool-versions (SSOT)
         if: matrix.python-version-file != ''
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: ${{ matrix.python-version-file }}
 
       - name: Set up Python ${{ matrix.python-version }} (decision-26 floor)
         if: matrix.python-version != ''
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -282,9 +350,73 @@ jobs:
 
       - name: Upload failure log artifact (Agent Self-Annealing)
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-deep-failure-${{ matrix.slug }}
           path: /tmp/deep-gate.log
           if-no-files-found: ignore
           retention-days: 14
+
+  package-smoke:
+    name: Build immutable wheel/sdist & isolated --no-deps venv smoke test (G7)
+    needs: [static-and-security, fast-gate, deep-gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python from .tool-versions (SSOT)
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: ".tool-versions"
+
+      - name: Build PEP 517 wheel and source distribution
+        run: |
+          python3 -m pip install --quiet build
+          python3 -m build --outdir dist
+          ./garden-cli.py stack --local-only --check-uncurated --format cyclonedx > dist/sbom-local.cdx.json
+          ls -lh dist/
+
+      - name: Smoke-test wheel installation with --no-deps in clean virtualenv
+        env:
+          NO_COLOR: "1"
+        run: |
+          python3 -m venv /tmp/smoke-venv
+          /tmp/smoke-venv/bin/pip install --quiet --no-deps dist/*.whl
+          /tmp/smoke-venv/bin/garden --version
+          /tmp/smoke-venv/bin/garden-metrics --version
+          /tmp/smoke-venv/bin/garden check --from-snapshot snapshots/baseline.json --strict-upstream
+
+      - name: Upload immutable package and CycloneDX SBOM artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: garden-dist-and-sbom
+          path: dist/*
+          retention-days: 14
+
+  slsa-attest:
+    name: SLSA Level 2 build provenance attestation (G12 · main only)
+    needs: [package-smoke]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download immutable build artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: garden-dist-and-sbom
+          path: dist
+
+      - name: Generate cryptographic SLSA build provenance attestation
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/*"

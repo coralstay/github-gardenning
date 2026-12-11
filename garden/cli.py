@@ -332,8 +332,16 @@ def sync_managed_files(
     return tuple(changed)
 
 
+def _resolve_default_garden_dir() -> pathlib.Path:
+    """Resolve repo root when running from checkout, or cwd when installed into site-packages."""
+    pkg_parent = pathlib.Path(__file__).resolve().parent.parent
+    if (pkg_parent / "README.md").is_file() and (pkg_parent / "pyproject.toml").is_file():
+        return pkg_parent
+    return pathlib.Path.cwd()
+
+
 def _add_common_args(parser: argparse.ArgumentParser, default_timeout: float = DEFAULT_GIT_TIMEOUT) -> None:
-    default_garden = pathlib.Path(__file__).resolve().parent.parent
+    default_garden = _resolve_default_garden_dir()
     parser.add_argument(
         "--garden-dir",
         type=pathlib.Path,
@@ -577,7 +585,7 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
     p_new.add_argument(
         "--garden-dir",
         type=pathlib.Path,
-        default=pathlib.Path(__file__).resolve().parent.parent,
+        default=_resolve_default_garden_dir(),
         help="Path to github-gardenning directory (default: repo root)",
     )
     p_new.add_argument("--title", type=str, default=None, help="Document title (default: title-cased slug)")
@@ -738,258 +746,316 @@ def _validate_args(args: argparse.Namespace) -> str | None:
     return None
 
 
-def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
-    """CLI entry point returning POSIX exit codes (0=ok, 1=check/runtime fail, 2=usage error, 130=SIGINT)."""
-    parser = build_parser(prog=prog)
-    try:
-        args = parser.parse_args(argv)
-    except SystemExit as exc:
-        code = exc.code
-        return code if isinstance(code, int) else (0 if code is None else 1)
-
-    validation_err = _validate_args(args)
-    if validation_err is not None:
-        sys.stderr.write(validation_err)
-        return 2
-
-    try:
-        if args.command == "new":
-            repos = tuple(args.target_repos) if args.target_repos else ("github-gardenning",)
-            rel_path, content = scaffold_markdown_document(
-                args.doc_type,
-                args.slug,
-                title=args.title,
-                target_repos=repos,
-                owner=args.owner,
-                priority=args.priority,
-                created_date=args.date,
-                garden_dir=args.garden_dir,
-                purls=tuple(args.purls) if args.purls else (),
-                category=args.category,
-                radar_ring=args.radar_ring,
-                docs_url=args.docs_url,
-                github_url=args.github_url,
+def _cmd_new(args: argparse.Namespace) -> int:
+    repos = tuple(args.target_repos) if args.target_repos else ("github-gardenning",)
+    rel_path, content = scaffold_markdown_document(
+        args.doc_type,
+        args.slug,
+        title=args.title,
+        target_repos=repos,
+        owner=args.owner,
+        priority=args.priority,
+        created_date=args.date,
+        garden_dir=args.garden_dir,
+        purls=tuple(args.purls) if args.purls else (),
+        category=args.category,
+        radar_ring=args.radar_ring,
+        docs_url=args.docs_url,
+        github_url=args.github_url,
+    )
+    violations = validate_markdown_document(rel_path, content, strict_since="0000-01-01")
+    if violations:
+        sys.stderr.write(
+            format_actionable_error(
+                f"scaffolded template failed self-validation: {violations[0].format_line()}",
+                target=rel_path,
+                fix="Report template bug in garden/markdown_schema.py.",
             )
-            violations = validate_markdown_document(rel_path, content, strict_since="0000-01-01")
-            if violations:
-                sys.stderr.write(
-                    format_actionable_error(
-                        f"scaffolded template failed self-validation: {violations[0].format_line()}",
-                        target=rel_path,
-                        fix="Report template bug in garden/markdown_schema.py.",
-                    )
+        )
+        return 1
+    out_path = args.garden_dir / rel_path
+    if out_path.exists():
+        sys.stderr.write(
+            format_actionable_error(
+                f"target document already exists: {rel_path}",
+                target=str(out_path),
+                fix="Choose a distinct slug or edit the existing file directly.",
+            )
+        )
+        return 1
+    if not args.dry_run:
+        atomic_write_text(out_path, content)
+    mode = "dry-run" if args.dry_run else "created"
+    if args.json:
+        new_payload = {
+            "schema_version": BUNDLE_SCHEMA_VERSION,
+            "tool": TOOL_NAME,
+            "command": "new",
+            "verdict": "PASS",
+            "mode": mode,
+            "doc_type": args.doc_type,
+            "path": rel_path,
+            "bytes": len(content.encode("utf-8")),
+        }
+        sys.stdout.write(json.dumps(new_payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    else:
+        sys.stdout.write(f"garden new ({mode}): {rel_path} [doc_type={args.doc_type}]\n")
+    return 0
+
+
+def _cmd_stack(args: argparse.Namespace) -> int:
+    registry = build_default_registry()
+    ws_dir = None if args.local_only else args.workspace
+    scanner = GitWorkspaceScanner(args.garden_dir, ws_dir, registry, timeout=args.timeout)
+    repos_scanned, manifests = scanner.scan()
+    facts = parse_manifests(manifests, registry)
+    rationales = MarkdownRationaleRepository(args.garden_dir).load_all()
+
+    cache_path = args.garden_dir / "snapshots" / "deps-enrichment.json"
+    existing_cache = load_enrichment_cache(cache_path)
+    grouped_facts = group_facts_by_canonical_id(facts)
+    enricher: OfflineCacheEnricher | OnlineRegistryEnricher = (
+        OnlineRegistryEnricher() if args.enrich else OfflineCacheEnricher()
+    )
+    enrichments = enricher.enrich(grouped_facts, existing_cache)
+    if args.enrich and not args.dry_run and enrichments != existing_cache:
+        save_enrichment_cache(cache_path, enrichments)
+
+    eff_as_of = parse_as_of(args.as_of) if args.as_of else None
+    if eff_as_of is None:
+        eff_as_of = resolve_deterministic_as_of(
+            workspace_dir=pathlib.Path("/nonexistent-local-only") if args.local_only else args.workspace,
+            sibling_dirs=[("github-gardenning", args.garden_dir)],
+            central_docs_dir=None,
+            timeout=args.timeout,
+        )
+    gen_at = eff_as_of.strftime("%Y-%m-%d %H:%M %z")
+    stack_report = join_stack_report(
+        repos_scanned=repos_scanned,
+        manifests_parsed=len(manifests),
+        facts=facts,
+        rationales=rationales,
+        enrichments=enrichments,
+        generated_at=gen_at,
+    )
+
+    md_renderer = MarkdownCatalogRenderer()
+    sbom_renderer = CycloneDxRenderer()
+    json_renderer = JsonStackRenderer()
+
+    if args.sync and not args.dry_run:
+        catalog_doc = args.garden_dir / "TECH_STACK_CATALOG.md"
+        if catalog_doc.is_file():
+            cur_text = catalog_doc.read_text(encoding="utf-8")
+            updated_doc, _ = patch_markers(
+                cur_text,
+                {"TECH_STACK_INDEX": md_renderer.render(stack_report)},
+            )
+            if updated_doc != cur_text:
+                atomic_write_text(catalog_doc, updated_doc)
+        sbom_out = args.write_sbom or (args.garden_dir / "snapshots" / "deps-sbom.json")
+        atomic_write_text(sbom_out, sbom_renderer.render(stack_report))
+    elif args.write_sbom is not None and not args.dry_run:
+        atomic_write_text(args.write_sbom, sbom_renderer.render(stack_report))
+
+    out_fmt = "json" if args.json else args.format
+    if out_fmt == "json":
+        sys.stdout.write(json_renderer.render(stack_report))
+    elif out_fmt == "cyclonedx":
+        sys.stdout.write(sbom_renderer.render(stack_report))
+    else:
+        sys.stdout.write(md_renderer.render(stack_report) + "\n")
+
+    return 1 if (args.check_uncurated and stack_report.uncurated_count > 0) else 0
+
+
+def _cmd_verify(args: argparse.Namespace) -> int:
+    opts = VerifyOptions(
+        garden_dir=args.garden_dir,
+        workspace_dir=args.workspace,
+        central_docs_dir=args.central_docs,
+        hooks_logs_dir=args.hooks_dir,
+        as_of=args.as_of,
+        from_snapshot=args.from_snapshot,
+        write_snapshot=args.write_snapshot,
+        local_only=args.local_only,
+        dry_run=args.dry_run,
+        check_only=args.check_only,
+        strict_upstream=not args.no_strict_upstream,
+        skip_tests=args.skip_tests,
+        with_linters=args.with_linters,
+        timeout=args.timeout,
+        short_days=args.short_days,
+        long_days=args.long_days,
+    )
+    vreport = run_verify(opts, stream_text=not args.json)
+    if args.json:
+        sys.stdout.write(render_verify_json(vreport))
+    return vreport.exit_code
+
+
+def _cmd_metrics(args: argparse.Namespace) -> int:
+    eff_central_input, eff_central_repo_dir = _normalize_central_docs_paths(
+        workspace_dir=args.workspace,
+        central_docs_dir=args.central_docs,
+        local_only=args.local_only or args.no_central_docs,
+    )
+    siblings: list[tuple[str, pathlib.Path]] = []
+    if not args.no_siblings:
+        if eff_central_repo_dir is not None and not args.local_only:
+            siblings.append(("central-docs", eff_central_repo_dir))
+        siblings.append(("github-gardenning", args.garden_dir))
+    eff_workspace = pathlib.Path("/nonexistent-local-only") if args.local_only else args.workspace
+    eff_hooks = pathlib.Path("/nonexistent-local-only") if args.local_only else args.hooks_dir
+    as_of = (
+        parse_as_of(args.as_of)
+        if args.as_of
+        else resolve_deterministic_as_of(
+            workspace_dir=eff_workspace,
+            sibling_dirs=siblings,
+            central_docs_dir=eff_central_input,
+            timeout=args.timeout,
+        )
+    )
+    snapshot = build_snapshot(
+        workspace_dir=eff_workspace,
+        sibling_dirs=siblings,
+        hooks_logs_dir=eff_hooks,
+        ebpf_snapshot=args.ebpf_snapshot,
+        as_of=as_of,
+        short_days=args.short_days,
+        long_days=args.long_days,
+        central_docs_dir=eff_central_input,
+        timeout=args.timeout,
+    )
+    use_json = args.json or args.format == "json"
+    sys.stdout.write(render_metrics_json(snapshot) if use_json else render_metrics_markdown(snapshot))
+    return 0
+
+
+def _cmd_diff(args: argparse.Namespace) -> int:
+    base_path = args.base if args.base is not None else (args.garden_dir / "snapshots" / "baseline.json")
+    if not base_path.is_file():
+        sys.stderr.write(
+            format_actionable_error(
+                f"baseline snapshot not found: {base_path}",
+                target=str(base_path),
+                fix=(
+                    "Run `garden sync --update-baseline` to generate snapshots/baseline.json, "
+                    "or pass `--base <path>`."
+                ),
+            )
+        )
+        return 1
+    base_snap = load_snapshot_from_json(base_path)
+    if args.target is not None:
+        if not args.target.is_file():
+            sys.stderr.write(
+                format_actionable_error(
+                    f"target snapshot not found: {args.target}",
+                    target=str(args.target),
+                    fix=(
+                        "Pass an existing JSON snapshot to `--target` "
+                        "or omit `--target` to compare against live metrics."
+                    ),
                 )
-                return 1
-            out_path = args.garden_dir / rel_path
-            if out_path.exists():
-                sys.stderr.write(
-                    format_actionable_error(
-                        f"target document already exists: {rel_path}",
-                        target=str(out_path),
-                        fix="Choose a distinct slug or edit the existing file directly.",
-                    )
-                )
-                return 1
-            if not args.dry_run:
-                atomic_write_text(out_path, content)
-            mode = "dry-run" if args.dry_run else "created"
-            if args.json:
-                new_payload = {
-                    "schema_version": BUNDLE_SCHEMA_VERSION,
-                    "tool": TOOL_NAME,
-                    "command": "new",
-                    "verdict": "PASS",
-                    "mode": mode,
-                    "doc_type": args.doc_type,
-                    "path": rel_path,
-                    "bytes": len(content.encode("utf-8")),
-                }
-                sys.stdout.write(json.dumps(new_payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
-            else:
-                sys.stdout.write(f"garden new ({mode}): {rel_path} [doc_type={args.doc_type}]\n")
-            return 0
-
-        if args.command == "stack":
-            registry = build_default_registry()
-            ws_dir = None if args.local_only else args.workspace
-            scanner = GitWorkspaceScanner(args.garden_dir, ws_dir, registry, timeout=args.timeout)
-            repos_scanned, manifests = scanner.scan()
-            facts = parse_manifests(manifests, registry)
-            rationales = MarkdownRationaleRepository(args.garden_dir).load_all()
-
-            cache_path = args.garden_dir / "snapshots" / "deps-enrichment.json"
-            existing_cache = load_enrichment_cache(cache_path)
-            grouped_facts = group_facts_by_canonical_id(facts)
-            enricher: OfflineCacheEnricher | OnlineRegistryEnricher = (
-                OnlineRegistryEnricher() if args.enrich else OfflineCacheEnricher()
             )
-            enrichments = enricher.enrich(grouped_facts, existing_cache)
-            if args.enrich and not args.dry_run and enrichments != existing_cache:
-                save_enrichment_cache(cache_path, enrichments)
+            return 1
+        target_snap = load_snapshot_from_json(args.target)
+    else:
+        target_bundle = load_or_build_bundle(
+            garden_dir=args.garden_dir,
+            workspace_dir=args.workspace,
+            hooks_logs_dir=args.hooks_dir,
+            central_docs_dir=args.central_docs,
+            ebpf_snapshot=args.ebpf_snapshot,
+            as_of_raw=args.as_of,
+            short_days=args.short_days,
+            long_days=args.long_days,
+            from_snapshot=args.from_snapshot,
+            local_only=args.local_only,
+            timeout=args.timeout,
+        )
+        target_snap = target_bundle.snapshot
 
-            eff_as_of = parse_as_of(args.as_of) if args.as_of else None
-            if eff_as_of is None:
-                eff_as_of = resolve_deterministic_as_of(
-                    workspace_dir=pathlib.Path("/nonexistent-local-only") if args.local_only else args.workspace,
-                    sibling_dirs=[("github-gardenning", args.garden_dir)],
-                    central_docs_dir=None,
-                    timeout=args.timeout,
-                )
-            gen_at = eff_as_of.strftime("%Y-%m-%d %H:%M %z")
-            stack_report = join_stack_report(
-                repos_scanned=repos_scanned,
-                manifests_parsed=len(manifests),
-                facts=facts,
-                rationales=rationales,
-                enrichments=enrichments,
-                generated_at=gen_at,
+    diff_res = compute_snapshot_diff(base_snap, target_snap)
+    use_json = args.json or args.format == "json"
+    sys.stdout.write(render_diff_json(diff_res) if use_json else render_diff_markdown(diff_res))
+    return 1 if (args.fail_on_regression and diff_res.regressions) else 0
+
+
+def _emit_sync_output(
+    args: argparse.Namespace,
+    bundle: GardenBundle,
+    mirror_changed: bool,
+    badges_changed: tuple[str, ...],
+    changed: Sequence[tuple[str, tuple[str, ...]]],
+) -> int:
+    mode = "dry-run" if args.dry_run else "synced"
+    if args.json:
+        changed_entries: list[dict[str, object]] = []
+        if mirror_changed:
+            changed_entries.append({"path": "GITHUB_PROFILE_README.md", "blocks": ["PROFILE_MIRROR"]})
+        for rel in badges_changed:
+            changed_entries.append({"path": rel, "blocks": ["SVG_BADGE"]})
+        for rel, ids in changed:
+            changed_entries.append({"path": rel, "blocks": list(ids)})
+        payload = {
+            "schema_version": BUNDLE_SCHEMA_VERSION,
+            "tool": TOOL_NAME,
+            "command": "sync",
+            "verdict": "PASS",
+            "mode": mode,
+            "as_of": bundle.snapshot.generated_at,
+            "changed_count": len(changed_entries),
+            "profile_mirror_changed": mirror_changed,
+            "badges_changed": list(badges_changed),
+            "changed_files": changed_entries,
+        }
+        sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+        return 0
+
+    if not mirror_changed and not badges_changed and not changed:
+        sys.stdout.write(f"garden sync ({mode}): 0 files changed (up-to-date, as_of={bundle.snapshot.generated_at})\n")
+    else:
+        if mirror_changed:
+            sys.stdout.write(f"garden sync ({mode}): GITHUB_PROFILE_README.md [PROFILE_MIRROR]\n")
+        for rel in badges_changed:
+            sys.stdout.write(f"garden sync ({mode}): {rel} [SVG_BADGE]\n")
+        for rel, ids in changed:
+            sys.stdout.write(f"garden sync ({mode}): {rel} [{', '.join(ids)}]\n")
+    return 0
+
+
+def _cmd_sync(args: argparse.Namespace, bundle: GardenBundle, blocks: dict[str, str]) -> int:
+    if not args.local_only and args.from_snapshot is None and bundle.catalog.workspace_status != "live":
+        sys.stderr.write(
+            format_actionable_error(
+                f"workspace SSOT not accessible at {args.workspace}",
+                target=str(args.workspace / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"),
+                fix=(
+                    "Verify --workspace points to ~/githubs, "
+                    "or pass --local-only / --from-snapshot for offline sync."
+                ),
             )
+        )
+        return 1
+    ws_for_mirror = (
+        None
+        if (args.local_only or args.from_snapshot is not None or args.no_profile_mirror)
+        else args.workspace
+    )
+    mirror_changed = sync_profile_mirror(args.garden_dir, ws_for_mirror, dry_run=args.dry_run)
 
-            md_renderer = MarkdownCatalogRenderer()
-            sbom_renderer = CycloneDxRenderer()
-            json_renderer = JsonStackRenderer()
+    badge_payloads = (
+        {}
+        if (args.no_badges or args.local_only)
+        else build_managed_badges(bundle.catalog, bundle.snapshot)
+    )
+    badges_changed_info = sync_managed_badges(args.garden_dir, badge_payloads, dry_run=args.dry_run)
+    badges_changed = tuple(rel for rel, _ in badges_changed_info)
 
-            if args.sync and not args.dry_run:
-                catalog_doc = args.garden_dir / "TECH_STACK_CATALOG.md"
-                if catalog_doc.is_file():
-                    cur_text = catalog_doc.read_text(encoding="utf-8")
-                    updated_doc, _ = patch_markers(
-                        cur_text,
-                        {"TECH_STACK_INDEX": md_renderer.render(stack_report)},
-                    )
-                    if updated_doc != cur_text:
-                        atomic_write_text(catalog_doc, updated_doc)
-                sbom_out = args.write_sbom or (args.garden_dir / "snapshots" / "deps-sbom.json")
-                atomic_write_text(sbom_out, sbom_renderer.render(stack_report))
-            elif args.write_sbom is not None and not args.dry_run:
-                atomic_write_text(args.write_sbom, sbom_renderer.render(stack_report))
-
-            out_fmt = "json" if args.json else args.format
-            if out_fmt == "json":
-                sys.stdout.write(json_renderer.render(stack_report))
-            elif out_fmt == "cyclonedx":
-                sys.stdout.write(sbom_renderer.render(stack_report))
-            else:
-                sys.stdout.write(md_renderer.render(stack_report) + "\n")
-
-            if args.check_uncurated and stack_report.uncurated_count > 0:
-                return 1
-            return 0
-
-        if args.command == "verify":
-            opts = VerifyOptions(
-                garden_dir=args.garden_dir,
-                workspace_dir=args.workspace,
-                central_docs_dir=args.central_docs,
-                hooks_logs_dir=args.hooks_dir,
-                as_of=args.as_of,
-                from_snapshot=args.from_snapshot,
-                write_snapshot=args.write_snapshot,
-                local_only=args.local_only,
-                dry_run=args.dry_run,
-                check_only=args.check_only,
-                strict_upstream=not args.no_strict_upstream,
-                skip_tests=args.skip_tests,
-                with_linters=args.with_linters,
-                timeout=args.timeout,
-                short_days=args.short_days,
-                long_days=args.long_days,
-            )
-            vreport = run_verify(opts, stream_text=not args.json)
-            if args.json:
-                sys.stdout.write(render_verify_json(vreport))
-            return vreport.exit_code
-
-        if args.command == "metrics":
-            eff_central_input, eff_central_repo_dir = _normalize_central_docs_paths(
-                workspace_dir=args.workspace,
-                central_docs_dir=args.central_docs,
-                local_only=args.local_only or args.no_central_docs,
-            )
-            siblings: list[tuple[str, pathlib.Path]] = []
-            if not args.no_siblings:
-                if eff_central_repo_dir is not None and not args.local_only:
-                    siblings.append(("central-docs", eff_central_repo_dir))
-                siblings.append(("github-gardenning", args.garden_dir))
-            eff_workspace = pathlib.Path("/nonexistent-local-only") if args.local_only else args.workspace
-            eff_hooks = pathlib.Path("/nonexistent-local-only") if args.local_only else args.hooks_dir
-            as_of = (
-                parse_as_of(args.as_of)
-                if args.as_of
-                else resolve_deterministic_as_of(
-                    workspace_dir=eff_workspace,
-                    sibling_dirs=siblings,
-                    central_docs_dir=eff_central_input,
-                    timeout=args.timeout,
-                )
-            )
-            snapshot = build_snapshot(
-                workspace_dir=eff_workspace,
-                sibling_dirs=siblings,
-                hooks_logs_dir=eff_hooks,
-                ebpf_snapshot=args.ebpf_snapshot,
-                as_of=as_of,
-                short_days=args.short_days,
-                long_days=args.long_days,
-                central_docs_dir=eff_central_input,
-                timeout=args.timeout,
-            )
-            use_json = args.json or args.format == "json"
-            sys.stdout.write(render_metrics_json(snapshot) if use_json else render_metrics_markdown(snapshot))
-            return 0
-
-        if args.command == "diff":
-            base_path = args.base if args.base is not None else (args.garden_dir / "snapshots" / "baseline.json")
-            if not base_path.is_file():
-                sys.stderr.write(
-                    format_actionable_error(
-                        f"baseline snapshot not found: {base_path}",
-                        target=str(base_path),
-                        fix=(
-                            "Run `garden sync --update-baseline` to generate snapshots/baseline.json, "
-                            "or pass `--base <path>`."
-                        ),
-                    )
-                )
-                return 1
-            base_snap = load_snapshot_from_json(base_path)
-            if args.target is not None:
-                if not args.target.is_file():
-                    sys.stderr.write(
-                        format_actionable_error(
-                            f"target snapshot not found: {args.target}",
-                            target=str(args.target),
-                            fix=(
-                                "Pass an existing JSON snapshot to `--target` "
-                                "or omit `--target` to compare against live metrics."
-                            ),
-                        )
-                    )
-                    return 1
-                target_snap = load_snapshot_from_json(args.target)
-            else:
-                target_bundle = load_or_build_bundle(
-                    garden_dir=args.garden_dir,
-                    workspace_dir=args.workspace,
-                    hooks_logs_dir=args.hooks_dir,
-                    central_docs_dir=args.central_docs,
-                    ebpf_snapshot=args.ebpf_snapshot,
-                    as_of_raw=args.as_of,
-                    short_days=args.short_days,
-                    long_days=args.long_days,
-                    from_snapshot=args.from_snapshot,
-                    local_only=args.local_only,
-                    timeout=args.timeout,
-                )
-                target_snap = target_bundle.snapshot
-
-            diff_res = compute_snapshot_diff(base_snap, target_snap)
-            use_json = args.json or args.format == "json"
-            sys.stdout.write(render_diff_json(diff_res) if use_json else render_diff_markdown(diff_res))
-            if args.fail_on_regression and diff_res.regressions:
-                return 1
-            return 0
-
+    if not args.dry_run and any(newly_created for _, newly_created in badges_changed_info):
         bundle = load_or_build_bundle(
             garden_dir=args.garden_dir,
             workspace_dir=args.workspace,
@@ -1005,178 +1071,144 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
         )
         blocks = build_managed_blocks(bundle.catalog, bundle.snapshot)
 
-        if args.command == "sync":
-            if not args.local_only and args.from_snapshot is None and bundle.catalog.workspace_status != "live":
-                sys.stderr.write(
-                    format_actionable_error(
-                        f"workspace SSOT not accessible at {args.workspace}",
-                        target=str(args.workspace / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"),
-                        fix=(
-                            "Verify --workspace points to ~/githubs, "
-                            "or pass --local-only / --from-snapshot for offline sync."
-                        ),
-                    )
-                )
-                return 1
-            ws_for_mirror = (
-                None
-                if (args.local_only or args.from_snapshot is not None or args.no_profile_mirror)
-                else args.workspace
+    changed = sync_managed_files(args.garden_dir, blocks, dry_run=args.dry_run)
+
+    snapshot_targets: list[pathlib.Path] = []
+    if args.write_snapshot is not None:
+        snapshot_targets.append(args.write_snapshot)
+    if args.update_baseline and not args.dry_run:
+        snapshot_targets.append(args.garden_dir / "snapshots" / "baseline.json")
+
+    if snapshot_targets:
+        post_bundle = (
+            bundle
+            if (
+                args.dry_run
+                or args.from_snapshot is not None
+                or (not changed and not mirror_changed and not badges_changed)
             )
-            mirror_changed = sync_profile_mirror(args.garden_dir, ws_for_mirror, dry_run=args.dry_run)
-
-            badge_payloads = (
-                {}
-                if (args.no_badges or args.local_only)
-                else build_managed_badges(bundle.catalog, bundle.snapshot)
-            )
-            badges_changed_info = sync_managed_badges(args.garden_dir, badge_payloads, dry_run=args.dry_run)
-            badges_changed = tuple(rel for rel, _ in badges_changed_info)
-
-            # If a brand-new SVG badge file was created on disk, refresh catalog/blocks so README inventory
-            # converges in 1 pass instead of requiring a 2nd sync pass.
-            if not args.dry_run and any(newly_created for _, newly_created in badges_changed_info):
-                bundle = load_or_build_bundle(
-                    garden_dir=args.garden_dir,
-                    workspace_dir=args.workspace,
-                    hooks_logs_dir=args.hooks_dir,
-                    central_docs_dir=args.central_docs,
-                    ebpf_snapshot=args.ebpf_snapshot,
-                    as_of_raw=args.as_of,
-                    short_days=args.short_days,
-                    long_days=args.long_days,
-                    from_snapshot=args.from_snapshot,
-                    local_only=args.local_only,
-                    timeout=args.timeout,
-                )
-                blocks = build_managed_blocks(bundle.catalog, bundle.snapshot)
-
-            changed = sync_managed_files(args.garden_dir, blocks, dry_run=args.dry_run)
-
-            snapshot_targets: list[pathlib.Path] = []
-            if args.write_snapshot is not None:
-                snapshot_targets.append(args.write_snapshot)
-            if args.update_baseline and not args.dry_run:
-                snapshot_targets.append(args.garden_dir / "snapshots" / "baseline.json")
-
-            if snapshot_targets:
-                post_bundle = (
-                    bundle
-                    if (
-                        args.dry_run
-                        or args.from_snapshot is not None
-                        or (not changed and not mirror_changed and not badges_changed)
-                    )
-                    else load_or_build_bundle(
-                        garden_dir=args.garden_dir,
-                        workspace_dir=args.workspace,
-                        hooks_logs_dir=args.hooks_dir,
-                        central_docs_dir=args.central_docs,
-                        ebpf_snapshot=args.ebpf_snapshot,
-                        as_of_raw=args.as_of,
-                        short_days=args.short_days,
-                        long_days=args.long_days,
-                        from_snapshot=None,
-                        local_only=args.local_only,
-                        timeout=args.timeout,
-                    )
-                )
-                for snap_path in snapshot_targets:
-                    write_bundle_snapshot(post_bundle, snap_path)
-
-            mode = "dry-run" if args.dry_run else "synced"
-            if args.json:
-                changed_entries: list[dict[str, object]] = []
-                if mirror_changed:
-                    changed_entries.append({"path": "GITHUB_PROFILE_README.md", "blocks": ["PROFILE_MIRROR"]})
-                for rel in badges_changed:
-                    changed_entries.append({"path": rel, "blocks": ["SVG_BADGE"]})
-                for rel, ids in changed:
-                    changed_entries.append({"path": rel, "blocks": list(ids)})
-                payload = {
-                    "schema_version": BUNDLE_SCHEMA_VERSION,
-                    "tool": TOOL_NAME,
-                    "command": "sync",
-                    "verdict": "PASS",
-                    "mode": mode,
-                    "as_of": bundle.snapshot.generated_at,
-                    "changed_count": len(changed_entries),
-                    "profile_mirror_changed": mirror_changed,
-                    "badges_changed": list(badges_changed),
-                    "changed_files": changed_entries,
-                }
-                sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
-                return 0
-
-            if not mirror_changed and not badges_changed and not changed:
-                sys.stdout.write(
-                    f"garden sync ({mode}): 0 files changed (up-to-date, as_of={bundle.snapshot.generated_at})\n"
-                )
-            else:
-                if mirror_changed:
-                    sys.stdout.write(f"garden sync ({mode}): GITHUB_PROFILE_README.md [PROFILE_MIRROR]\n")
-                for rel in badges_changed:
-                    sys.stdout.write(f"garden sync ({mode}): {rel} [SVG_BADGE]\n")
-                for rel, ids in changed:
-                    sys.stdout.write(f"garden sync ({mode}): {rel} [{', '.join(ids)}]\n")
-            return 0
-
-        if args.write_snapshot is not None:
-            write_bundle_snapshot(bundle, args.write_snapshot)
-
-        if args.command == "check":
-            ws_for_mirror = None if (args.local_only or args.from_snapshot is not None) else args.workspace
-            report = run_checks(
+            else load_or_build_bundle(
                 garden_dir=args.garden_dir,
-                catalog=bundle.catalog,
-                snapshot=bundle.snapshot,
-                blocks=blocks,
-                workspace_dir=ws_for_mirror,
-                strict_upstream=args.strict_upstream,
+                workspace_dir=args.workspace,
+                hooks_logs_dir=args.hooks_dir,
+                central_docs_dir=args.central_docs,
+                ebpf_snapshot=args.ebpf_snapshot,
+                as_of_raw=args.as_of,
+                short_days=args.short_days,
+                long_days=args.long_days,
+                from_snapshot=None,
+                local_only=args.local_only,
+                timeout=args.timeout,
             )
-            use_json = args.json or args.format == "json"
-            out = (
-                render_check_json(report)
-                if use_json
-                else render_check_text(report, color=should_use_color(json_mode=False))
-            )
-            sys.stdout.write(out)
-            return report.exit_code
+        )
+        for snap_path in snapshot_targets:
+            write_bundle_snapshot(post_bundle, snap_path)
 
-        if args.command == "report":
-            use_json = args.json or args.format == "json"
-            if use_json:
-                sys.stdout.write(
-                    json.dumps(bundle.to_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n"
-                )
-            else:
-                sys.stdout.write(render_unified_report(bundle.catalog, bundle.snapshot))
-            return 0
+    return _emit_sync_output(args, bundle, mirror_changed, badges_changed, changed)
 
-        if args.command == "build-site":
-            files = build_static_site(
-                garden_dir=args.garden_dir,
-                catalog=bundle.catalog,
-                snapshot=bundle.snapshot,
-                out_dir=args.out,
-                dry_run=args.dry_run,
-            )
-            mode = "dry-run" if args.dry_run else "built"
-            if args.json:
-                site_payload = {
-                    "schema_version": BUNDLE_SCHEMA_VERSION,
-                    "tool": TOOL_NAME,
-                    "command": "build-site",
-                    "verdict": "PASS",
-                    "mode": mode,
-                    "out_dir": str(args.out),
-                    "files": list(files),
-                }
-                sys.stdout.write(json.dumps(site_payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
-            else:
-                sys.stdout.write(f"garden build-site ({mode}): {len(files)} file(s) -> {args.out}\n")
-            return 0
 
+def _cmd_bundle_dispatch(args: argparse.Namespace) -> int:
+    bundle = load_or_build_bundle(
+        garden_dir=args.garden_dir,
+        workspace_dir=args.workspace,
+        hooks_logs_dir=args.hooks_dir,
+        central_docs_dir=args.central_docs,
+        ebpf_snapshot=args.ebpf_snapshot,
+        as_of_raw=args.as_of,
+        short_days=args.short_days,
+        long_days=args.long_days,
+        from_snapshot=args.from_snapshot,
+        local_only=args.local_only,
+        timeout=args.timeout,
+    )
+    blocks = build_managed_blocks(bundle.catalog, bundle.snapshot)
+
+    if args.command == "sync":
+        return _cmd_sync(args, bundle, blocks)
+
+    if args.write_snapshot is not None:
+        write_bundle_snapshot(bundle, args.write_snapshot)
+
+    if args.command == "check":
+        ws_for_mirror = None if (args.local_only or args.from_snapshot is not None) else args.workspace
+        report = run_checks(
+            garden_dir=args.garden_dir,
+            catalog=bundle.catalog,
+            snapshot=bundle.snapshot,
+            blocks=blocks,
+            workspace_dir=ws_for_mirror,
+            strict_upstream=args.strict_upstream,
+        )
+        use_json = args.json or args.format == "json"
+        out = (
+            render_check_json(report)
+            if use_json
+            else render_check_text(report, color=should_use_color(json_mode=False))
+        )
+        sys.stdout.write(out)
+        return report.exit_code
+
+    if args.command == "report":
+        use_json = args.json or args.format == "json"
+        if use_json:
+            sys.stdout.write(json.dumps(bundle.to_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+        else:
+            sys.stdout.write(render_unified_report(bundle.catalog, bundle.snapshot))
+        return 0
+
+    if args.command == "build-site":
+        files = build_static_site(
+            garden_dir=args.garden_dir,
+            catalog=bundle.catalog,
+            snapshot=bundle.snapshot,
+            out_dir=args.out,
+            dry_run=args.dry_run,
+        )
+        mode = "dry-run" if args.dry_run else "built"
+        if args.json:
+            site_payload = {
+                "schema_version": BUNDLE_SCHEMA_VERSION,
+                "tool": TOOL_NAME,
+                "command": "build-site",
+                "verdict": "PASS",
+                "mode": mode,
+                "out_dir": str(args.out),
+                "files": list(files),
+            }
+            sys.stdout.write(json.dumps(site_payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+        else:
+            sys.stdout.write(f"garden build-site ({mode}): {len(files)} file(s) -> {args.out}\n")
+        return 0
+
+    return 2
+
+
+def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
+    """CLI entry point returning POSIX exit codes (0=ok, 1=check/runtime fail, 2=usage error, 130=SIGINT)."""
+    parser = build_parser(prog=prog)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        code = exc.code
+        return code if isinstance(code, int) else (0 if code is None else 1)
+
+    validation_err = _validate_args(args)
+    if validation_err is not None:
+        sys.stderr.write(validation_err)
+        return 2
+
+    direct_handlers = {
+        "new": _cmd_new,
+        "stack": _cmd_stack,
+        "verify": _cmd_verify,
+        "metrics": _cmd_metrics,
+        "diff": _cmd_diff,
+    }
+    try:
+        handler = direct_handlers.get(args.command)
+        if handler is not None:
+            return handler(args)
+        return _cmd_bundle_dispatch(args)
     except KeyboardInterrupt:
         sys.stderr.write("error: interrupted by user (SIGINT)\n")
         return 130
@@ -1188,5 +1220,3 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
             )
         )
         return 1
-
-    return 2

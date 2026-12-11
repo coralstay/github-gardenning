@@ -31,4 +31,4 @@ updated_date: '2026-12-12'
 
 ## 4. 업데이트 · 버전 정책 (Update Policy)
 
-- `pyproject.toml` `[build-system]`에 `setuptools>=61.0`(PEP 621 최소 지원선)으로 고정한다.
+- `pyproject.toml` `[build-system]`에 `setuptools>=77.0`(PEP 621 · PEP 639 SPDX 라이선스 지원선)으로 고정한다.

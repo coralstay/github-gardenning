@@ -1,0 +1,6 @@
+# Default repository and CI/CD pipeline ownership (OWASP CICD-SEC-1 / CICD-SEC-5)
+* @coralstay
+/.github/ @coralstay
+/pyproject.toml @coralstay
+/.tool-versions @coralstay
+/catalog/tech-stack/ @coralstay

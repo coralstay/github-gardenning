@@ -486,7 +486,7 @@ class PropertyInvariantTests(unittest.TestCase):
             gdir = pathlib.Path(tmp)
             (gdir / "ok.md").write_text("# OK\n", encoding="utf-8")
             for _ in range(80):
-                base = "# Doc\n" + "[good](./ok.md)\n" + _rand_text(rng, 2).replace("/Users/", "/tmp/")
+                base = "# Doc\n" + "[good](./ok.md)\n" + _rand_text(rng, 2).replace("/Users/", "/example/")
                 bad_user = f"user{rng.randint(1, 99)}"
                 with_abs = base + f"\nSee /Users/{bad_user}\n"
                 with_broken = base + f"\n[bad](./missing_{rng.randint(1, 999)}.md)\n"

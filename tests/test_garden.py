@@ -831,42 +831,60 @@ class TestGardenPipeline(unittest.TestCase):
         repo_root = pathlib.Path(__file__).resolve().parent.parent
         ci_path = repo_root / ".github" / "workflows" / "ci.yml"
         pages_path = repo_root / ".github" / "workflows" / "pages.yml"
+        sec_path = repo_root / ".github" / "workflows" / "security.yml"
         dep_path = repo_root / ".github" / "dependabot.yml"
+        sec_policy = repo_root / ".github" / "SECURITY.md"
+        codeowners = repo_root / ".github" / "CODEOWNERS"
+        pr_tpl = repo_root / ".github" / "PULL_REQUEST_TEMPLATE.md"
         decision_doc = repo_root / "2026-12-12-ci-cd-and-markdown-governance-decision.md"
         runbook_doc = repo_root / "runbooks" / "ci-operations.md"
 
-        for p in (ci_path, pages_path, dep_path, decision_doc, runbook_doc):
+        for p in (ci_path, pages_path, sec_path, dep_path, sec_policy, codeowners, pr_tpl, decision_doc, runbook_doc):
             self.assertTrue(p.is_file(), f"missing required governance file: {p}")
 
         ci_text = ci_path.read_text(encoding="utf-8")
         pages_text = pages_path.read_text(encoding="utf-8")
+        sec_text = sec_path.read_text(encoding="utf-8")
         dep_text = dep_path.read_text(encoding="utf-8")
 
-        # Every `uses:` across both workflows MUST be pinned to a 40-char commit SHA
+        # Every `uses:` across all workflows MUST be pinned to a 40-char commit SHA (supporting owner/repo[/sub]@sha)
         uses_re = re.compile(r"^\s*uses:\s*([^\s#]+)", re.M)
-        sha_pin_re = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}$")
-        for label, txt in (("ci.yml", ci_text), ("pages.yml", pages_text)):
+        sha_pin_re = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}$")
+        for label, txt in (("ci.yml", ci_text), ("pages.yml", pages_text), ("security.yml", sec_text)):
             refs = uses_re.findall(txt)
             self.assertGreaterEqual(len(refs), 3, f"{label} expected pinned actions")
             for ref in refs:
                 self.assertRegex(ref, sha_pin_re, f"{label}: action not pinned to 40-char SHA: {ref}")
 
-        # CI 8-axis blueprint invariants
+        # CI 8-axis + G1-G12 tightened blueprint invariants
         for token in (
             'python-version-file: ".tool-versions"',
             'python-version: "3.9"',
             "workflow_dispatch:",
             "paths:",
             "permissions:\n  contents: read",
+            "persist-credentials: false",
             "concurrency:",
             "cancel-in-progress: true",
             "static-and-security:",
             "fast-gate:",
             "deep-gate:",
+            "package-smoke:",
+            "slsa-attest:",
             "ruff check",
             "mypy ",
             "vulture ",
+            "zizmor ",
+            "actionlint ",
             "gitleaks",
+            "--check-uncurated",
+            "tests.test_fitness_and_mutation",
+            "coverage run",
+            "--fail-under=80",
+            "assert_calls",
+            "python3 -m build",
+            "--no-deps",
+            "attest-build-provenance",
             "GITHUB_STEP_SUMMARY",
             "upload-artifact",
             "TZ=UTC",
@@ -875,11 +893,18 @@ class TestGardenPipeline(unittest.TestCase):
             self.assertIn(token, ci_text, f"ci.yml missing required governance token: {token}")
         self.assertNotIn('"3.13"', ci_text)
 
-        # Pages CD least-privilege: top-level read only, deploy job has pages: write + id-token: write
+        # Pages CD least-privilege + post-deploy smoke test (G8)
         self.assertIn("permissions:\n  contents: read", pages_text)
+        self.assertIn("persist-credentials: false", pages_text)
         self.assertIn("pages: write", pages_text)
         self.assertIn("id-token: write", pages_text)
         self.assertIn("build-site", pages_text)
+        self.assertIn("smoke-test:", pages_text)
+        self.assertIn("permissions: {}", pages_text)
+
+        # Continuous Security posture workflow (G9: Scorecard + CodeQL + weekly schedule)
+        for token in ("schedule:", "ossf/scorecard-action@", "github/codeql-action/init@", "github/codeql-action/analyze@", "persist-credentials: false"):
+            self.assertIn(token, sec_text, f"security.yml missing required token: {token}")
 
         # Dependabot monitors github-actions weekly
         self.assertIn('package-ecosystem: "github-actions"', dep_text)

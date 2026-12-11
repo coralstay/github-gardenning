@@ -1,6 +1,6 @@
 ---
 doc_type: tech-stack
-purls: [pkg:github/rhysd/actionlint, pkg:brew/actionlint]
+purls: [pkg:github/rhysd/actionlint, pkg:brew/actionlint, pkg:pypi/actionlint-py]
 name: actionlint
 title: actionlint (GitHub Actions 워크플로 정적 검증기)
 category: ci-tool

@@ -442,6 +442,10 @@ def _check_badges_drift(
             drifted.append(f"{rel}: missing generated SVG badge")
             continue
         actual = path.read_text(encoding="utf-8", errors="ignore")
+        upper_xml = actual.upper()
+        if "<!DOCTYPE" in upper_xml or "<!ENTITY" in upper_xml:
+            drifted.append(f"{rel}: unsafe XML DOCTYPE/ENTITY declaration rejected")
+            continue
         try:
             ElementTree.fromstring(actual)
         except ElementTree.ParseError as exc:

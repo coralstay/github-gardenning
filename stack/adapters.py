@@ -19,13 +19,13 @@
 from __future__ import annotations
 
 import datetime
+import http.client
 import json
 import pathlib
 import re
+import ssl
 import subprocess
-import urllib.error
 import urllib.parse
-import urllib.request
 from collections.abc import Mapping
 
 from garden.markdown_schema import parse_frontmatter
@@ -308,13 +308,71 @@ class OfflineCacheEnricher:
 
 
 def _fetch_json(url: str, timeout: float) -> dict[str, object] | None:
-    req = urllib.request.Request(url, headers={"User-Agent": "coralstay-garden-stack/0.1"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
-            return data if isinstance(data, dict) else None
-    except (OSError, urllib.error.URLError, json.JSONDecodeError, ValueError):
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or not parsed.hostname:
         return None
+    target_path = parsed.path or "/"
+    if parsed.query:
+        target_path = f"{target_path}?{parsed.query}"
+    conn: http.client.HTTPSConnection | None = None
+    try:
+        conn = http.client.HTTPSConnection(
+            parsed.hostname,
+            port=parsed.port or 443,
+            timeout=timeout,
+            context=ssl.create_default_context(),
+        )
+        conn.request("GET", target_path, headers={"User-Agent": "coralstay-garden-stack/0.1"})
+        resp = conn.getresponse()
+        if resp.status < 200 or resp.status >= 300:
+            return None
+        data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        return data if isinstance(data, dict) else None
+    except (OSError, http.client.HTTPException, ssl.SSLError, json.JSONDecodeError, ValueError):
+        return None
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+def _extract_default_version(versions: object) -> str | None:
+    if not isinstance(versions, list):
+        return None
+    for item in versions:
+        if isinstance(item, dict) and item.get("isDefault"):
+            vk = item.get("versionKey")
+            if isinstance(vk, dict) and vk.get("version"):
+                return str(vk["version"])
+    if versions:
+        last = versions[-1]
+        if isinstance(last, dict) and isinstance(last.get("versionKey"), dict):
+            val = last["versionKey"].get("version")
+            if val:
+                return str(val)
+    return None
+
+
+def _extract_version_links(ver_data: dict[str, object]) -> tuple[str | None, str | None, str | None]:
+    docs_url: str | None = None
+    github_url: str | None = None
+    license_id: str | None = None
+    lics = ver_data.get("licenses")
+    if isinstance(lics, list) and lics:
+        license_id = str(lics[0])
+    links = ver_data.get("links")
+    if isinstance(links, list):
+        for lnk in links:
+            if not isinstance(lnk, dict):
+                continue
+            label = str(lnk.get("label", "")).upper()
+            url = str(lnk.get("url", "")).strip()
+            if not url.startswith(("http://", "https://")):
+                continue
+            if "github.com/" in url and github_url is None:
+                github_url = url.rstrip("/")
+            elif label in ("DOCUMENTATION", "HOMEPAGE") and docs_url is None:
+                docs_url = url
+    return docs_url, github_url, license_id
 
 
 def _deps_dev_lookup(ecosystem: str, pkg_name: str, timeout: float) -> EnrichmentRecord | None:
@@ -325,21 +383,7 @@ def _deps_dev_lookup(ecosystem: str, pkg_name: str, timeout: float) -> Enrichmen
     pkg_data = _fetch_json(f"https://api.deps.dev/v3/systems/{system}/packages/{encoded}", timeout)
     if not pkg_data:
         return None
-    versions = pkg_data.get("versions")
-    latest_ver: str | None = None
-    if isinstance(versions, list):
-        for item in versions:
-            if isinstance(item, dict) and item.get("isDefault"):
-                vk = item.get("versionKey")
-                if isinstance(vk, dict) and vk.get("version"):
-                    latest_ver = str(vk["version"])
-                    break
-        if latest_ver is None and versions:
-            last = versions[-1]
-            if isinstance(last, dict) and isinstance(last.get("versionKey"), dict):
-                v = last["versionKey"].get("version")
-                if v:
-                    latest_ver = str(v)
+    latest_ver = _extract_default_version(pkg_data.get("versions"))
 
     docs_url: str | None = None
     github_url: str | None = None
@@ -351,22 +395,7 @@ def _deps_dev_lookup(ecosystem: str, pkg_name: str, timeout: float) -> Enrichmen
             timeout,
         )
         if ver_data:
-            lics = ver_data.get("licenses")
-            if isinstance(lics, list) and lics:
-                license_id = str(lics[0])
-            links = ver_data.get("links")
-            if isinstance(links, list):
-                for lnk in links:
-                    if not isinstance(lnk, dict):
-                        continue
-                    label = str(lnk.get("label", "")).upper()
-                    url = str(lnk.get("url", "")).strip()
-                    if not url.startswith(("http://", "https://")):
-                        continue
-                    if "github.com/" in url and github_url is None:
-                        github_url = url.rstrip("/")
-                    elif label in ("DOCUMENTATION", "HOMEPAGE") and docs_url is None:
-                        docs_url = url
+            docs_url, github_url, license_id = _extract_version_links(ver_data)
 
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     canonical = f"pkg:{ecosystem}/{pkg_name.lower()}" if ecosystem != "maven" else f"pkg:maven/{pkg_name.replace(':', '/')}"

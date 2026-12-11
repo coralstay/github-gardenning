@@ -41,7 +41,7 @@ _TF_PROVIDER_BLOCK_RE = re.compile(
     r'([A-Za-z0-9_-]+)\s*=\s*\{[^}]*?source\s*=\s*"([^"]+)"[^}]*?(?:version\s*=\s*"([^"]+)")?[^}]*\}',
     re.DOTALL,
 )
-_GHA_USES_RE = re.compile(r"^\s*-?\s*uses:\s*([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)@([^\s#]+)(?:\s*#\s*(\S+))?")
+_GHA_USES_RE = re.compile(r"^\s*-?\s*uses:\s*([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)(?:/[^\s@]+)?@([^\s#]+)(?:\s*#\s*(\S+))?")
 _GHA_PIP_RE = re.compile(r"pip\s+install\b[^\n]*")
 _MAKE_LIB_RE = re.compile(r"(?:^|\s)-l(bpf|elf|z|pthread|ssl|crypto|curl|sqlite3)\b")
 
@@ -695,7 +695,7 @@ class GitHubWorkflowParser:
             if m_pip:
                 tokens = m_pip.group(0).split()[2:]
                 for tok in tokens:
-                    if tok.startswith("-") or tok in ("install",):
+                    if tok.startswith(("-", ".")) or tok in ("install",) or "/" in tok or tok.endswith((".whl", ".tar.gz")):
                         continue
                     norm = _norm_pypi(tok.split("==")[0].split(">=")[0])
                     if not norm or norm in seen:

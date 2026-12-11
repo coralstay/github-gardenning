@@ -22,7 +22,7 @@ owner: antigravity
 
 ## 2. 단계별 실행 절차 (Procedure)
 
-### 2.1 새 마크다운 문서 작성 (9종 포맷 강제)
+### 2.1 새 마크다운 문서 작성 (10종 포맷 강제)
 
 ```sh
 garden new decision my-topic --title "의사결정 제목" --target-repo github-gardenning
@@ -32,15 +32,18 @@ garden new retrospective my-retro --title "세션 회고 제목"
 garden new runbook my-ops --title "운영 절차서 제목" --owner antigravity
 garden new todo my-task --title "후속 과제 제목" --priority high --target-repo github-gardenning
 garden new reference my-ref --title "참고 기준서 제목"
+garden new tech-stack my-tool --purl pkg:pypi/my-tool --category ci-tool --radar-ring adopt --docs-url https://example.com
 ```
 
 ### 2.2 커밋·푸시 전 로컬 Pre-Push 게이트 (Tier B)
 
 ```sh
+garden stack --sync
 garden sync --update-baseline
 garden verify --check-only --with-linters
-uvx mypy garden-cli.py metrics garden scripts tests
-/usr/bin/python3 -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_cli_contract tests.test_reconcile -v
+uvx mypy garden-cli.py metrics garden stack scripts tests
+uvx zizmor .github/workflows
+/usr/bin/python3 -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile tests.test_fitness_and_mutation -v
 ```
 
 ### 2.3 정적 GitHub Pages 로컬 미리보기 (`G2-a`)
@@ -76,13 +79,19 @@ launchctl load ~/Library/LaunchAgents/com.coralstay.github-gardenning.reconcile.
 
 | 실패 잡 / 체크 | 1차 진단 명령 | 즉시 복구 조치 |
 | :--- | :--- | :--- |
-| **`static-and-security` (`ruff` / `mypy` / `vulture`)** | `~/githubs/bin/ruff check . && uvx mypy garden-cli.py metrics garden scripts tests` | `# noqa`/`# type: ignore` 남용 없이 코드·타입 근본 수정 |
-| **`static-and-security` (에이전트 가드레일)** | `git ls-files '*.bak'` · 테스트 수 확인 | 삭제된 테스트 복원 또는 격리 `.bak` 파일 추적 제거 |
+| **`static-and-security` (`ruff` `S`/`C901` · `mypy` · `vulture`)** | `~/githubs/bin/ruff check . && uvx mypy garden-cli.py metrics garden stack scripts tests` | `# noqa`/`# type: ignore` 남용 없이 보안 규칙·복잡도(<=20)·타입 근본 수정 |
+| **`static-and-security` (`zizmor` · `actionlint`)** | `uvx zizmor .github/workflows && ~/githubs/bin/actionlint .github/workflows/*.yml` | SHA 핀닝·`persist-credentials: false`·권한·표현식 결함 수정 |
+| **`static-and-security` (에이전트 가드레일)** | `git ls-files '*.bak'` · 테스트/단언 수 확인 | 삭제된 테스트·단언 복원, `# type: ignore` 0건 유지, `.bak` 추적 제거 |
 | **`static-and-security` (`gitleaks`)** | `~/githubs/bin/gitleaks dir . --no-banner` | 노출 시크릿 즉시 폐기·회전 후 커밋 정화 |
+| **`fast-gate` (`--check-uncurated` · 자체 스택 100%)** | `./garden-cli.py stack --local-only --check-uncurated --json` | 신규 추가 도구/액션의 `catalog/tech-stack/<tool>.md` 카드 작성(`garden new tech-stack`) |
+| **`fast-gate` (`test_fitness_and_mutation` · `coverage < 80%`)** | `python3 -m unittest tests.test_fitness_and_mutation -v` | 순수 코어 I/O 침범·서드파티 import 제거, 누락 분기 테스트 보강 |
+| **`package-smoke` / `slsa-attest` (`G7` · `G12`)** | `uvx --from build pyproject-build --outdir /tmp/dist` | `pyproject.toml` 패키지 포함 목록(`[tool.setuptools.packages.find]`)·엔트리포인트·`dependencies=[]` 확인 |
+| **`pages.yml` `smoke-test` (`G8`)** | `curl -fsSL https://coralstay.github.io/github-gardenning/ \| head` | Pages 배포 URL 200 응답·배지/대시보드 경로·`/Users/` 미노출 점검 후 재배포 |
+| **`security.yml` (`OpenSSF Scorecard` · `CodeQL` · `G9`)** | `gh api repos/coralstay/github-gardenning/code-scanning/alerts` | GitHub Security 탭 SARIF 알림 확인 후 코드/워크플로 취약점 해소 |
 | **`lint.markdown_schema` 실패** | `garden check --from-snapshot snapshots/baseline.json --json` | 누락 프론트매터·필수 H2·헤딩 점프·펜스 언어·표 열 수 교정 |
 | **`Python 3.9 floor`만 실패** | `/usr/bin/python3 -m unittest discover -s tests -v` | 3.10+ 문법 또는 표준 라이브러리 동작 차이 제거 + 회귀 테스트 추가 |
 | **`markers.drift` / `badges.drift`** | `garden sync --update-baseline && garden check --strict-upstream` | `docs(sync):` 서명 커밋으로 기준선·마커·배지 일괄 동기화 |
-| **에이전트 자가 수정 (Self-Annealing)** | `gh run view <run-id> --log-failed` · `gh run download <run-id> -n ci-fast-report-py-pinned` | 구조화 JSON 아티팩트에서 실패 `check_id`·파일·라인 파싱 후 수정 |
+| **에이전트 자가 수정 (Self-Annealing)** | `gh run view <run-id> --log-failed` · `gh run download <run-id> -n ci-fast-report-py-pinned` | 구조화 JSON 아티팩트(`check-local.json`·`coverage.json`) 파싱 후 수정 |
 
 ### 4.2 `G2-c` `launchd` 비활성화 및 롤백
 

@@ -175,6 +175,111 @@ def _safe_is_file(path: pathlib.Path) -> bool:
         return False
 
 
+def _collect_receipts(
+    hooks_logs_dir: pathlib.Path,
+    as_of_utc: datetime.datetime | None,
+) -> tuple[int, int, int, collections.Counter[str], list[str]]:
+    post_tool_use = 0
+    post_tool_failure = 0
+    stop_events = 0
+    fail_tools: collections.Counter[str] = collections.Counter()
+    dates: list[str] = []
+    for rec in _iter_jsonl(hooks_logs_dir / "nerf-receipts.jsonl"):
+        if _is_after_cutoff(rec, as_of_utc):
+            continue
+        event = str(rec.get("event") or rec.get("hook_event_name") or "unknown")
+        tool = str(rec.get("tool_name") or rec.get("tool") or "unknown")
+        raw_ts = rec.get("timestamp") if "timestamp" in rec else rec.get("ts")
+        parsed_ts = _parse_record_ts(raw_ts)
+        if parsed_ts is not None:
+            dates.append(parsed_ts.strftime("%Y-%m-%d"))
+
+        if event == "PostToolUse":
+            post_tool_use += 1
+        elif event == "PostToolUseFailure":
+            post_tool_failure += 1
+            fail_tools[tool] += 1
+        elif event == "Stop":
+            stop_events += 1
+        elif rec.get("failed"):
+            post_tool_failure += 1
+            fail_tools[tool] += 1
+    return post_tool_use, post_tool_failure, stop_events, fail_tools, dates
+
+
+def _collect_pipeline_sessions(
+    hooks_logs_dir: pathlib.Path,
+    as_of_utc: datetime.datetime | None,
+) -> tuple[int, int, int, int, int, int, int]:
+    pipeline_sessions = 0
+    edited_sessions = 0
+    plan_mode_sessions = 0
+    plan_approved_sessions = 0
+    edited_before_plan_sessions = 0
+    drafts_created = 0
+    drafts_promoted = 0
+
+    pipe_dir = hooks_logs_dir / "pipeline"
+    if not _safe_is_dir(pipe_dir):
+        return (0, 0, 0, 0, 0, 0, 0)
+    for pfile in sorted(pipe_dir.glob("*.json")):
+        try:
+            data = json.loads(pfile.read_text(encoding="utf-8", errors="ignore"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if not isinstance(data, dict) or _pipeline_is_after_cutoff(data, pfile, as_of_utc):
+            continue
+        pipeline_sessions += 1
+        if data.get("plan_mode_seen"):
+            plan_mode_sessions += 1
+        if _safe_int(data.get("plan_approved_count")) > 0:
+            plan_approved_sessions += 1
+        if _safe_int(data.get("project_edit_count")) > 0:
+            edited_sessions += 1
+            if data.get("edited_before_plan"):
+                edited_before_plan_sessions += 1
+        drafts_created += max(0, _safe_int(data.get("draft_create_count")))
+        drafts_promoted += max(0, _safe_int(data.get("draft_promote_count")))
+    return (
+        pipeline_sessions,
+        edited_sessions,
+        plan_mode_sessions,
+        plan_approved_sessions,
+        edited_before_plan_sessions,
+        drafts_created,
+        drafts_promoted,
+    )
+
+
+def _collect_hook_blocks(
+    hooks_logs_dir: pathlib.Path,
+    as_of_utc: datetime.datetime | None,
+    *,
+    tool_attempts: int,
+    stop_events: int,
+    pipeline_sessions: int,
+) -> tuple[int | None, float | None, str]:
+    blocks_path = hooks_logs_dir / "hook-blocks.jsonl"
+    if not _safe_is_file(blocks_path):
+        status = "partial" if (tool_attempts > 0 or stop_events > 0 or pipeline_sessions > 0) else "unavailable"
+        return None, None, status
+    total_blocks = 0
+    non_stop_blocks = 0
+    for rec in _iter_jsonl(blocks_path):
+        if _is_after_cutoff(rec, as_of_utc):
+            continue
+        total_blocks += 1
+        ev = str(rec.get("event") or rec.get("hook_event_name") or "")
+        if ev != "Stop":
+            non_stop_blocks += 1
+    denom = tool_attempts + stop_events + non_stop_blocks + (
+        0 if stop_events > 0 else (total_blocks - non_stop_blocks)
+    )
+    if denom > 0:
+        return total_blocks, round(100.0 * total_blocks / denom, 2), "live"
+    return None, None, ("partial" if pipeline_sessions > 0 else "unavailable")
+
+
 def collect_hooks_pillar(
     hooks_logs_dir: pathlib.Path,
     as_of: datetime.datetime | None = None,
@@ -215,101 +320,32 @@ def collect_hooks_pillar(
         else None
     )
 
-    post_tool_use = 0
-    post_tool_failure = 0
-    stop_events = 0
-    fail_tools: collections.Counter[str] = collections.Counter()
-    dates: list[str] = []
-
-    for rec in _iter_jsonl(hooks_logs_dir / "nerf-receipts.jsonl"):
-        if _is_after_cutoff(rec, as_of_utc):
-            continue
-        event = str(rec.get("event") or rec.get("hook_event_name") or "unknown")
-        tool = str(rec.get("tool_name") or rec.get("tool") or "unknown")
-        raw_ts = rec.get("timestamp") if "timestamp" in rec else rec.get("ts")
-        parsed_ts = _parse_record_ts(raw_ts)
-        if parsed_ts is not None:
-            dates.append(parsed_ts.strftime("%Y-%m-%d"))
-
-        if event == "PostToolUse":
-            post_tool_use += 1
-        elif event == "PostToolUseFailure":
-            post_tool_failure += 1
-            fail_tools[tool] += 1
-        elif event == "Stop":
-            stop_events += 1
-        elif rec.get("failed"):
-            post_tool_failure += 1
-            fail_tools[tool] += 1
-
+    post_tool_use, post_tool_failure, stop_events, fail_tools, dates = _collect_receipts(hooks_logs_dir, as_of_utc)
     tool_attempts = post_tool_use + post_tool_failure
     tool_failure_rate = round(100.0 * post_tool_failure / tool_attempts, 2) if tool_attempts > 0 else None
 
-    pipeline_sessions = 0
-    edited_sessions = 0
-    plan_mode_sessions = 0
-    plan_approved_sessions = 0
-    edited_before_plan_sessions = 0
-    drafts_created = 0
-    drafts_promoted = 0
-
-    pipe_dir = hooks_logs_dir / "pipeline"
-    if _safe_is_dir(pipe_dir):
-        for pfile in sorted(pipe_dir.glob("*.json")):
-            try:
-                data = json.loads(pfile.read_text(encoding="utf-8", errors="ignore"))
-            except (json.JSONDecodeError, OSError):
-                continue
-            if not isinstance(data, dict):
-                continue
-            if _pipeline_is_after_cutoff(data, pfile, as_of_utc):
-                continue
-            pipeline_sessions += 1
-            if data.get("plan_mode_seen"):
-                plan_mode_sessions += 1
-            if _safe_int(data.get("plan_approved_count")) > 0:
-                plan_approved_sessions += 1
-            has_edits = _safe_int(data.get("project_edit_count")) > 0
-            if has_edits:
-                edited_sessions += 1
-                if data.get("edited_before_plan"):
-                    edited_before_plan_sessions += 1
-            drafts_created += max(0, _safe_int(data.get("draft_create_count")))
-            drafts_promoted += max(0, _safe_int(data.get("draft_promote_count")))
+    (
+        pipeline_sessions,
+        edited_sessions,
+        plan_mode_sessions,
+        plan_approved_sessions,
+        edited_before_plan_sessions,
+        drafts_created,
+        drafts_promoted,
+    ) = _collect_pipeline_sessions(hooks_logs_dir, as_of_utc)
 
     unplanned_edit_rate = (
         round(100.0 * edited_before_plan_sessions / edited_sessions, 2) if edited_sessions > 0 else None
     )
     draft_promotion_rate = round(100.0 * drafts_promoted / drafts_created, 2) if drafts_created > 0 else None
 
-    # Auto-detect hook-blocks.jsonl once agile-hooks DRAFT-15 lands
-    blocks_path = hooks_logs_dir / "hook-blocks.jsonl"
-    if _safe_is_file(blocks_path):
-        total_blocks = 0
-        non_stop_blocks = 0
-        for rec in _iter_jsonl(blocks_path):
-            if _is_after_cutoff(rec, as_of_utc):
-                continue
-            total_blocks += 1
-            ev = str(rec.get("event") or rec.get("hook_event_name") or "")
-            if ev != "Stop":
-                non_stop_blocks += 1
-        # Avoid double-counting Stop events already recorded in nerf-receipts.jsonl
-        denom = tool_attempts + stop_events + non_stop_blocks + (
-            0 if stop_events > 0 else (total_blocks - non_stop_blocks)
-        )
-        if denom > 0:
-            hook_block_events: int | None = total_blocks
-            hook_block_rate: float | None = round(100.0 * total_blocks / denom, 2)
-            status = "live"
-        else:
-            hook_block_events = None
-            hook_block_rate = None
-            status = "partial" if pipeline_sessions > 0 else "unavailable"
-    else:
-        hook_block_events = None
-        hook_block_rate = None
-        status = "partial" if (tool_attempts > 0 or stop_events > 0 or pipeline_sessions > 0) else "unavailable"
+    hook_block_events, hook_block_rate, status = _collect_hook_blocks(
+        hooks_logs_dir,
+        as_of_utc,
+        tool_attempts=tool_attempts,
+        stop_events=stop_events,
+        pipeline_sessions=pipeline_sessions,
+    )
 
     # Deterministic tie-breaking: count desc, then tool name asc
     top_failed = tuple(sorted(fail_tools.items(), key=lambda kv: (-kv[1], kv[0]))[:5])
