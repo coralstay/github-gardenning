@@ -164,14 +164,26 @@ def _has_bak_segment(path: pathlib.Path) -> bool:
     return any(part.lower().endswith(".bak") for part in path.parts)
 
 
-def _git_stdout(repo_path: pathlib.Path, args: Sequence[str]) -> str | None:
-    """Run read-only git command and return stdout text or None on failure."""
-    proc = subprocess.run(
-        ["git", "-C", str(repo_path), *args],
-        text=True,
-        capture_output=True,
-        check=False,
-    )
+DEFAULT_GIT_TIMEOUT = 30.0
+
+
+def _git_stdout(
+    repo_path: pathlib.Path,
+    args: Sequence[str],
+    timeout: float = DEFAULT_GIT_TIMEOUT,
+) -> str | None:
+    """Run read-only git command with timeout and return stdout text or None on failure."""
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(repo_path), *args],
+            stdin=subprocess.DEVNULL,
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise TimeoutError(f"git command timed out after {timeout:g}s in {repo_path}") from exc
     if proc.returncode != 0:
         return None
     return proc.stdout
@@ -193,10 +205,31 @@ def _extract_heading_and_date(path: pathlib.Path) -> tuple[str, str, int]:
     return title, snap_date, len(lines)
 
 
+def _safe_is_file(path: pathlib.Path) -> bool:
+    try:
+        return path.is_file()
+    except OSError:
+        return False
+
+
+def _safe_is_dir(path: pathlib.Path) -> bool:
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
+def _safe_exists(path: pathlib.Path) -> bool:
+    try:
+        return path.exists()
+    except OSError:
+        return False
+
+
 def _parse_repos_tsv(workspace_dir: pathlib.Path) -> tuple[RepoOwnership, ...]:
     """Parse dev-toolchain/workspace/repos.tsv deterministically."""
     tsv_path = workspace_dir / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"
-    if not tsv_path.is_file():
+    if not _safe_is_file(tsv_path):
         return ()
     rows: list[RepoOwnership] = []
     for raw_line in tsv_path.read_text(encoding="utf-8").splitlines():
@@ -216,7 +249,7 @@ def _parse_repos_tsv(workspace_dir: pathlib.Path) -> tuple[RepoOwnership, ...]:
 def _parse_tools_tsv(workspace_dir: pathlib.Path) -> tuple[int, int]:
     """Count repository-owned CLI entries vs external tool entries in tools.tsv."""
     tsv_path = workspace_dir / "dev-tools" / "dev-toolchain" / "workspace" / "tools.tsv"
-    if not tsv_path.is_file():
+    if not _safe_is_file(tsv_path):
         return 0, 0
     repo_cnt = 0
     ext_cnt = 0
@@ -243,17 +276,25 @@ def _draft_sort_key(label: str) -> tuple[tuple[int, int | str], ...]:
     return tuple((0, int(tok)) if tok.isdigit() else (1, tok) for tok in tokens if tok)
 
 
-def _list_committed_drafts(repo_path: pathlib.Path, as_of: datetime.datetime | None) -> list[str]:
+def _list_committed_drafts(
+    repo_path: pathlib.Path,
+    as_of: datetime.datetime | None,
+    timeout: float = DEFAULT_GIT_TIMEOUT,
+) -> list[str]:
     """List backlog/drafts/*.md deterministically from committed git tree at <= as_of (or HEAD)."""
     if (repo_path / ".git").exists():
         rev = "HEAD"
         if as_of is not None:
-            rev_out = _git_stdout(repo_path, ["rev-list", "-n", "1", f"--before={as_of.isoformat()}", "HEAD"])
+            rev_out = _git_stdout(
+                repo_path,
+                ["rev-list", "-n", "1", f"--before={as_of.isoformat()}", "HEAD"],
+                timeout=timeout,
+            )
             if rev_out is not None and rev_out.strip():
                 rev = rev_out.strip()
             else:
                 return []
-        tree_out = _git_stdout(repo_path, ["ls-tree", "--name-only", rev, "backlog/drafts/"])
+        tree_out = _git_stdout(repo_path, ["ls-tree", "--name-only", rev, "backlog/drafts/"], timeout=timeout)
         if tree_out is not None:
             drafts: list[str] = []
             for entry in tree_out.splitlines():
@@ -283,6 +324,7 @@ def _collect_handoff_states(
     workspace_dir: pathlib.Path,
     repos: Sequence[RepoOwnership],
     as_of: datetime.datetime | None = None,
+    timeout: float = DEFAULT_GIT_TIMEOUT,
 ) -> tuple[HandoffRepoState, ...]:
     """Collect read-only branch, live dirty count, and committed drafts for non-antigravity repos."""
     states: list[HandoffRepoState] = []
@@ -292,11 +334,11 @@ def _collect_handoff_states(
         repo_path = workspace_dir / repo.rel_path
         if not repo_path.is_dir():
             continue
-        branch_out = _git_stdout(repo_path, ["rev-parse", "--abbrev-ref", "HEAD"])
+        branch_out = _git_stdout(repo_path, ["rev-parse", "--abbrev-ref", "HEAD"], timeout=timeout)
         branch = branch_out.strip() if branch_out else "N/A"
-        status_out = _git_stdout(repo_path, ["status", "--porcelain"])
+        status_out = _git_stdout(repo_path, ["status", "--porcelain"], timeout=timeout)
         dirty = len([ln for ln in status_out.splitlines() if ln.strip()]) if status_out else 0
-        drafts = _list_committed_drafts(repo_path, as_of=as_of)
+        drafts = _list_committed_drafts(repo_path, as_of=as_of, timeout=timeout)
 
         states.append(
             HandoffRepoState(
@@ -317,6 +359,7 @@ def resolve_deterministic_as_of(
     workspace_dir: pathlib.Path,
     sibling_dirs: Sequence[tuple[str, pathlib.Path]],
     central_docs_dir: pathlib.Path | None,
+    timeout: float = DEFAULT_GIT_TIMEOUT,
 ) -> datetime.datetime:
     """Derive a timezone-independent event timestamp from non-sync git commits and MANIFEST.json.
 
@@ -327,12 +370,12 @@ def resolve_deterministic_as_of(
 
     repos = _parse_repos_tsv(workspace_dir)
     repo_paths: list[pathlib.Path] = [workspace_dir / r.rel_path for r in repos]
-    repo_paths.extend(path for _, path in sibling_dirs if path.is_dir())
+    repo_paths.extend(path for _, path in sibling_dirs if _safe_is_dir(path))
 
     for rp in repo_paths:
-        if not (rp / ".git").exists():
+        if not _safe_exists(rp / ".git"):
             continue
-        out = _git_stdout(rp, ["log", "--format=%cI\t%s"])
+        out = _git_stdout(rp, ["log", "--format=%cI\t%s"], timeout=timeout)
         if not out:
             continue
         for row in out.splitlines():
@@ -353,9 +396,9 @@ def resolve_deterministic_as_of(
 
     if central_docs_dir is not None:
         manifest_path = (
-            central_docs_dir / "MANIFEST.json" if central_docs_dir.is_dir() else central_docs_dir
+            central_docs_dir / "MANIFEST.json" if _safe_is_dir(central_docs_dir) else central_docs_dir
         )
-        if manifest_path.is_file():
+        if _safe_is_file(manifest_path):
             try:
                 raw = json.loads(manifest_path.read_text(encoding="utf-8"))
                 gen = raw.get("generated_at") if isinstance(raw, dict) else None
@@ -380,6 +423,7 @@ def collect_garden_catalog(
     workspace_dir: pathlib.Path,
     sibling_dirs: Sequence[tuple[str, pathlib.Path]] = (),
     as_of: datetime.datetime | None = None,
+    timeout: float = DEFAULT_GIT_TIMEOUT,
 ) -> GardenCatalog:
     """Collect workspace SSOT metadata and local github-gardenning catalog (skipping all *.bak)."""
     workspace_repos = _parse_repos_tsv(workspace_dir)
@@ -390,19 +434,21 @@ def collect_garden_catalog(
 
     seen_repo_paths = {(workspace_dir / r.rel_path).resolve() for r in workspace_repos}
     sibling_existing = sum(
-        1 for _, p in sibling_dirs if p.is_dir() and p.resolve() not in seen_repo_paths
+        1 for _, p in sibling_dirs if _safe_is_dir(p) and p.resolve() not in seen_repo_paths
     )
     repos_total = (len(workspace_repos) + sibling_existing) if workspace_live else 0
 
     bin_dir = workspace_dir / "bin"
     bin_symlink_count = (
         sum(1 for p in bin_dir.iterdir() if p.is_symlink() and not p.name.lower().endswith(".bak"))
-        if bin_dir.is_dir()
+        if _safe_is_dir(bin_dir)
         else 0
     )
     tools_repo_count, tools_external_count = _parse_tools_tsv(workspace_dir)
     handoff_states = (
-        _collect_handoff_states(workspace_dir, workspace_repos, as_of=as_of) if workspace_live else ()
+        _collect_handoff_states(workspace_dir, workspace_repos, as_of=as_of, timeout=timeout)
+        if workspace_live
+        else ()
     )
 
     maps_list: list[MapFileInfo] = []

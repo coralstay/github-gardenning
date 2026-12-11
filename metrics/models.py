@@ -246,7 +246,7 @@ class WorkspaceSnapshot:
             net_drop_retransmit_rate_pct=_opt_float(em.get("net_drop_retransmit_rate_pct")),
             tail_latency_exceed_rate_pct=_opt_float(em.get("tail_latency_exceed_rate_pct")),
             verdict_fault_rate_pct=_opt_float(em.get("verdict_fault_rate_pct")),
-            note=str(em["note"]),
+            note="" if em.get("note") is None else str(em["note"]),
         )
         cd_raw = data.get("central_docs")
         central_docs: CentralDocsMetrics | None = None

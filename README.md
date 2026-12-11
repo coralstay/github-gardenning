@@ -119,21 +119,25 @@
 
 ---
 
-## 6. AI 에이전트 / 세션 작업 가이드 (`metrics` · `garden` · `scripts/garden-sync.py`)
+## 6. AI 에이전트 / 세션 작업 가이드 (`garden` CLI · `metrics`)
 
-### 원클릭 멱등 동기화 · 검증 스크립트 (권장)
+`./garden-cli.py` (또는 `~/.local/bin/garden` 심볼릭 링크)는 POSIX·GNU·`NO_COLOR`·Agent-Ergonomic(`cli-audit --strict`) 계약을 충족하는 Python 3.9+ 표준 라이브러리 단일 CLI입니다.
+
+### 통합 `garden` CLI 명령어 (권장)
 ```sh
-python3 scripts/garden-sync.py --with-linters   # 프로필 미러 + AUTO 마커 동기화 → 2회차 0변경(멱등성) → 로컬/UTC strict check → unittest → ruff/source-header
-python3 scripts/garden-sync.py --check-only     # 파일 수정 없이 strict check + 크로스 타임존 + unittest 검증만 수행
+garden verify --with-linters          # 프로필 미러 + AUTO 동기화 → 2차 0변경(멱등) → 로컬/UTC check → 단위·계약·회귀·프로퍼티 테스트 → ruff/source-header/cli-audit
+garden verify --check-only --json     # 파일 수정 없이 검증만 수행하고 순수 JSON 리포트 출력
+garden sync --dry-run --json          # 디스크 변경 없이 갱신 대상 미리보기 (--no-profile-mirror 지원)
+garden check --strict-upstream --json # 드리프트·오타 마커·링크·/Users/ 경로·프로필 미러·단조성·MANIFEST 건강도 판정 (exit 0/1)
+garden report --format markdown       # 통합 관측 리포트(실시간 미커밋 포함) 출력 (--json 지원)
+garden metrics --json                 # 3대 기둥 + MANIFEST.json 실측 스냅샷 단독 출력 (--as-of 고정 지원)
 ```
 
-### 개별 결정론적 명령어 (Python 3.9+ 표준 라이브러리 전용)
+### 호환 모듈 · 래퍼 호출 (Python 3.9 · 3.14)
 ```sh
-python3 -m garden sync                       # 프로필 미러 + AUTO 마커 멱등 갱신 (--dry-run / --no-profile-mirror 지원)
-python3 -m garden check --strict-upstream    # 드리프트·오타 마커·링크·/Users/ 경로·프로필 미러·단조성·MANIFEST 건강도 판정 (exit 0/1)
-python3 -m garden report --format markdown   # 통합 관측 리포트(실시간 미커밋 포함) 출력 (--format json 지원)
-python3 -m metrics --format markdown         # 3대 기둥 + MANIFEST.json 실측 스냅샷 단독 출력 (--as-of 고정 지원)
-python3 -m unittest discover -s tests -v     # metrics · garden · regression 결정론적 테스트 실행
+./garden-cli.py --help                               # 저장소 루트 직접 실행 (`~/.local/bin/garden` 미연결 환경)
+python3 scripts/garden-sync.py --with-linters        # `garden verify` 호환 래퍼
+python3 -m unittest discover -s tests -v             # 단위·계약·회귀·프로퍼티 테스트 전체 실행
 ```
 
 ### 동기화 커밋 규약 (고정점 불변식)
@@ -142,11 +146,11 @@ python3 -m unittest discover -s tests -v     # metrics · garden · regression �
 
 ### 오프라인 스냅샷 저장 및 재생
 ```sh
-python3 -m garden sync --write-snapshot /tmp/garden-bundle.json
-python3 -m garden check --from-snapshot /tmp/garden-bundle.json
+garden sync --write-snapshot /tmp/garden-bundle.json
+garden check --from-snapshot /tmp/garden-bundle.json --json
 ```
 
 ### 세션 시작 체크리스트
 1. 이 [`README.md`](./README.md)와 [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md)를 먼저 읽어 중복 탐색을 피합니다.
 2. `~/githubs` 및 `~/central-docs` 탐색 시 **읽기 전용 도구·명령만 사용**합니다(`upkeep/local/` 등 민감 파일과 `*.bak` 격리 파일은 열람하지 않음).
-3. 문서를 추가·수정한 뒤에는 `python3 scripts/garden-sync.py --with-linters`로 멱등성·게이트·회귀 테스트·린트를 일괄 통과시킨 뒤 `docs(sync):` 커밋으로 확정합니다.
+3. 문서를 추가·수정한 뒤에는 `garden verify --with-linters`로 멱등성·게이트·회귀/프로퍼티 테스트·린트·CLI 계약을 일괄 통과시킨 뒤 `docs(sync):` 커밋으로 확정합니다.

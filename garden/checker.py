@@ -73,7 +73,24 @@ class CheckReport:
     exit_code: int
 
     def to_dict(self) -> dict[str, object]:
-        return asdict(self)
+        base = asdict(self)
+        passed = sum(1 for r in self.results if r.status == "PASS")
+        warned = sum(1 for r in self.results if r.status == "WARN")
+        failed = sum(1 for r in self.results if r.status == "FAIL")
+        skipped = sum(1 for r in self.results if r.status == "SKIP")
+        return {
+            "schema_version": "1.0.0",
+            "tool": "garden",
+            "command": "check",
+            "verdict": "PASS" if self.exit_code == 0 else "FAIL",
+            "summary": {
+                "passed": passed,
+                "warned": warned,
+                "failed": failed,
+                "skipped": skipped,
+            },
+            **base,
+        }
 
 
 def _strip_inline_code(line: str) -> str:
@@ -313,7 +330,11 @@ def _check_profile_mirror(
             summary="skipped (--local-only / offline mode)",
         )
     upstream_profile = workspace_dir / ".github-profile" / "README.md"
-    if not upstream_profile.is_file():
+    try:
+        upstream_ok = upstream_profile.is_file()
+    except OSError:
+        upstream_ok = False
+    if not upstream_ok:
         return CheckResult(
             check_id="mirror.profile_readme",
             status="SKIP",
@@ -403,11 +424,19 @@ def run_checks(
     )
 
 
-def render_check_text(report: CheckReport) -> str:
-    """Render CheckReport as concise CLI gate table."""
+def _colorize(text: str, ansi_code: str, enabled: bool) -> str:
+    if not enabled:
+        return text
+    return f"\x1b[{ansi_code}m{text}\x1b[0m"
+
+
+def render_check_text(report: CheckReport, color: bool = False) -> str:
+    """Render CheckReport as concise CLI gate table (respecting NO_COLOR / non-TTY)."""
+    status_colors = {"PASS": "32", "WARN": "33", "FAIL": "31", "SKIP": "36"}
     lines: list[str] = [f"garden check ({report.generated_at})"]
     for r in report.results:
-        lines.append(f"[{r.status:4s}] {r.check_id:30s} {r.summary}")
+        badge = _colorize(f"[{r.status:4s}]", status_colors.get(r.status, "0"), color)
+        lines.append(f"{badge} {r.check_id:30s} {r.summary}")
         for d in r.details:
             lines.append(f"       - {d}")
     passed = sum(1 for r in report.results if r.status == "PASS")

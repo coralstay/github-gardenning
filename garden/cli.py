@@ -1,30 +1,34 @@
 # ---
 # title: garden-cli
-# description: github-gardenning 결정론적 동기화(sync)·무결성 게이트(check)·통합 리포트(report) CLI 진입점
+# description: github-gardenning 결정론적 동기화(sync)·게이트 검증(check)·통합 리포트(report)·지표(metrics)·5단계 멱등 검증(verify) POSIX/Agent-Ergonomic CLI
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
 # updated_date: '2026-12-11'
 # ---
-# [왜] metrics 스냅샷·~/central-docs/MANIFEST.json·workspace SSOT·프로필 대문 미러를 단일 명령(sync|check|report)으로 묶어야 수작업 없이 재현·검증할 수 있다.
-# [동작] 입력: 서브커맨드(sync|check|report) 및 경로/--as-of/--from-snapshot/--write-snapshot → 처리: 불변 번들 생성·프로필 미러 및 마커 멱등 패치·게이트 판정 → 출력: 갱신 파일 또는 표준출력(종료 코드 0/1/2).
-# [확인] tests/test_garden.py 및 tests/test_regression.py CLI·스냅샷 라운드트립·프로필 미러 동기화·멱등성 테스트로 확인.
-# [한계] ~/githubs 및 ~/central-docs는 절대 수정하지 않으며 쓰기는 garden 디렉터리 내부 관리 파일과 명시적 --write-snapshot 경로로 제한된다.
-"""Command-line interface for deterministic github-gardenning sync, check, and reporting."""
+# [왜] 프로필 미러·AUTO 마커 갱신·링크/경로 린트·3대 지표·5단계 검증을 POSIX·GNU·NO_COLOR·Agent-Ergonomic 규격의 단일 CLI로 통합해 사람과 에이전트 모두가 안전하고 결정론적으로 호출한다.
+# [동작] 입력: 서브커맨드(sync|check|report|metrics|verify)와 공통 플래그(--garden-dir · --workspace · --central-docs · --hooks-dir · --as-of · --from-snapshot · --json · --timeout) → 처리: 원자적 파일 교체(os.replace)·읽기 전용 게이트·크로스 타임존 검증 → 출력: 사람용 표 또는 --json 순수 JSON(exit 0/1/2/130).
+# [확인] tests/test_garden.py·tests/test_regression.py·tests/test_cli_contract.py·tests/test_properties.py 및 `cli-audit --strict` 통과로 확인.
+# [한계] ~/githubs·~/central-docs·~/.claude/hooks-logs는 읽기 전용으로만 접근하며, git commit·push는 수행하지 않는다.
+"""POSIX/GNU & Agent-Ergonomic CLI for github-gardenning (sync, check, report, metrics, verify)."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
+import os
 import pathlib
 import sys
+import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from garden import __version__
 from garden.catalog import (
+    DEFAULT_GIT_TIMEOUT,
     GardenCatalog,
     collect_garden_catalog,
     resolve_deterministic_as_of,
@@ -41,15 +45,24 @@ from garden.markers import (
     patch_markers,
     render_unified_report,
 )
+from garden.verifier import (
+    DEFAULT_VERIFY_TIMEOUT,
+    VerifyOptions,
+    render_verify_json,
+    run_verify,
+)
 from metrics.cli import build_snapshot, parse_as_of
 from metrics.models import WorkspaceSnapshot
+from metrics.renderer import render_json as render_metrics_json
+from metrics.renderer import render_markdown as render_metrics_markdown
 
 BUNDLE_SCHEMA_VERSION = "1.0.0"
+TOOL_NAME = "garden"
 
 
 @dataclass(frozen=True)
 class GardenBundle:
-    """Serializable canonical bundle binding WorkspaceSnapshot and GardenCatalog together."""
+    """Self-contained deterministic snapshot bundle for offline replay."""
 
     schema_version: str
     snapshot: WorkspaceSnapshot
@@ -58,6 +71,7 @@ class GardenBundle:
     def to_dict(self) -> dict[str, Any]:
         return {
             "schema_version": self.schema_version,
+            "tool": TOOL_NAME,
             "snapshot": self.snapshot.to_dict(),
             "catalog": self.catalog.to_dict(),
         }
@@ -73,38 +87,100 @@ class GardenBundle:
         )
 
 
-def _normalize_central_docs_dir(path: pathlib.Path) -> pathlib.Path:
-    """Return directory path when caller passes a MANIFEST.json file path directly."""
-    return path.parent if path.is_file() else path
+def should_use_color(json_mode: bool = False) -> bool:
+    """Return True iff ANSI colors are safe and permitted (strictly respecting NO_COLOR and --json)."""
+    if json_mode:
+        return False
+    if os.environ.get("NO_COLOR"):
+        return False
+    if os.environ.get("FORCE_COLOR"):
+        return True
+    return sys.stdout.isatty()
+
+
+def format_actionable_error(
+    reason: str,
+    target: str | None = None,
+    fix: str | None = None,
+) -> str:
+    """Format an Agent-Ergonomic 3-part error message (AE-04) for stderr."""
+    lines = [f"error: {reason}"]
+    if target:
+        lines.append(f"  target: {target}")
+    if fix:
+        lines.append(f"  fix: {fix}")
+    return "\n".join(lines) + "\n"
+
+
+def atomic_write_bytes(path: pathlib.Path, payload: bytes) -> None:
+    """Atomically write bytes via sibling temp file + os.replace() (AE-07)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: pathlib.Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            dir=str(path.parent),
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as fh:
+            tmp_path = pathlib.Path(fh.name)
+            fh.write(payload)
+            fh.flush()
+        os.replace(str(tmp_path), str(path))
+        tmp_path = None
+    finally:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+
+
+def atomic_write_text(path: pathlib.Path, text: str) -> None:
+    """Atomically write UTF-8 text without altering embedded line endings."""
+    atomic_write_bytes(path, text.encode("utf-8"))
+
+
+def _normalize_central_docs_paths(
+    workspace_dir: pathlib.Path,
+    central_docs_dir: pathlib.Path | None,
+    local_only: bool,
+) -> tuple[pathlib.Path | None, pathlib.Path | None]:
+    """Return (manifest_input_path, central_docs_repo_dir) handling both directory and MANIFEST.json inputs."""
+    if local_only:
+        return None, None
+    raw = (
+        central_docs_dir
+        if central_docs_dir is not None
+        else (workspace_dir.resolve().parent / "central-docs")
+    )
+    repo_dir = raw.parent if raw.name == "MANIFEST.json" else raw
+    return raw, repo_dir
 
 
 def load_or_build_bundle(
     garden_dir: pathlib.Path,
     workspace_dir: pathlib.Path,
     hooks_logs_dir: pathlib.Path,
-    central_docs_dir: pathlib.Path | None,
+    central_docs_dir: pathlib.Path | None = None,
     ebpf_snapshot: pathlib.Path | None = None,
     as_of_raw: str | None = None,
     short_days: int = 7,
     long_days: int = 30,
     from_snapshot: pathlib.Path | None = None,
     local_only: bool = False,
+    timeout: float = DEFAULT_GIT_TIMEOUT,
 ) -> GardenBundle:
-    """Load an immutable GardenBundle from JSON snapshot or build it live read-only."""
+    """Load an immutable GardenBundle from JSON snapshot or collect it live (read-only)."""
     if from_snapshot is not None:
         raw = json.loads(from_snapshot.read_text(encoding="utf-8"))
-        if not isinstance(raw, dict):
-            raise ValueError(f"snapshot must be a JSON object: {from_snapshot}")
         return GardenBundle.from_dict(raw)
 
-    home = workspace_dir.resolve().parent
-    eff_central_input = (
-        None
-        if local_only
-        else (central_docs_dir if central_docs_dir is not None else (home / "central-docs"))
-    )
-    eff_central_repo_dir = (
-        _normalize_central_docs_dir(eff_central_input) if eff_central_input is not None else None
+    eff_central_input, eff_central_repo_dir = _normalize_central_docs_paths(
+        workspace_dir=workspace_dir,
+        central_docs_dir=central_docs_dir,
+        local_only=local_only,
     )
 
     siblings: list[tuple[str, pathlib.Path]] = (
@@ -130,6 +206,7 @@ def load_or_build_bundle(
             workspace_dir=eff_workspace,
             sibling_dirs=siblings,
             central_docs_dir=eff_central_input,
+            timeout=timeout,
         )
     )
 
@@ -142,22 +219,23 @@ def load_or_build_bundle(
         short_days=short_days,
         long_days=long_days,
         central_docs_dir=eff_central_input,
+        timeout=timeout,
     )
     catalog = collect_garden_catalog(
         garden_dir=garden_dir,
         workspace_dir=eff_workspace,
         sibling_dirs=siblings,
         as_of=as_of,
+        timeout=timeout,
     )
     return GardenBundle(schema_version=BUNDLE_SCHEMA_VERSION, snapshot=snapshot, catalog=catalog)
 
 
 def write_bundle_snapshot(bundle: GardenBundle, path: pathlib.Path) -> None:
-    """Persist canonical key-sorted JSON snapshot for offline replay."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
+    """Atomically persist canonical key-sorted JSON snapshot for offline replay."""
+    atomic_write_text(
+        path,
         json.dumps(bundle.to_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
     )
 
 
@@ -166,18 +244,21 @@ def sync_profile_mirror(
     workspace_dir: pathlib.Path | None,
     dry_run: bool = False,
 ) -> bool:
-    """Idempotently mirror ~/githubs/.github-profile/README.md into GITHUB_PROFILE_README.md (read-only on upstream)."""
+    """Idempotently mirror ~/githubs/.github-profile/README.md into GITHUB_PROFILE_README.md (atomic write)."""
     if workspace_dir is None:
         return False
     upstream = workspace_dir / ".github-profile" / "README.md"
     local_mirror = garden_dir / "GITHUB_PROFILE_README.md"
-    if not upstream.is_file():
+    try:
+        if not upstream.is_file():
+            return False
+    except OSError:
         return False
     upstream_bytes = upstream.read_bytes()
     if local_mirror.is_file() and local_mirror.read_bytes() == upstream_bytes:
         return False
     if not dry_run:
-        local_mirror.write_bytes(upstream_bytes)
+        atomic_write_bytes(local_mirror, upstream_bytes)
     return True
 
 
@@ -187,7 +268,7 @@ def sync_managed_files(
     dry_run: bool = False,
     managed_files: Sequence[str] = LIVE_MANAGED_FILES,
 ) -> tuple[tuple[str, tuple[str, ...]], ...]:
-    """Patch all managed files idempotently and return list of (rel_path, patched_ids) that changed."""
+    """Atomically patch all managed files idempotently and return list of (rel_path, patched_ids) that changed."""
     changed: list[tuple[str, tuple[str, ...]]] = []
     for rel in managed_files:
         path = garden_dir / rel
@@ -197,12 +278,12 @@ def sync_managed_files(
         updated, patched_ids = patch_markers(current, blocks)
         if updated != current:
             if not dry_run:
-                path.write_text(updated, encoding="utf-8")
+                atomic_write_text(path, updated)
             changed.append((rel, patched_ids))
     return tuple(changed)
 
 
-def _add_common_args(parser: argparse.ArgumentParser) -> None:
+def _add_common_args(parser: argparse.ArgumentParser, default_timeout: float = DEFAULT_GIT_TIMEOUT) -> None:
     default_garden = pathlib.Path(__file__).resolve().parent.parent
     parser.add_argument(
         "--garden-dir",
@@ -259,18 +340,42 @@ def _add_common_args(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="Do not read ~/githubs, ~/central-docs, or ~/.claude/hooks-logs",
     )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=default_timeout,
+        help=f"Per-subprocess timeout in seconds (default: {default_timeout:g})",
+    )
 
 
-def build_parser() -> argparse.ArgumentParser:
-    """Build POSIX/GNU-compliant subcommand CLI parser."""
+def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
+    """Build POSIX/GNU & Agent-Ergonomic subcommand CLI parser (AE-08)."""
+    root_epilog = (
+        "Examples:\n"
+        f"  {prog} sync --dry-run                    Preview profile mirror & AUTO marker updates\n"
+        f"  {prog} sync --json                       Idempotently sync docs and emit JSON summary\n"
+        f"  {prog} check --strict-upstream --json    Run read-only drift/link/path/mirror gate\n"
+        f"  {prog} verify --with-linters             Run 5-stage sync, idempotency, TZ, tests & lints\n"
+        f"  {prog} metrics --json                    Emit 3x3 matrix + 3-pillar + MANIFEST JSON\n"
+        f"  {prog} report --format markdown          Print unified workspace observation report\n"
+        "\nExit codes: 0=pass, 1=check/runtime failure, 2=usage error, 130=interrupted\n"
+    )
     parser = argparse.ArgumentParser(
-        prog="python3 -m garden",
-        description="Deterministic sync, integrity check, and unified reporting for github-gardenning.",
+        prog=prog,
+        description="Deterministic sync, integrity gate, metrics, and 5-stage verification CLI for github-gardenning.",
+        epilog=root_epilog,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_sync = sub.add_parser("sync", help="Idempotently update profile mirror and AUTO marker blocks")
+    p_sync = sub.add_parser(
+        "sync",
+        help="Idempotently update profile mirror and AUTO marker blocks",
+        description="Idempotently mirror GITHUB_PROFILE_README.md and patch AUTO marker blocks atomically.",
+        epilog=f"Examples:\n  {prog} sync --dry-run\n  {prog} sync --json --write-snapshot /tmp/garden.json\n",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     _add_common_args(p_sync)
     p_sync.add_argument("--dry-run", action="store_true", help="Report files that would change without writing")
     p_sync.add_argument(
@@ -278,43 +383,175 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip mirroring ~/githubs/.github-profile/README.md into GITHUB_PROFILE_README.md",
     )
+    p_sync.add_argument("--json", action="store_true", help="Emit canonical JSON summary on stdout")
 
-    p_check = sub.add_parser("check", help="Run read-only drift, link, path, and mirror checks (exit 0/1)")
+    p_check = sub.add_parser(
+        "check",
+        help="Run read-only drift, link, path, and mirror checks (exit 0/1)",
+        description="Run deterministic read-only drift, link, /Users path, mirror, and MANIFEST integrity checks.",
+        epilog=f"Examples:\n  {prog} check --strict-upstream\n  {prog} check --strict-upstream --json\n",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     _add_common_args(p_check)
     p_check.add_argument("--format", choices=("text", "json"), default="text", help="Check output format")
+    p_check.add_argument("--json", action="store_true", help="Shorthand for --format json (pure JSON on stdout)")
     p_check.add_argument(
         "--strict-upstream",
         action="store_true",
         help="Treat upstream central-docs warnings or .opensource leakage as FAIL instead of WARN",
     )
 
-    p_report = sub.add_parser("report", help="Print unified bound report (metrics + central-docs + catalog)")
+    p_report = sub.add_parser(
+        "report",
+        help="Print unified bound report (metrics + central-docs + catalog)",
+        description="Render a combined read-only report across 3-pillar metrics, central-docs, and workspace catalog.",
+        epilog=f"Examples:\n  {prog} report --format markdown\n  {prog} report --json\n",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     _add_common_args(p_report)
     p_report.add_argument("--format", choices=("markdown", "json"), default="markdown", help="Report format")
+    p_report.add_argument("--json", action="store_true", help="Shorthand for --format json (pure JSON on stdout)")
+
+    p_metrics = sub.add_parser(
+        "metrics",
+        help="Compute 3x3 matrix and 3-pillar + central-docs metrics standalone",
+        description="Compute Pillar A/B/C + MANIFEST.json metrics standalone (equivalent to python3 -m metrics).",
+        epilog=f"Examples:\n  {prog} metrics --format markdown\n  {prog} metrics --json --as-of 2026-12-11T15:30:00+09:00\n",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    _add_common_args(p_metrics)
+    p_metrics.add_argument("--format", choices=("markdown", "json"), default="markdown", help="Metrics output format")
+    p_metrics.add_argument("--json", action="store_true", help="Shorthand for --format json (pure JSON on stdout)")
+    p_metrics.add_argument("--no-siblings", action="store_true", help="Exclude ~/central-docs and ~/github-gardenning")
+    p_metrics.add_argument("--no-central-docs", action="store_true", help="Skip reading ~/central-docs/MANIFEST.json")
+
+    p_verify = sub.add_parser(
+        "verify",
+        help="Run 5-stage idempotent sync, cross-TZ check, unittest, and linter gate",
+        description="Run end-to-end idempotent verification: sync pass-1, pass-2 (0 diff), local vs UTC check, tests, and linters.",
+        epilog=f"Examples:\n  {prog} verify --with-linters\n  {prog} verify --check-only --with-linters --json\n",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    _add_common_args(p_verify, default_timeout=DEFAULT_VERIFY_TIMEOUT)
+    p_verify.add_argument("--dry-run", action="store_true", help="Preview sync without mutating files")
+    p_verify.add_argument("--check-only", action="store_true", help="Skip sync; run strict check + tests + linters only")
+    p_verify.add_argument("--no-strict-upstream", action="store_true", help="Downgrade upstream warnings from FAIL to WARN")
+    p_verify.add_argument("--skip-tests", action="store_true", help="Skip unittest discovery")
+    p_verify.add_argument(
+        "--with-linters",
+        action="store_true",
+        help="Also run ~/githubs/bin/ruff, source-header lint --strict, and cli-audit --strict",
+    )
+    p_verify.add_argument("--json", action="store_true", help="Emit canonical JSON stage report on stdout")
 
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """CLI entry point returning POSIX exit codes (0=ok, 1=check/runtime fail, 2=usage error)."""
-    parser = build_parser()
-    args = parser.parse_args(argv)
-
+def _validate_args(args: argparse.Namespace) -> str | None:
     if args.short_days <= 0 or args.long_days <= 0:
-        print("error: --short-days and --long-days must be positive integers", file=sys.stderr)
-        return 2
+        return format_actionable_error(
+            "--short-days and --long-days must be positive integers",
+            fix="Pass positive integers such as `--short-days 7 --long-days 30`.",
+        )
     if args.short_days > args.long_days:
-        print("error: --short-days cannot exceed --long-days", file=sys.stderr)
-        return 2
-
-    try:
-        if args.as_of:
+        return format_actionable_error(
+            f"--short-days ({args.short_days}) cannot exceed --long-days ({args.long_days})",
+            fix="Set --short-days <= --long-days (e.g. `--short-days 7 --long-days 30`).",
+        )
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        return format_actionable_error(
+            f"--timeout must be a finite positive number (got {args.timeout!r})",
+            fix="Pass a positive timeout in seconds such as `--timeout 30`.",
+        )
+    if args.as_of:
+        try:
             parse_as_of(args.as_of)
-    except ValueError as exc:
-        print(f"error: invalid --as-of timestamp: {exc}", file=sys.stderr)
+        except ValueError as exc:
+            return format_actionable_error(
+                f"invalid --as-of timestamp: {exc}",
+                target=args.as_of,
+                fix="Use ISO-8601 with timezone, e.g. `--as-of 2026-12-11T15:30:00+09:00`.",
+            )
+    return None
+
+
+def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
+    """CLI entry point returning POSIX exit codes (0=ok, 1=check/runtime fail, 2=usage error, 130=SIGINT)."""
+    parser = build_parser(prog=prog)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        code = exc.code
+        return code if isinstance(code, int) else (0 if code is None else 1)
+
+    validation_err = _validate_args(args)
+    if validation_err is not None:
+        sys.stderr.write(validation_err)
         return 2
 
     try:
+        if args.command == "verify":
+            opts = VerifyOptions(
+                garden_dir=args.garden_dir,
+                workspace_dir=args.workspace,
+                central_docs_dir=args.central_docs,
+                hooks_logs_dir=args.hooks_dir,
+                as_of=args.as_of,
+                from_snapshot=args.from_snapshot,
+                write_snapshot=args.write_snapshot,
+                local_only=args.local_only,
+                dry_run=args.dry_run,
+                check_only=args.check_only,
+                strict_upstream=not args.no_strict_upstream,
+                skip_tests=args.skip_tests,
+                with_linters=args.with_linters,
+                timeout=args.timeout,
+                short_days=args.short_days,
+                long_days=args.long_days,
+            )
+            vreport = run_verify(opts, stream_text=not args.json)
+            if args.json:
+                sys.stdout.write(render_verify_json(vreport))
+            return vreport.exit_code
+
+        if args.command == "metrics":
+            eff_central_input, eff_central_repo_dir = _normalize_central_docs_paths(
+                workspace_dir=args.workspace,
+                central_docs_dir=args.central_docs,
+                local_only=args.local_only or args.no_central_docs,
+            )
+            siblings: list[tuple[str, pathlib.Path]] = []
+            if not args.no_siblings:
+                if eff_central_repo_dir is not None and not args.local_only:
+                    siblings.append(("central-docs", eff_central_repo_dir))
+                siblings.append(("github-gardenning", args.garden_dir))
+            eff_workspace = pathlib.Path("/nonexistent-local-only") if args.local_only else args.workspace
+            eff_hooks = pathlib.Path("/nonexistent-local-only") if args.local_only else args.hooks_dir
+            as_of = (
+                parse_as_of(args.as_of)
+                if args.as_of
+                else resolve_deterministic_as_of(
+                    workspace_dir=eff_workspace,
+                    sibling_dirs=siblings,
+                    central_docs_dir=eff_central_input,
+                    timeout=args.timeout,
+                )
+            )
+            snapshot = build_snapshot(
+                workspace_dir=eff_workspace,
+                sibling_dirs=siblings,
+                hooks_logs_dir=eff_hooks,
+                ebpf_snapshot=args.ebpf_snapshot,
+                as_of=as_of,
+                short_days=args.short_days,
+                long_days=args.long_days,
+                central_docs_dir=eff_central_input,
+                timeout=args.timeout,
+            )
+            use_json = args.json or args.format == "json"
+            sys.stdout.write(render_metrics_json(snapshot) if use_json else render_metrics_markdown(snapshot))
+            return 0
+
         bundle = load_or_build_bundle(
             garden_dir=args.garden_dir,
             workspace_dir=args.workspace,
@@ -326,15 +563,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             long_days=args.long_days,
             from_snapshot=args.from_snapshot,
             local_only=args.local_only,
+            timeout=args.timeout,
         )
         blocks = build_managed_blocks(bundle.catalog, bundle.snapshot)
 
         if args.command == "sync":
             if not args.local_only and args.from_snapshot is None and bundle.catalog.workspace_status != "live":
-                print(
-                    f"error: workspace SSOT not accessible at {args.workspace} "
-                    "(pass --local-only or --from-snapshot for offline sync)",
-                    file=sys.stderr,
+                sys.stderr.write(
+                    format_actionable_error(
+                        f"workspace SSOT not accessible at {args.workspace}",
+                        target=str(args.workspace / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"),
+                        fix="Verify --workspace points to ~/githubs, or pass --local-only / --from-snapshot for offline sync.",
+                    )
                 )
                 return 1
             ws_for_mirror = (
@@ -345,7 +585,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             mirror_changed = sync_profile_mirror(args.garden_dir, ws_for_mirror, dry_run=args.dry_run)
             changed = sync_managed_files(args.garden_dir, blocks, dry_run=args.dry_run)
 
-            # Persist snapshot AFTER sync so root_living_docs line counts match post-sync report --format json
             if args.write_snapshot is not None:
                 post_bundle = (
                     bundle
@@ -361,11 +600,32 @@ def main(argv: Sequence[str] | None = None) -> int:
                         long_days=args.long_days,
                         from_snapshot=None,
                         local_only=args.local_only,
+                        timeout=args.timeout,
                     )
                 )
                 write_bundle_snapshot(post_bundle, args.write_snapshot)
 
             mode = "dry-run" if args.dry_run else "synced"
+            if args.json:
+                changed_entries: list[dict[str, object]] = []
+                if mirror_changed:
+                    changed_entries.append({"path": "GITHUB_PROFILE_README.md", "blocks": ["PROFILE_MIRROR"]})
+                for rel, ids in changed:
+                    changed_entries.append({"path": rel, "blocks": list(ids)})
+                payload = {
+                    "schema_version": BUNDLE_SCHEMA_VERSION,
+                    "tool": TOOL_NAME,
+                    "command": "sync",
+                    "verdict": "PASS",
+                    "mode": mode,
+                    "as_of": bundle.snapshot.generated_at,
+                    "changed_count": len(changed_entries),
+                    "profile_mirror_changed": mirror_changed,
+                    "changed_files": changed_entries,
+                }
+                sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+                return 0
+
             if not mirror_changed and not changed:
                 sys.stdout.write(
                     f"garden sync ({mode}): 0 files changed (up-to-date, as_of={bundle.snapshot.generated_at})\n"
@@ -390,12 +650,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                 workspace_dir=ws_for_mirror,
                 strict_upstream=args.strict_upstream,
             )
-            out = render_check_json(report) if args.format == "json" else render_check_text(report)
+            use_json = args.json or args.format == "json"
+            out = (
+                render_check_json(report)
+                if use_json
+                else render_check_text(report, color=should_use_color(json_mode=False))
+            )
             sys.stdout.write(out)
             return report.exit_code
 
         if args.command == "report":
-            if args.format == "json":
+            use_json = args.json or args.format == "json"
+            if use_json:
                 sys.stdout.write(
                     json.dumps(bundle.to_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n"
                 )
@@ -403,8 +669,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 sys.stdout.write(render_unified_report(bundle.catalog, bundle.snapshot))
             return 0
 
-    except (MarkerError, OSError, ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+    except KeyboardInterrupt:
+        sys.stderr.write("error: interrupted by user (SIGINT)\n")
+        return 130
+    except (MarkerError, OSError, TimeoutError, ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+        sys.stderr.write(
+            format_actionable_error(
+                str(exc),
+                fix="Check input paths/JSON integrity or run with `--help` for valid options.",
+            )
+        )
         return 1
 
     return 2

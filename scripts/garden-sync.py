@@ -1,69 +1,56 @@
 #!/usr/bin/env python3
 # ---
 # title: garden-sync-script
-# description: github-gardenning 프로필 미러·AUTO 마커 멱등 동기화·이중 실행 검증·크로스 타임존 check·테스트·린트를 한 번에 실행하는 통합 Python 스크립트
+# description: github-gardenning 5단계 멱등 동기화·크로스 타임존 검증·테스트·린트 호환 래퍼 스크립트(garden verify 위임)
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
 # updated_date: '2026-12-11'
 # ---
-# [왜] 동기화(sync)·멱등성 재확인·크로스 타임존 게이트(check)·회귀 테스트·린트를 매번 여러 명령으로 수동 실행하면 단계가 누락되거나 비결정 드리프트가 숨는다.
-# [동작] 입력: CLI 옵션(--check-only · --dry-run · --with-linters · --as-of · --local-only) → 처리: ① sync 1차 ② sync 2차(0 변경 검증) ③ check(로컬 TZ vs TZ=UTC 바이트 동일 검증) ④ unittest ⑤ 선택적 ruff·source-header lint 실행 → 출력: 단계별 PASS/FAIL 요약 및 POSIX 종료 코드(0/1/2).
-# [확인] tests/test_regression.py 스크립트 서브프로세스 멱등성·종료 코드 회귀 테스트 및 실환경 --with-linters 실행으로 검증.
-# [한계] ~/githubs 및 ~/central-docs는 읽기 전용으로만 조회하며, git commit·push는 자동으로 수행하지 않고 사람이 검토 후 docs(sync): 커밋으로 확정한다.
-"""Idempotent one-command sync, check, cross-TZ verification, and regression test runner."""
+# [왜] 기존 `scripts/garden-sync.py` 호출 경로의 하위 호환성을 유지하면서 내부 로직을 `garden.verifier` 단일 구현으로 통합하고 `cli-audit --strict` 계약을 만족시킨다.
+# [동작] 입력: CLI 옵션(--check-only · --dry-run · --with-linters · --json · --timeout · --as-of · --local-only) → 처리: garden.verifier.run_verify() 위임 실행 → 출력: 단계별 PASS/FAIL 요약 또는 --json 순수 JSON(exit 0/1/2/130).
+# [확인] `cli-audit scripts/garden-sync.py --strict`, tests/test_regression.py 및 tests/test_cli_contract.py로 확인.
+# [한계] ~/githubs 및 ~/central-docs는 읽기 전용으로만 조회하며, git commit·push는 수행하지 않는다.
+"""Backwards-compatible executable wrapper delegating to `garden.verifier` (`garden verify`)."""
 
 from __future__ import annotations
 
 import argparse
-import os
+import math
 import pathlib
-import subprocess
 import sys
 from collections.abc import Sequence
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-
-def _run(
-    cmd: Sequence[str],
-    env_extra: dict[str, str] | None = None,
-    cwd: pathlib.Path = REPO_ROOT,
-) -> subprocess.CompletedProcess[str]:
-    env = dict(os.environ)
-    env["PYTHONPATH"] = str(REPO_ROOT)
-    if env_extra:
-        env.update(env_extra)
-    return subprocess.run(cmd, cwd=str(cwd), text=True, capture_output=True, check=False, env=env)
-
-
-def _common_garden_flags(args: argparse.Namespace) -> list[str]:
-    flags = [
-        "--garden-dir",
-        str(args.garden_dir),
-        "--workspace",
-        str(args.workspace),
-        "--hooks-dir",
-        str(args.hooks_dir),
-    ]
-    if args.central_docs is not None:
-        flags.extend(["--central-docs", str(args.central_docs)])
-    if args.as_of:
-        flags.extend(["--as-of", args.as_of])
-    if args.local_only:
-        flags.append("--local-only")
-    if args.from_snapshot is not None:
-        flags.extend(["--from-snapshot", str(args.from_snapshot)])
-    return flags
+from garden import __version__
+from garden.cli import format_actionable_error
+from garden.verifier import (
+    DEFAULT_VERIFY_TIMEOUT,
+    VerifyOptions,
+    render_verify_json,
+    run_verify,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build POSIX/GNU CLI parser for the unified idempotent sync & verification script."""
+    """Build POSIX/GNU & Agent-Ergonomic CLI parser for scripts/garden-sync.py."""
+    epilog = (
+        "Examples:\n"
+        "  scripts/garden-sync.py --with-linters\n"
+        "  scripts/garden-sync.py --check-only --json\n"
+        "\nEquivalent unified CLI: `garden verify`\n"
+    )
     parser = argparse.ArgumentParser(
         prog="scripts/garden-sync.py",
-        description="Idempotent sync, cross-TZ strict check, unit/regression tests, and lint gate.",
+        description="Idempotent sync, cross-TZ strict check, unit/regression/property tests, and lint gate.",
+        epilog=epilog,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--garden-dir", type=pathlib.Path, default=REPO_ROOT, help="github-gardenning root")
     parser.add_argument("--workspace", type=pathlib.Path, default=pathlib.Path.home() / "githubs", help="~/githubs root")
     parser.add_argument("--central-docs", type=pathlib.Path, default=None, help="~/central-docs dir or MANIFEST.json")
@@ -81,113 +68,63 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--check-only", action="store_true", help="Skip sync; run strict check + tests + linters only")
     parser.add_argument("--no-strict-upstream", action="store_true", help="Downgrade upstream warnings from FAIL to WARN")
     parser.add_argument("--skip-tests", action="store_true", help="Skip unittest discovery")
-    parser.add_argument("--with-linters", action="store_true", help="Also run ~/githubs/bin/ruff and source-header lint")
+    parser.add_argument(
+        "--with-linters",
+        action="store_true",
+        help="Also run ~/githubs/bin/ruff, source-header lint --strict, and cli-audit --strict",
+    )
+    parser.add_argument("--json", action="store_true", help="Emit canonical JSON stage report on stdout")
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_VERIFY_TIMEOUT,
+        help=f"Per-stage timeout in seconds (default: {DEFAULT_VERIFY_TIMEOUT:g})",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run all deterministic sync & verification stages; return 0 only if every stage passes."""
-    args = build_parser().parse_args(argv)
-    common = _common_garden_flags(args)
-    py = sys.executable
+    """Delegate to garden.verifier.run_verify and return POSIX exit code."""
+    parser = build_parser()
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        code = exc.code
+        return code if isinstance(code, int) else (0 if code is None else 1)
 
-    # Stage 1 & 2: Sync + Idempotency Proof
-    if not args.check_only:
-        sync_cmd = [py, "-m", "garden", "sync", *common]
-        if args.dry_run:
-            sync_cmd.append("--dry-run")
-        if args.write_snapshot is not None:
-            sync_cmd.extend(["--write-snapshot", str(args.write_snapshot)])
-
-        res1 = _run(sync_cmd)
-        sys.stdout.write(f"[1/5 sync pass-1] exit={res1.returncode}\n{res1.stdout}")
-        if res1.returncode != 0:
-            sys.stderr.write(res1.stderr)
-            return res1.returncode
-
-        if not args.dry_run:
-            sync_cmd2 = [py, "-m", "garden", "sync", *common]
-            res2 = _run(sync_cmd2)
-            sys.stdout.write(f"[2/5 idempotency pass-2] exit={res2.returncode}\n{res2.stdout}")
-            if res2.returncode != 0:
-                sys.stderr.write(res2.stderr)
-                return res2.returncode
-            if "0 files changed" not in res2.stdout:
-                print("error: idempotency violated — 2nd sync still modified files!", file=sys.stderr)
-                return 1
-        else:
-            sys.stdout.write("[2/5 idempotency pass-2] skipped (--dry-run)\n")
-    else:
-        sys.stdout.write("[1-2/5 sync] skipped (--check-only)\n")
-
-    # Stage 3: Strict check under local TZ AND TZ=UTC (must be byte-identical)
-    if not args.dry_run:
-        check_cmd = [py, "-m", "garden", "check", *common]
-        if not args.no_strict_upstream:
-            check_cmd.append("--strict-upstream")
-
-        chk_local = _run(check_cmd)
-        chk_utc = _run(check_cmd, env_extra={"TZ": "UTC"})
-        sys.stdout.write(
-            f"[3/5 check (local vs TZ=UTC)] local_exit={chk_local.returncode} utc_exit={chk_utc.returncode}\n"
-            f"{chk_local.stdout}"
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        sys.stderr.write(
+            format_actionable_error(
+                f"--timeout must be a finite positive number (got {args.timeout!r})",
+                fix="Pass a positive timeout in seconds such as `--timeout 180`.",
+            )
         )
-        if chk_local.stdout != chk_utc.stdout:
-            sys.stderr.write("--- TZ=UTC stdout differed (mid-run upstream commit or TZ drift) ---\n")
-            sys.stderr.write(chk_utc.stdout)
-        if chk_local.returncode != 0 or chk_utc.returncode != 0:
-            if chk_local.stderr:
-                sys.stderr.write(chk_local.stderr)
-            if chk_utc.stderr:
-                sys.stderr.write(chk_utc.stderr)
-            return 1
-        if chk_local.stdout != chk_utc.stdout:
-            print("error: TZ-invariance violated — local check output differs from TZ=UTC!", file=sys.stderr)
-            return 1
-        sys.stdout.write("     TZ-invariance verified: local stdout == TZ=UTC stdout (byte-exact)\n")
-    else:
-        sys.stdout.write("[3/5 check] skipped (--dry-run)\n")
+        return 2
 
-    # Stage 4: Full unit + integration + regression tests
-    if not args.skip_tests:
-        test_res = _run([py, "-m", "unittest", "discover", "-s", str(REPO_ROOT / "tests"), "-v"])
-        summary_line = test_res.stderr.strip().splitlines()[-1] if test_res.stderr.strip() else ""
-        sys.stdout.write(f"[4/5 unittest] exit={test_res.returncode} ({summary_line})\n")
-        if test_res.returncode != 0:
-            sys.stderr.write(test_res.stdout)
-            sys.stderr.write(test_res.stderr)
-            return 1
-    else:
-        sys.stdout.write("[4/5 unittest] skipped (--skip-tests)\n")
-
-    # Stage 5: Optional static linters (ruff + source-header)
-    if args.with_linters:
-        targets = [
-            str(REPO_ROOT / name)
-            for name in ("metrics", "garden", "scripts", "tests")
-            if (REPO_ROOT / name).is_dir()
-        ]
-        bin_dir = args.workspace / "bin"
-        ruff_bin = bin_dir / "ruff"
-        sh_bin = bin_dir / "source-header"
-        for label, exe, extra in (
-            ("ruff", ruff_bin, ["check"]),
-            ("source-header", sh_bin, ["lint"]),
-        ):
-            if not exe.exists():
-                print(f"error: linter not found at {exe}", file=sys.stderr)
-                return 1
-            lres = _run([str(exe), *extra, *targets])
-            sys.stdout.write(f"[5/5 lint:{label}] exit={lres.returncode}\n")
-            if lres.returncode != 0:
-                sys.stderr.write(lres.stdout)
-                sys.stderr.write(lres.stderr)
-                return 1
-    else:
-        sys.stdout.write("[5/5 linters] skipped (pass --with-linters to run ruff & source-header)\n")
-
-    sys.stdout.write("ALL STAGES PASSED (exit 0)\n")
-    return 0
+    try:
+        opts = VerifyOptions(
+            garden_dir=args.garden_dir,
+            workspace_dir=args.workspace,
+            central_docs_dir=args.central_docs,
+            hooks_logs_dir=args.hooks_dir,
+            as_of=args.as_of,
+            from_snapshot=args.from_snapshot,
+            write_snapshot=args.write_snapshot,
+            local_only=args.local_only,
+            dry_run=args.dry_run,
+            check_only=args.check_only,
+            strict_upstream=not args.no_strict_upstream,
+            skip_tests=args.skip_tests,
+            with_linters=args.with_linters,
+            timeout=args.timeout,
+        )
+        report = run_verify(opts, stream_text=not args.json)
+        if args.json:
+            sys.stdout.write(render_verify_json(report))
+        return report.exit_code
+    except KeyboardInterrupt:
+        sys.stderr.write("error: interrupted by user (SIGINT)\n")
+        return 130
 
 
 if __name__ == "__main__":

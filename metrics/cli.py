@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import math
 import pathlib
 import re
 import sys
@@ -26,7 +27,11 @@ from collections.abc import Sequence
 from metrics import __version__
 from metrics.collectors.central_docs_collector import collect_central_docs_pillar
 from metrics.collectors.ebpf_collector import collect_ebpf_pillar
-from metrics.collectors.git_collector import collect_git_pillar, discover_repos
+from metrics.collectors.git_collector import (
+    DEFAULT_GIT_TIMEOUT,
+    collect_git_pillar,
+    discover_repos,
+)
 from metrics.collectors.hooks_collector import collect_hooks_pillar
 from metrics.matrix import classify_workspace, verify_monotonicity
 from metrics.models import CentralDocsMetrics, WorkspaceSnapshot
@@ -60,6 +65,7 @@ def build_snapshot(
     short_days: int = 7,
     long_days: int = 30,
     central_docs_dir: pathlib.Path | None = None,
+    timeout: float = DEFAULT_GIT_TIMEOUT,
 ) -> WorkspaceSnapshot:
     """Orchestrate all collectors and the 3x3 matrix classifier into one immutable snapshot."""
     if not verify_monotonicity():
@@ -72,6 +78,7 @@ def build_snapshot(
         as_of=now,
         short_days=short_days,
         long_days=long_days,
+        timeout=timeout,
     )
     assignments = classify_workspace(repo_metrics)
     hook_metrics = collect_hooks_pillar(hooks_logs_dir, as_of=as_of)
@@ -96,9 +103,16 @@ def build_snapshot(
 
 def build_parser() -> argparse.ArgumentParser:
     """Construct POSIX/GNU-compliant CLI argument parser."""
+    epilog = (
+        "Examples:\n"
+        "  python3 -m metrics --format markdown\n"
+        "  python3 -m metrics --json --as-of 2026-12-11T15:30:00+09:00\n"
+    )
     parser = argparse.ArgumentParser(
         prog="python3 -m metrics",
         description="Compute 3x3 operating matrix and 3-pillar agentic engineering metrics.",
+        epilog=epilog,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument(
@@ -124,6 +138,17 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("markdown", "json"),
         default="markdown",
         help="Output format (default: markdown)",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Shorthand for --format json (pure JSON on stdout)",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_GIT_TIMEOUT,
+        help=f"Per-command git timeout in seconds (default: {DEFAULT_GIT_TIMEOUT:g})",
     )
     parser.add_argument("--short-days", type=int, default=7, help="Short frequency window in days (default: 7)")
     parser.add_argument("--long-days", type=int, default=30, help="Long quality/coupling window in days (default: 30)")
@@ -163,6 +188,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.short_days > args.long_days:
         print("error: --short-days cannot exceed --long-days", file=sys.stderr)
         return 2
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        print("error: --timeout must be a finite positive number", file=sys.stderr)
+        return 2
 
     try:
         as_of = parse_as_of(args.as_of)
@@ -192,11 +220,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             short_days=args.short_days,
             long_days=args.long_days,
             central_docs_dir=central_docs_dir,
+            timeout=args.timeout,
         )
-    except (OSError, ValueError, TypeError, RuntimeError, KeyError, json.JSONDecodeError) as exc:
+    except (OSError, TimeoutError, ValueError, TypeError, RuntimeError, KeyError, json.JSONDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    output = render_json(snapshot) if args.format == "json" else render_markdown(snapshot)
+    use_json = args.json or args.format == "json"
+    output = render_json(snapshot) if use_json else render_markdown(snapshot)
     sys.stdout.write(output)
     return 0

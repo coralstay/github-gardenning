@@ -139,12 +139,26 @@ def _count_jsonl(path: pathlib.Path, as_of_utc: datetime.datetime | None = None)
     return sum(1 for rec in _iter_jsonl(path) if not _is_after_cutoff(rec, as_of_utc))
 
 
+def _safe_is_dir(path: pathlib.Path) -> bool:
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
+def _safe_is_file(path: pathlib.Path) -> bool:
+    try:
+        return path.is_file()
+    except OSError:
+        return False
+
+
 def collect_hooks_pillar(
     hooks_logs_dir: pathlib.Path,
     as_of: datetime.datetime | None = None,
 ) -> HookMetrics:
     """Collect Pillar B metrics from ~/.claude/hooks-logs without reading raw prompts or secrets."""
-    if not hooks_logs_dir.is_dir():
+    if not _safe_is_dir(hooks_logs_dir):
         return HookMetrics(
             status="unavailable",
             date_start=None,
@@ -218,7 +232,7 @@ def collect_hooks_pillar(
     drafts_promoted = 0
 
     pipe_dir = hooks_logs_dir / "pipeline"
-    if pipe_dir.is_dir():
+    if _safe_is_dir(pipe_dir):
         for pfile in sorted(pipe_dir.glob("*.json")):
             try:
                 data = json.loads(pfile.read_text(encoding="utf-8", errors="ignore"))
@@ -248,7 +262,7 @@ def collect_hooks_pillar(
 
     # Auto-detect hook-blocks.jsonl once agile-hooks DRAFT-15 lands
     blocks_path = hooks_logs_dir / "hook-blocks.jsonl"
-    if blocks_path.is_file():
+    if _safe_is_file(blocks_path):
         total_blocks = 0
         non_stop_blocks = 0
         for rec in _iter_jsonl(blocks_path):

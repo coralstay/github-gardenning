@@ -101,7 +101,11 @@ def discover_repos(
         specs.append(RepoSpec(name=name, path=str(repo_path), scope=resolve_scope(name, scope_overrides)))
 
     tsv_path = workspace_dir / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"
-    if tsv_path.is_file():
+    try:
+        tsv_exists = tsv_path.is_file()
+    except OSError:
+        tsv_exists = False
+    if tsv_exists:
         for raw_line in tsv_path.read_text(encoding="utf-8").splitlines():
             line = raw_line.strip()
             if not line or line.startswith("#"):
@@ -111,19 +115,35 @@ def discover_repos(
             name = "coralstay" if rel == ".github-profile" else repo_path.name
             _append(name, repo_path)
     for name, path in sibling_dirs:
-        if path.is_dir():
+        try:
+            is_d = path.is_dir()
+        except OSError:
+            is_d = False
+        if is_d:
             _append(name, path)
     return specs
 
 
-def _git_lines(repo_path: pathlib.Path, args: Sequence[str]) -> list[str]:
-    """Run read-only git command and return stdout lines."""
-    proc = subprocess.run(
-        ["git", "-C", str(repo_path), *args],
-        text=True,
-        capture_output=True,
-        check=False,
-    )
+DEFAULT_GIT_TIMEOUT = 30.0
+
+
+def _git_lines(
+    repo_path: pathlib.Path,
+    args: Sequence[str],
+    timeout: float = DEFAULT_GIT_TIMEOUT,
+) -> list[str]:
+    """Run read-only git command with timeout and return stdout lines."""
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(repo_path), *args],
+            stdin=subprocess.DEVNULL,
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise TimeoutError(f"git command timed out after {timeout:g}s in {repo_path}") from exc
     if proc.returncode != 0:
         return []
     return [line for line in proc.stdout.splitlines() if line.strip()]
@@ -134,10 +154,15 @@ def collect_repo_metric(
     as_of: datetime.datetime,
     short_days: int = 7,
     long_days: int = 30,
+    timeout: float = DEFAULT_GIT_TIMEOUT,
 ) -> RepoMetric:
     """Compute Pillar A metrics for a single git repository deterministically up to as_of."""
     repo_path = pathlib.Path(spec.path)
-    if not (repo_path / ".git").exists():
+    try:
+        has_git = (repo_path / ".git").exists()
+    except OSError:
+        has_git = False
+    if not has_git:
         return RepoMetric(
             name=spec.name,
             scope=spec.scope,
@@ -162,6 +187,7 @@ def collect_repo_metric(
     all_rows = _git_lines(
         repo_path,
         ["log", f"--until={until_iso}", "--format=%cd\t%s", "--date=short"],
+        timeout=timeout,
     )
     non_sync_all = [row for row in all_rows if not is_sync_commit(row.partition("\t")[2])]
     total_commits = len(non_sync_all)
@@ -170,12 +196,14 @@ def collect_repo_metric(
     raw_short_subjects = _git_lines(
         repo_path,
         ["log", f"--since={since_short}", f"--until={until_iso}", "--format=%s"],
+        timeout=timeout,
     )
     short_subjects = [s for s in raw_short_subjects if not is_sync_commit(s)]
 
     raw_long_rows = _git_lines(
         repo_path,
         ["log", f"--since={since_long}", f"--until={until_iso}", "--format=%cd\t%s", "--date=short"],
+        timeout=timeout,
     )
     long_rows = [row for row in raw_long_rows if not is_sync_commit(row.partition("\t")[2])]
 
@@ -258,9 +286,13 @@ def collect_git_pillar(
     long_days: int = 30,
     min_co_change_days: int = 2,
     top_pairs: int = 10,
+    timeout: float = DEFAULT_GIT_TIMEOUT,
 ) -> tuple[tuple[RepoMetric, ...], tuple[CoChangePair, ...]]:
     """Collect Pillar A metrics and co-change pairs across all repository specs."""
-    metrics = [collect_repo_metric(spec, as_of=as_of, short_days=short_days, long_days=long_days) for spec in specs]
+    metrics = [
+        collect_repo_metric(spec, as_of=as_of, short_days=short_days, long_days=long_days, timeout=timeout)
+        for spec in specs
+    ]
     metrics.sort(key=lambda m: (-m.work_short, -m.commits_short, -m.work_long, m.name))
     pairs = compute_co_change_pairs(metrics, min_days=min_co_change_days, top_n=top_pairs)
     return tuple(metrics), pairs

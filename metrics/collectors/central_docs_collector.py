@@ -88,10 +88,13 @@ def collect_central_docs_pillar(central_docs_path: pathlib.Path | None) -> Centr
     if central_docs_path is None:
         return _empty("unavailable")
 
-    manifest_path = (
-        central_docs_path / "MANIFEST.json" if central_docs_path.is_dir() else central_docs_path
-    )
-    if not manifest_path.is_file():
+    try:
+        manifest_path = (
+            central_docs_path / "MANIFEST.json" if central_docs_path.is_dir() else central_docs_path
+        )
+        if not manifest_path.is_file():
+            return _empty("unavailable")
+    except OSError:
         return _empty("unavailable")
 
     try:

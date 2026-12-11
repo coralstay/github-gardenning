@@ -486,13 +486,15 @@ class TestDeterminismRegressions(unittest.TestCase):
             self.assertEqual(res_chk.returncode, 0, msg=res_chk.stdout + "\n" + res_chk.stderr)
 
     def test_source_header_4_sections_present_on_all_python_files(self) -> None:
-        """Every Python file under metrics/, garden/, scripts/, and tests/ must declare YAML header and 4 sections."""
-        py_files: list[pathlib.Path] = []
+        """Every Python file under root, metrics/, garden/, scripts/, and tests/ must declare YAML header and 4 sections."""
+        py_files: list[pathlib.Path] = sorted(
+            fp for fp in REPO_ROOT.glob("*.py") if fp.is_file()
+        )
         for folder in ("metrics", "garden", "scripts", "tests"):
             for fp in sorted((REPO_ROOT / folder).rglob("*.py")):
                 if "__pycache__" not in fp.parts:
                     py_files.append(fp)
-        self.assertGreaterEqual(len(py_files), 16)
+        self.assertGreaterEqual(len(py_files), 18)
         for fp in py_files:
             head = "\n".join(fp.read_text(encoding="utf-8").splitlines()[:20])
             for marker in ("# ---", "# [왜]", "# [동작]", "# [확인]", "# [한계]"):
