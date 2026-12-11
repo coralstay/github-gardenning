@@ -40,7 +40,7 @@
 #### 기둥 A · 코드 변경 · 절차 오버헤드 · 질 지표 (`git log` — **연결됨 · Live**)
 
 임의의 저장소 $r$, 관측 기간 $d \in \{7, 30\}$일(기준 시각 `2026-12-11`)에 대해:
-- $C_d(r)$: 기간 $d$ 동안의 전체 커밋 집합
+- $C_d(r)$: 기간 $d$ 동안의 전체 커밋 집합 *(자동 문서 동기화 발행 커밋 `docs(sync):`는 자기 참조 드리프트 방지를 위해 집계와 기준 시각 산출에서 제외)*
 - $P_d(r) \subseteq C_d(r)$: 절차·상태 전이 메타 커밋 집합 (`chore(backlog):`, `Plan-Approved:`, `Merge pull request/branch`, `chore: TASK-|AO-|DRAFT-|work-order`)
 - $W_d^{\text{set}}(r) = C_d(r) \setminus P_d(r)$: 실질 코드·문서·설계 작업 커밋 집합
 - $F_d(r) = \{ c \in W_d^{\text{set}}(r) \mid \text{subject}(c) \text{ matches } \texttt{\^{}(fix|revert|hotfix|bugfix)(\textbackslash([\^{})]*\textbackslash))?!?:|\^{}Revert\textbackslash s+"} \}$
@@ -54,7 +54,7 @@
    $$K_{30}(r_i, r_j) = |D_{30}(r_i) \cap D_{30}(r_j)|, \qquad J_{30}(r_i, r_j) = \frac{|D_{30}(r_i) \cap D_{30}(r_j)|}{|D_{30}(r_i) \cup D_{30}(r_j)|} \times 100\%$$
 4. **질(Quality) 지표 — 실질 수정·되돌림 비율 (*Rework / Fix-Revert Proxy*, `DORA 2024` `GM-05` CFR+Rework 로컬 프록시)**:
    $$Q_{\text{fix}}(r) = \frac{|F_{30}(r)|}{|W_{30}^{\text{set}}(r)|} \times 100\% \quad (|W_{30}^{\text{set}}(r)| > 0)$$
-   - **판독 기준**: 고빈도($W_7 \ge 11$)이면서 $Q_{\text{fix}} \le 15\%$이면 **좋은 고빈도(기능 진전)**, $Q_{\text{fix}} > 25\%$이면 **나쁜 고빈도(버그·리뷰 재작업 핑퐁 주의)** 로 해석합니다.
+   - **판독 기준**: 실질 작업 표본 $W_{30} < 5$이면 `low_sample`, 그 이상에서는 미반올림 원비율 기준 $Q_{\text{fix}} \le 15\%$ `healthy` · $15\% < Q_{\text{fix}} \le 25\%$ `watch` · $Q_{\text{fix}} > 25\%$ `rework_alert`(재작업 핑퐁 주의)로 판정합니다.
    - **정직한 한계**: 정통 DORA CFR은 프로덕션 배포 실패율이며, $Q_{\text{fix}}$는 로컬 `git log` 기반 프록시이므로 커밋 접두어(`fix:`/`revert:`) 규약 준수도에 의존합니다 *(분모에서 절차 메타 커밋 $P_{30}$을 제거하지 않으면 `71~94%`의 메타 커밋이 분모를 부풀려 결함률이 과소 추정되는 교란이 발생함을 실측으로 확인함)*.
 
 #### 기둥 B · 에이전트 훅 실행·마찰 통계 (`~/.claude/hooks-logs/` — **부분 연결 · Partial**)
@@ -103,36 +103,36 @@
 > ```
 
 <!-- AUTO:BEGIN METRICS_SNAPSHOT -->
-## 3대 에이전틱 관측 실측 스냅샷 (`2026-12-11 16:20 +0900`)
+#### 3대 에이전틱 관측 실측 스냅샷 (`2026-12-11 22:39 +0900`)
 
-> 저장소 `30개` · 최근 `30일` 총 커밋 `976건` (절차 메타 `559건` `57.3%` + 실질 작업 `417건`, `fix:`/`revert` `14건` · 전역 `Q_fix=3.4%`)
+> 저장소 `30개` · 최근 `30일` 총 커밋 `978건` (절차 메타 `558건` `57.1%` + 실질 작업 `420건`, `fix:`/`revert` `17건` · 전역 `Q_fix=4.0%`)
 
-### 기둥 A — `git log` 실질 변경 빈도 · 절차 비중 · 질 지표 (`3×3`)
+##### 기둥 A — `git log` 실질 변경 빈도 · 절차 비중 · 질 지표 (`3×3`)
 
 | 저장소 | 7d | `W7` | 30d | `W30` | `O_proc%` | `Fix` | `Q_fix%` | `3×3` 셀 | 질 판정 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `central-docs` | 50 | **50** | 52 | 52 | `0.0%` | 0 | `0.0%` | `③` ⚠️ | `healthy` |
-| `github-gardenning` | 45 | **45** | 46 | 46 | `0.0%` | 1 | `2.2%` | `③` ⚠️ | `healthy` |
-| `coralstay` | 43 | **43** | 46 | 45 | `2.2%` | 0 | `0.0%` | `③` ⚠️ | `healthy` |
-| `dev-toolchain` | 24 | **12** | 106 | 33 | `68.9%` | 0 | `0.0%` | `③` ⚠️ | `healthy` |
+| `central-docs` | 48 | **48** | 52 | 52 | `0.0%` | 0 | `0.0%` | `③` ⚠️ | `healthy` |
+| `github-gardenning` | 47 | **47** | 48 | 48 | `0.0%` | 3 | `6.2%` | `③` ⚠️ | `healthy` |
+| `coralstay` | 45 | **45** | 48 | 47 | `2.1%` | 0 | `0.0%` | `③` ⚠️ | `healthy` |
+| `dev-toolchain` | 27 | **15** | 109 | 36 | `67.0%` | 0 | `0.0%` | `③` ⚠️ | `healthy` |
 | `react-next-spring-postgresql-terraform-aws` | 32 | **9** | 76 | 21 | `72.4%` | 7 | `33.3%` | `⑧` | `rework_alert` |
-| `central-docs-collector` | 7 | **7** | 17 | 16 | `5.9%` | 1 | `6.2%` | `②` | `healthy` |
-| `freeride` | 7 | **7** | 14 | 13 | `7.1%` | 1 | `7.7%` | `⑤` | `healthy` |
-| `doctree` | 7 | **7** | 13 | 11 | `15.4%` | 0 | `0.0%` | `⑤` | `healthy` |
+| `doctree` | 9 | **9** | 15 | 13 | `13.3%` | 0 | `0.0%` | `⑤` | `healthy` |
+| `central-docs-collector` | 8 | **8** | 18 | 17 | `5.6%` | 1 | `5.9%` | `②` | `healthy` |
+| `freeride` | 8 | **8** | 15 | 14 | `6.7%` | 1 | `7.1%` | `⑤` | `healthy` |
+| `claude-code-agile-hooks` | 69 | **6** | 145 | 25 | `82.8%` | 3 | `12.0%` | `⑤` | `healthy` |
 | `engineering-standards` | 6 | **6** | 6 | 6 | `0.0%` | 0 | `0.0%` | `②` | `healthy` |
 | `upkeep` | 17 | **5** | 77 | 15 | `80.5%` | 0 | `0.0%` | `②` | `healthy` |
+| `bin` | 5 | **5** | 5 | 5 | `0.0%` | 0 | `0.0%` | `②` | `healthy` |
 | `engineering-baselines` | 5 | **5** | 5 | 5 | `0.0%` | 0 | `0.0%` | `②` | `healthy` |
-| `claude-code-agile-hooks` | 55 | **4** | 132 | 24 | `81.8%` | 2 | `8.3%` | `⑤` | `healthy` |
 | `ebpf-wire-to-code-tracer` | 8 | **4** | 8 | 4 | `50.0%` | 0 | `0.0%` | `⑤` | `low_sample` |
 | `requirements-engineering` | 4 | **4** | 4 | 4 | `0.0%` | 0 | `0.0%` | `②` | `low_sample` |
 | `omnivim` | 3 | **3** | 10 | 8 | `20.0%` | 0 | `0.0%` | `⑧` | `healthy` |
 | `media-orchestrator` | 3 | **3** | 3 | 3 | `0.0%` | 0 | `0.0%` | `⑧` | `low_sample` |
 | `databases` | 2 | **2** | 11 | 9 | `18.2%` | 1 | `11.1%` | `⑦` | `healthy` |
 | `handcrafted-cpp` | 2 | **2** | 12 | 9 | `25.0%` | 1 | `11.1%` | `⑦` | `healthy` |
-| `bin` | 2 | **2** | 2 | 2 | `0.0%` | 0 | `0.0%` | `①` | `low_sample` |
 | `coralstay-software-factory` | 10 | **1** | 35 | 6 | `82.9%` | 0 | `0.0%` | `④` | `healthy` |
 | `troubleshooting` | 8 | **1** | 17 | 1 | `94.1%` | 0 | `0.0%` | `⑦` | `low_sample` |
-| `source-header` | 3 | **1** | 170 | 39 | `77.1%` | 0 | `0.0%` | `①` | `healthy` |
+| `source-header` | 3 | **1** | 145 | 27 | `81.4%` | 0 | `0.0%` | `①` | `healthy` |
 | `coding-style-refactoring-principles` | 1 | **1** | 12 | 9 | `25.0%` | 0 | `0.0%` | `⑦` | `healthy` |
 | `handcrafted-python` | 1 | **1** | 9 | 9 | `0.0%` | 0 | `0.0%` | `⑦` | `healthy` |
 | `cloud-devops` | 1 | **1** | 6 | 5 | `16.7%` | 0 | `0.0%` | `⑦` | `healthy` |
@@ -142,43 +142,43 @@
 | `coding-agent-git-commit-tool` | 1 | **0** | 26 | 8 | `69.2%` | 0 | `0.0%` | `④` | `healthy` |
 | `handcrafted-java` | 0 | **0** | 4 | 3 | `25.0%` | 0 | `0.0%` | `⑦` | `low_sample` |
 
-### 횡단 동시 변경 결합 상위 쌍 (`K_30` · `J_30`)
+##### 횡단 동시 변경 결합 상위 쌍 (`K_30` · `J_30`)
 
 | 동시 변경 (`K_30`) | 결합률 (`J_30`) | 저장소 쌍 |
 | :---: | :---: | :--- |
+| `10일` | `76.9%` | `claude-code-agile-hooks` ↔ `dev-toolchain` |
 | `9일` | `69.2%` | `claude-code-agile-hooks` ↔ `react-next-spring-postgresql-terraform-aws` |
-| `9일` | `64.3%` | `claude-code-agile-hooks` ↔ `dev-toolchain` |
 | `8일` | `72.7%` | `dev-toolchain` ↔ `upkeep` |
+| `8일` | `66.7%` | `claude-code-agile-hooks` ↔ `upkeep` |
 | `8일` | `61.5%` | `dev-toolchain` ↔ `react-next-spring-postgresql-terraform-aws` |
 | `7일` | `63.6%` | `coralstay-software-factory` ↔ `dev-toolchain` |
 | `7일` | `58.3%` | `agent-orchestrator` ↔ `dev-toolchain` |
-| `7일` | `53.8%` | `claude-code-agile-hooks` ↔ `upkeep` |
-| `7일` | `53.8%` | `dev-toolchain` ↔ `source-header` |
-| `7일` | `50.0%` | `claude-code-agile-hooks` ↔ `source-header` |
-| `6일` | `75.0%` | `agent-orchestrator` ↔ `central-docs-collector` |
+| `7일` | `58.3%` | `claude-code-agile-hooks` ↔ `coralstay-software-factory` |
+| `7일` | `58.3%` | `dev-toolchain` ↔ `source-header` |
+| `7일` | `53.8%` | `agent-orchestrator` ↔ `claude-code-agile-hooks` |
 
-### 기둥 B — Claude 훅 통계 (`status: partial`)
+##### 기둥 B — Claude 훅 통계 (`status: partial`)
 
 | 지표 | 실측값 | 세부 수치 |
 | :--- | :---: | :--- |
-| 도구 실패율 (`E_tool`) | **2.26%** | `PostToolUseFailure=688` / `30386` |
+| 도구 실패율 (`E_tool`) | **2.26%** | `PostToolUseFailure=688` / `30439` · 상위 실패: `Bash` 660, `Read` 19, `WebFetch` 4 |
 | 계획 선행 위반률 (`V_plan`) | **35.00%** | `7 / 20` 편집 세션 (총 `25`세션) |
-| 초안 승격률 (`P_draft`) | **72.20%** | `130 / 180` |
-| 훅 물리 차단률 (`B_hook`) | **측정 불가** | `hook-blocks.jsonl` 미생성 (`agile-hooks DRAFT-15` 대기) |
+| 초안 승격률 (`P_draft`) | **72.38%** | `131 / 181` |
+| 훅 물리 차단률 (`B_hook`) | **측정 불가** | `hook-blocks.jsonl` 미생성 ([`agile-hooks DRAFT-15`](https://github.com/coralstay/claude-code-agile-hooks/tree/main/backlog/drafts) 대기) |
 
-### 기둥 C — 실서비스 `eBPF` 런타임 장애 빈도 (`status: not_connected`)
+##### 기둥 C — 실서비스 `eBPF` 런타임 장애 빈도 (`status: not_connected`)
 
 | 지표 | 실측값 | 비고 |
 | :--- | :---: | :--- |
-| 커널 드롭·재전송률 (`R_net`) | **측정 불가** | 26 ebpf-wire-to-code-tracer ↔ 24 실운영 타겟 미연결 (ebpf DRAFT-4 연동 예정) |
+| 커널 드롭·재전송률 (`R_net`) | **측정 불가** | 26 `ebpf-wire-to-code-tracer` ↔ 24 실운영 타겟 미연결 ([`ebpf DRAFT-4`](https://github.com/coralstay/ebpf-wire-to-code-tracer/tree/main/backlog/drafts) 연동 예정) |
 | 커널 큐 지연 초과율 (`R_tail`) | **측정 불가** | 대상: `react-next-spring-postgresql-terraform-aws` |
 | 병목·장애 판정 빈도 (`R_verdict`) | **측정 불가** | `traced_requests=0` |
 
-### 연결 입력 — `~/central-docs/MANIFEST.json` (`status: live`)
+##### 연결 입력 — `~/central-docs/MANIFEST.json` (`status: live`)
 
 | 항목 | 실측값 | 비고 |
 | :--- | :---: | :--- |
-| 수집 파일 (전체 / 순수 워크스페이스) | **`1,933`** / `1,933` | `.md=1,644` · 비-MD=`289` · `.opensource` 혼입=`0` |
+| 수집 파일 (전체 / 비-혼입) | **`1,933`** / `1,933` | 비-혼입 `.md=1,644` · 비-MD=`289` · `workspace=1,445` · `.opensource` 혼입=`0` |
 | 영구 보존 프롬프트 (Append-only) | **`5,217건`** | 이전 아카이브 승계 `120건` |
 | L4 실행 궤적 · Git 커밋 | **`63세션`** / `1,191커밋` | 총 `62,297` 스텝 |
 | 핵심 결정·메모리 · 민감정보 정화 | **`417건`** / `49,419치환` | 스냅샷 시각 `2026-12-11T16:00:25.515875+09:00` |
@@ -252,10 +252,10 @@
 <details open>
 <summary><strong>1계층 — 기반 플랫폼 · 역할: 런타임 고정, 통합 CLI 허브, 하드웨어 서명 분리, 프로필 대문 (01 ~ 04)</strong></summary>
 
-#### 01. `dev-toolchain` (`backlog/` 있음 · `②➔③` 경계 주의)
+#### 01. `dev-toolchain` (`backlog/` 있음 · `②/③` 토대 안정화 점검)
 - **하지 못한 한계**:
   - `[P1]` `~/githubs` 외부 형제 저장소(`~/github-gardenning`, `~/central-docs`)는 아직 `workspace/repos.tsv` 담당 테이블 범위 밖에 있어 `dev-toolchain workspace owner` 조회 시 `unknown`으로 반환됨.
-  - `[P1]` 최근 7일 실질 작업 `W7=10회`(전체 `32회`, `O_proc=71.6%`) 및 `agile-hooks`(`9일`)·타겟(`8일`)과 높은 동시 변경 결합 — `1계층` 토대 기준선 동결 시점 점검 필요.
+  - `[P1]` `1계층` 토대 저장소임에도 높은 실질 변경 빈도(`W7`, `O_proc`, `agile-hooks`·타겟과의 동시 변경 결합 — 최신 수치는 상단 `§0.4` 실측 표 참조)를 보여 기준선 동결 시점 점검이 필요함.
 - **아이디어**: `[P2]` 형제 아카이브·설계 저장소까지 포함한 워크스페이스 소유권·심링크 감사 범위 확장 여부 검토.
 - **해야 할 일**:
 
@@ -390,9 +390,9 @@
 <details open>
 <summary><strong>4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 Record · 역할: 풀스택/폴리글랏 검증, eBPF 나노초 실측, 장애 재현, 공개 아카이브 (24 ~ 30)</strong></summary>
 
-#### 24. `react-next-spring-postgresql-terraform-aws` (`backlog/` 있음 · `⑨` 고빈도 + `Q_fix 33.3%`)
+#### 24. `react-next-spring-postgresql-terraform-aws` (`backlog/` 있음 · `rework_alert` 모니터링)
 - **하지 못한 한계**:
-  - `[P1]` 최근 30일 실질 작업 커밋 `21건` 중 `fix:` `7건`($Q_{\text{fix}} = 33.3\%$, 절차 메타 커밋 `72.4%`) — 리뷰·재작업 비중 모니터링 필요.
+  - `[P1]` 실질 작업 대비 `fix:` 비중(`Q_fix`, 최신 수치는 상단 `§0.4` 실측 표 참조)이 `25%` 임계치를 넘어 리뷰·재작업 비중 모니터링이 필요함.
   - `[P1]` 실운영 타겟 서비스이나 아직 **`26 ebpf-wire-to-code-tracer`와 미연결** 상태로, 런타임 커널 장애·지연 지표($R_{\text{net}}, R_{\text{tail}}, R_{\text{verdict}}$) 측정 불가.
 - **아이디어**: `[P2]` `Next.js ↔ Spring Boot` 실시간 상태 스트림 전달 구간에서 `REST + SSE` vs `WebSocket` 프로토콜 선택 실험 타겟 및 `26 ebpf` 실운영 연동 타겟으로 활용 (`owner: claude-other`).
 - **해야 할 일**:
