@@ -89,6 +89,16 @@ class TodoItemInfo:
 
 
 @dataclass(frozen=True)
+class RunbookInfo:
+    """Metadata for one operational runbook under runbooks/*.md."""
+
+    rel_path: str
+    title: str
+    status: str
+    owner: str
+
+
+@dataclass(frozen=True)
 class GardenCatalog:
     """Complete deterministic catalog of workspace metadata and local github-gardenning assets."""
 
@@ -109,6 +119,7 @@ class GardenCatalog:
     has_prompt_methods: bool
     has_trace_dashboard: bool
     todo_items: tuple[TodoItemInfo, ...] = ()
+    runbooks: tuple[RunbookInfo, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize catalog to plain JSON-compatible dictionary."""
@@ -183,6 +194,15 @@ class GardenCatalog:
                 )
                 for t in data.get("todo_items", ())
             ),
+            runbooks=tuple(
+                RunbookInfo(
+                    rel_path=str(rb["rel_path"]),
+                    title=str(rb["title"]),
+                    status=str(rb["status"]),
+                    owner=str(rb["owner"]),
+                )
+                for rb in data.get("runbooks", ())
+            ),
         )
 
 
@@ -248,6 +268,32 @@ def _parse_todo_card(path: pathlib.Path) -> TodoItemInfo:
         priority=priority,
         owner=owner,
         target_repo=target_repo,
+    )
+
+
+def _parse_runbook(path: pathlib.Path) -> RunbookInfo:
+    """Parse lightweight YAML frontmatter + heading from a runbooks/*.md document."""
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    lines = text.splitlines()
+    meta: dict[str, str] = {}
+    if lines and lines[0].strip() == "---":
+        for line in lines[1:40]:
+            if line.strip() == "---":
+                break
+            if ":" in line:
+                k, _, v = line.partition(":")
+                meta[k.strip().lower()] = v.strip().strip("'\"")
+    heading = ""
+    for line in lines:
+        s = line.strip()
+        if s.startswith("# "):
+            heading = s[2:].strip()
+            break
+    return RunbookInfo(
+        rel_path=f"runbooks/{path.name}",
+        title=meta.get("title") or heading or path.stem,
+        status=meta.get("status") or "active",
+        owner=meta.get("owner") or "antigravity",
     )
 
 
@@ -592,6 +638,13 @@ def collect_garden_catalog(
             ):
                 todo_list.append(_parse_todo_card(p))
 
+    runbook_list: list[RunbookInfo] = []
+    runbooks_dir = garden_dir / "runbooks"
+    if _safe_is_dir(runbooks_dir):
+        for p in sorted(runbooks_dir.iterdir(), key=lambda x: x.name):
+            if p.is_file() and p.suffix.lower() == ".md" and not _has_bak_segment(p):
+                runbook_list.append(_parse_runbook(p))
+
     return GardenCatalog(
         workspace_status="live" if workspace_live else "unavailable",
         repos_total=repos_total,
@@ -610,4 +663,5 @@ def collect_garden_catalog(
         has_prompt_methods=(garden_dir / "prompt-methods" / "README.md").is_file(),
         has_trace_dashboard=(garden_dir / "trace_dashboard.html").is_file(),
         todo_items=tuple(todo_list),
+        runbooks=tuple(runbook_list),
     )

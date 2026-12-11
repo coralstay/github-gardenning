@@ -74,10 +74,11 @@
 | 상시 정본 | [`CLAUDE_HANDOFF.md`](./CLAUDE_HANDOFF.md) | `owner: claude` / `claude-other` 저장소 인계서 및 커밋 기준 상태 표 |
 | 상시 정본 | [`WORKSPACE_TREE_MAP.md`](./WORKSPACE_TREE_MAP.md) | `maps/00~06` 단일 통합 지도 (시점 고정 스냅샷 합본) |
 | Python 패키지 | [`metrics/`](./metrics/) | Python 표준 라이브러리 모듈 `11개` |
-| Python 패키지 | [`garden/`](./garden/) | Python 표준 라이브러리 모듈 `9개` |
-| Python 패키지 | [`scripts/`](./scripts/) | Python 표준 라이브러리 모듈 `1개` |
-| Python 패키지 | [`tests/`](./tests/) | Python 표준 라이브러리 모듈 `5개` |
+| Python 패키지 | [`garden/`](./garden/) | Python 표준 라이브러리 모듈 `11개` |
+| Python 패키지 | [`scripts/`](./scripts/) | Python 표준 라이브러리 모듈 `2개` |
+| Python 패키지 | [`tests/`](./tests/) | Python 표준 라이브러리 모듈 `7개` |
 | 가드닝 할 일 큐 | [`todo/README.md`](./todo/README.md) | 총 `2건` (`open 2건` · `requirements-engineering`/`Backlog.md` 분리 운영) |
+| 운영 런북 | [`runbooks/`](./runbooks/) | 총 `1건` ([`ci-operations.md`](./runbooks/ci-operations.md)) |
 | 학술 근거 색인 | [`ref/README.md`](./ref/README.md) | `3×3` 매트릭스 · DORA · 에이전트 하네스 근거 문헌 색인 *(PDF는 `.gitignore` 격리)* |
 | 프롬프트 인과 분석 | [`prompt-methods/README.md`](./prompt-methods/README.md) | 6대 공학 기준군 프롬프트·코드 결정 매핑(`00`~`09`, `2026-11-30` 스냅샷) |
 | 프로필 배지 | [`badges/`](./badges/) | SVG `4종` ([`archive.svg`](./badges/archive.svg) · [`languages.svg`](./badges/languages.svg) · [`repos.svg`](./badges/repos.svg) · [`runtime.svg`](./badges/runtime.svg)) |
@@ -93,6 +94,7 @@
 | `2026-11-30` | [`2026-11-30-central-docs-prompt-hierarchy-retrospective.md`](./2026-11-30-central-docs-prompt-hierarchy-retrospective.md) | 세션 회고: 중앙 프롬프트·컨텍스트 5계층 아카이브 구축 및 `launchd` 자동화 | 75 |
 | `2026-11-30` | [`2026-11-30-intentional-prompting-methods-and-evidence-map.md`](./2026-11-30-intentional-prompting-methods-and-evidence-map.md) | 전수 프롬프트(`4,552건`) 기반 LLM 활용 방법론 및 실물 증거 매핑표 | 70 |
 | `2026-12-10` | [`2026-12-10-ebpf-tracer-track-c-decision-and-sla-roadmap.md`](./2026-12-10-ebpf-tracer-track-c-decision-and-sla-roadmap.md) | eBPF Wire-to-Code Tracer 차기 아키텍처 설계 결정: 트랙 C 채택 및 국제 표준 기반 SLA 아젠다 | 47 |
+| `2026-12-12` | [`2026-12-12-ci-cd-and-markdown-governance-decision.md`](./2026-12-12-ci-cd-and-markdown-governance-decision.md) | CI/CD 아키텍처 · 마크다운 9종 포맷 강제 · AI 에이전트 가드레일 설계 결정 | 90 |
 <!-- AUTO:END README_GARDEN_INVENTORY -->
 
 ---
@@ -100,12 +102,12 @@
 ## 5. 문서 네이밍 및 결정론적 운영 컨벤션
 
 ### 파일 네이밍
-- **분석·사유 마크다운 노트**: `YYYY-MM-DD-<kebab-case-topic>.md` (시점 고정 기록)
+- **분석·사유·결정 마크다운 (9종 스키마 강제)**: `garden new <decision|note|prompt|retrospective|runbook|todo|reference> <slug>`로 표준 프론트매터·필수 섹션 생성 (`2026-12-12` 이전 노트 6편·`maps/`·`prompt-methods/`는 `L1` 보존)
 - **상시 갱신 정본 (`AUTO` 마커 관리)**: [`README.md`](./README.md), [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md), [`CLAUDE_HANDOFF.md`](./CLAUDE_HANDOFF.md), [`todo/README.md`](./todo/README.md)
-- **가드닝 후속 할 일 큐 (`requirements-engineering`/`Backlog.md` 분리)**: [`todo/`](./todo/README.md) (`todo/NNN-<slug>.md`)
+- **운영 런북 · 가드닝 할 일 큐**: [`runbooks/ci-operations.md`](./runbooks/ci-operations.md) (`runbooks/<slug>.md`) · [`todo/`](./todo/README.md) (`todo/NNN-<slug>.md`)
 - **프로필 미러 원고 (`SHA-256` 일치 검증)**: [`GITHUB_PROFILE_README.md`](./GITHUB_PROFILE_README.md) ↔ `~/githubs/.github-profile/README.md`
 - **자동 생성 SVG 배지 (`badges.drift` 검증)**: [`badges/repos.svg`](./badges/repos.svg), [`badges/archive.svg`](./badges/archive.svg) *(수동 배지 `runtime.svg`·`languages.svg`는 고정)*
-- **기준 스냅샷 · CI 게이트**: `snapshots/baseline.json` · [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
+- **기준 스냅샷 · CI/CD · 거버넌스**: `snapshots/baseline.json` · [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) · [`.github/workflows/pages.yml`](./.github/workflows/pages.yml) · [`.github/dependabot.yml`](./.github/dependabot.yml) · [`2026-12-12-ci-cd-and-markdown-governance-decision.md`](./2026-12-12-ci-cd-and-markdown-governance-decision.md)
 - **도메인별 구조 지도 스냅샷**: `maps/NN-<domain-slug>.md` 및 단일 통합본 [`WORKSPACE_TREE_MAP.md`](./WORKSPACE_TREE_MAP.md)
 - **시각화·정적 산출물**: [`trace_dashboard.html`](./trace_dashboard.html), [`badges/`](./badges/)
 
@@ -129,13 +131,16 @@
 
 ### 통합 `garden` CLI 명령어 (권장)
 ```sh
-garden verify --with-linters          # 프로필 미러 + SVG 배지 + AUTO 동기화 → 2차 0변경(멱등) → 로컬/UTC check → 테스트 → ruff/source-header/cli-audit/actionlint
-garden verify --check-only --json     # 파일 수정 없이 검증만 수행하고 순수 JSON 리포트 출력
-garden sync --dry-run --json          # 디스크 변경 없이 갱신 대상 미리보기 (--no-profile-mirror · --no-badges · --update-baseline 지원)
-garden check --strict-upstream --json # 드리프트·오타 마커·링크·/Users/ 경로·프로필 미러·SVG 배지·단조성·MANIFEST 건강도 판정 (exit 0/1)
-garden diff --json                    # snapshots/baseline.json 대비 지표 변화량·3×3 셀 이동·회귀 경보 출력 (--fail-on-regression 지원)
-garden report --format markdown       # 통합 관측 리포트(실시간 미커밋 포함) 출력 (--json 지원)
-garden metrics --json                 # 3대 기둥 + MANIFEST.json 실측 스냅샷 단독 출력 (--as-of 고정 지원)
+garden new decision my-adr --title "제목"  # 9종 마크다운 스키마 템플릿 생성 (decision/note/prompt/retrospective/runbook/todo/reference)
+garden verify --with-linters              # 프로필 미러 + SVG 배지 + AUTO 2회 멱등 → 로컬/UTC check(8종) → 테스트 → ruff/source-header/cli-audit/vulture/gitleaks/actionlint
+garden verify --check-only --json         # 파일 수정 없이 검증만 수행하고 순수 JSON 리포트 출력
+garden sync --dry-run --json              # 디스크 변경 없이 갱신 대상 미리보기 (--no-profile-mirror · --no-badges · --update-baseline 지원)
+garden check --strict-upstream --json     # 드리프트·마크다운 9종 스키마·링크·/Users/ 경로·프로필 미러·SVG 배지·단조성·MANIFEST 판정 (exit 0/1)
+garden diff --json                        # snapshots/baseline.json 대비 지표 변화량·3×3 셀 이동·회귀 경보 출력 (--fail-on-regression 지원)
+garden build-site --from-snapshot snapshots/baseline.json --out _site  # GitHub Pages 정적 대시보드 빌드 (G2-a)
+garden report --format markdown           # 통합 관측 리포트(실시간 미커밋 포함) 출력 (--json 지원)
+garden metrics --json                     # 3대 기둥 + MANIFEST.json 실측 스냅샷 단독 출력 (--as-of 고정 지원)
+./scripts/garden-reconcile.py --dry-run --open-pr --json               # G2-c 엣지 트리거 감지 · 조용한 단일 PR 리컨실러
 ```
 
 ### 호환 모듈 · 래퍼 호출 (Python 3.9 · 3.14)

@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 .ruff_cache/
 .pytest_cache/
+.mypy_cache/
+_site/
 
 # 참고 논문·보고서 PDF 및 PEP 원문 .rst 격리 (색인·정리 문서만 Git 추적)
 ref/*

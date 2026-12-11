@@ -1,4 +1,5 @@
 ---
+doc_type: todo
 id: TODO-002
 title: Hypothesis 슈링킹 실증 및 기둥 B 물리 차단률(B_hook) 활성화
 status: open

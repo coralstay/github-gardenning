@@ -25,7 +25,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_VERIFY_TIMEOUT = 180.0
+DEFAULT_VERIFY_TIMEOUT = 300.0
 
 
 @dataclass(frozen=True)
@@ -274,11 +274,17 @@ def run_verify(opts: VerifyOptions, stream_text: bool = True) -> VerifyReport:
         ]
         cli_targets = [
             str(p)
-            for p in (REPO_ROOT / "garden-cli.py", REPO_ROOT / "scripts" / "garden-sync.py")
+            for p in (
+                REPO_ROOT / "garden-cli.py",
+                REPO_ROOT / "scripts" / "garden-sync.py",
+                REPO_ROOT / "scripts" / "garden-reconcile.py",
+            )
             if p.is_file()
         ]
         if cli_targets:
             linter_specs.append(("cli-audit", bin_dir / "cli-audit", ["--strict", *cli_targets], False))
+        linter_specs.append(("vulture", bin_dir / "vulture", ["--min-confidence", "80", *targets], False))
+        linter_specs.append(("gitleaks", bin_dir / "gitleaks", ["dir", str(REPO_ROOT), "--no-banner"], False))
         workflows_dir = REPO_ROOT / ".github" / "workflows"
         workflow_files = (
             sorted(str(p) for p in workflows_dir.glob("*.yml")) + sorted(str(p) for p in workflows_dir.glob("*.yaml"))

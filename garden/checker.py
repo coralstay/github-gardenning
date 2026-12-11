@@ -29,6 +29,7 @@ from xml.etree import ElementTree
 
 from garden.badges import build_managed_badges
 from garden.catalog import DATED_NOTE_RE, GardenCatalog
+from garden.markdown_schema import validate_repository_markdown
 from garden.markers import (
     MarkerError,
     find_marker_ids,
@@ -123,14 +124,15 @@ def _collect_lint_files(garden_dir: pathlib.Path, base_files: Sequence[str] = LI
         if m and m.group(1) >= LINT_DATED_NOTES_SINCE and p.name not in seen:
             files.append(p.name)
             seen.add(p.name)
-    todo_dir = garden_dir / "todo"
-    if todo_dir.is_dir():
-        for p in sorted(todo_dir.iterdir(), key=lambda x: x.name):
-            if p.is_file() and p.suffix.lower() == ".md" and not p.name.lower().endswith(".bak"):
-                rel = f"todo/{p.name}"
-                if rel not in seen:
-                    files.append(rel)
-                    seen.add(rel)
+    for sub in ("todo", "runbooks"):
+        sub_dir = garden_dir / sub
+        if sub_dir.is_dir():
+            for p in sorted(sub_dir.iterdir(), key=lambda x: x.name):
+                if p.is_file() and p.suffix.lower() == ".md" and not p.name.lower().endswith(".bak"):
+                    rel = f"{sub}/{p.name}"
+                    if rel not in seen:
+                        files.append(rel)
+                        seen.add(rel)
     return tuple(files)
 
 
@@ -460,6 +462,25 @@ def _check_badges_drift(
     )
 
 
+def _check_markdown_schema(garden_dir: pathlib.Path) -> CheckResult:
+    report = validate_repository_markdown(garden_dir)
+    if report.violations:
+        return CheckResult(
+            check_id="lint.markdown_schema",
+            status="FAIL",
+            summary=f"{len(report.violations)} Markdown schema violation(s) across {len(report.checked_files)} docs",
+            details=tuple(v.format_line() for v in report.violations[:20]),
+        )
+    return CheckResult(
+        check_id="lint.markdown_schema",
+        status="PASS",
+        summary=(
+            f"{len(report.checked_files)} governed Markdown docs pass 9-type schema "
+            f"(preserved {len(report.skipped_legacy)} legacy snapshots)"
+        ),
+    )
+
+
 def run_checks(
     garden_dir: pathlib.Path,
     catalog: GardenCatalog,
@@ -473,6 +494,7 @@ def run_checks(
     results = (
         _check_monotonicity(),
         _check_markers_drift(garden_dir, blocks),
+        _check_markdown_schema(garden_dir),
         _check_local_absolute_paths(garden_dir, lint_files),
         _check_relative_links(garden_dir, lint_files),
         _check_profile_mirror(garden_dir, workspace_dir),

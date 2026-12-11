@@ -1,10 +1,69 @@
+# ---
+# title: github-gardenning-ci
+# description: 8개 축 합의 기반 CI 게이트 — SHA 핀닝·mypy/ruff/vulture/gitleaks·에이전트 가드레일·Fast/Deep 병렬 분리
+# authors: [coralstay]
+# license: AGPL-3.0-only
+# status: draft
+# created_date: '2026-12-12'
+# updated_date: '2026-12-12'
+# ---
+# [왜] 로컬 Mac 의존 회귀·에이전트 자기 채점·테스트 약화(Reward Hacking)·마크다운 스키마 드리프트·시크릿 유출을
+#   클린 Linux 러너에서 결정론적으로 차단하고, 실패 시 JSON 아티팩트로 에이전트 자가 수정(Self-Annealing)을 지원한다.
+#   전체 결정 근거: 2026-12-12-ci-cd-and-markdown-governance-decision.md · 운영 절차: runbooks/ci-operations.md.
+# [동작] 입력: paths 필터 일치 push/PR 또는 workflow_dispatch → 처리:
+#   ① static-and-security(.tool-versions SSOT: ruff · mypy · vulture · gitleaks · 에이전트 가드레일)
+#   ② fast-gate(.tool-versions + 3.9 하한선 병렬: py_compile · 오프라인 재생 · TZ=UTC diff · 빠른 단위/스키마/계약 테스트 + 요약/JSON 아티팩트)
+#   ③ deep-gate(.tool-versions + 3.9 하한선 병렬: 15대 프로퍼티 불변식 + 다중 커밋 회귀 테스트) → 출력: exit 0/1.
+# [확인] actionlint 0건, tests/test_garden.py CI 계약 테스트, GitHub Actions 실제 실행 통과로 확인.
+# [한계] ~/githubs·~/central-docs 실데이터 수집과 source-header/cli-audit는 로컬 `garden verify --with-linters` 전담.
 name: CI
 
 on:
+  workflow_dispatch: {}
   push:
     branches: [main]
+    paths:
+      - "garden-cli.py"
+      - "garden/**"
+      - "metrics/**"
+      - "scripts/**"
+      - "tests/**"
+      - "snapshots/baseline.json"
+      - "badges/**"
+      - "pyproject.toml"
+      - ".tool-versions"
+      - ".github/workflows/ci.yml"
+      - ".github/dependabot.yml"
+      - "README.md"
+      - "PROJECT_LIMITS_AND_IDEAS.md"
+      - "CLAUDE_HANDOFF.md"
+      - "GITHUB_PROFILE_README.md"
+      - "ref/**"
+      - "runbooks/**"
+      - "todo/**"
+      - "2026-*.md"
   pull_request:
     branches: [main]
+    paths:
+      - "garden-cli.py"
+      - "garden/**"
+      - "metrics/**"
+      - "scripts/**"
+      - "tests/**"
+      - "snapshots/baseline.json"
+      - "badges/**"
+      - "pyproject.toml"
+      - ".tool-versions"
+      - ".github/workflows/ci.yml"
+      - ".github/dependabot.yml"
+      - "README.md"
+      - "PROJECT_LIMITS_AND_IDEAS.md"
+      - "CLAUDE_HANDOFF.md"
+      - "GITHUB_PROFILE_README.md"
+      - "ref/**"
+      - "runbooks/**"
+      - "todo/**"
+      - "2026-*.md"
 
 permissions:
   contents: read
@@ -14,59 +73,205 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test-and-gate:
-    name: Python ${{ matrix.python-version }} (unittest · PBT · offline gate)
+  static-and-security:
+    name: Static lint, mypy, vulture, gitleaks & agent guardrails
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository (full history for gitleaks)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python from .tool-versions (SSOT)
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version-file: ".tool-versions"
+
+      - name: Install static analysis tools (ruff, mypy, vulture)
+        run: python3 -m pip install --quiet ruff mypy vulture
+
+      - name: Run ruff PEP 8/257/585/604 check
+        run: ruff check garden-cli.py metrics garden scripts tests
+
+      - name: Run mypy static type check (PEP 484)
+        run: mypy garden-cli.py metrics garden scripts tests
+
+      - name: Run vulture dead-code check
+        run: vulture --min-confidence 80 garden-cli.py metrics garden scripts tests
+
+      - name: Agent reward-hacking and quarantine guardrail
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess, sys
+
+          root = pathlib.Path(".")
+          bak_tracked = subprocess.check_output(["git", "ls-files", "*.bak"], text=True).strip()
+          if bak_tracked:
+              sys.exit(f"FAIL: quarantined .bak file tracked in git: {bak_tracked}")
+
+          test_funcs = 0
+          for p in sorted((root / "tests").glob("test_*.py")):
+              test_funcs += len(re.findall(r"^\s+def test_", p.read_text(encoding="utf-8"), re.M))
+          if test_funcs < 60:
+              sys.exit(f"FAIL: test count floor breached ({test_funcs} < 60)")
+
+          noqa_count = 0
+          type_ignore_count = 0
+          py_files = [root / "garden-cli.py"]
+          for d in ("metrics", "garden", "scripts", "tests"):
+              py_files.extend(sorted((root / d).rglob("*.py")))
+          for p in py_files:
+              txt = p.read_text(encoding="utf-8")
+              noqa_count += len(re.findall(r"#\s*noqa\b", txt))
+              type_ignore_count += len(re.findall(r"#\s*type:\s*ignore\b", txt))
+          if noqa_count > 6:
+              sys.exit(f"FAIL: excessive inline # noqa suppressions ({noqa_count} > 6)")
+          if type_ignore_count > 2:
+              sys.exit(f"FAIL: excessive inline # type: ignore suppressions ({type_ignore_count} > 2)")
+          print(f"OK: guardrails passed (tests={test_funcs}, noqa={noqa_count}, type_ignore={type_ignore_count}, bak=0)")
+          PY
+
+      - name: Run gitleaks secret scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  fast-gate:
+    name: Fast gate · ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.13"]
+        include:
+          - label: "Python .tool-versions (SSOT)"
+            slug: "py-pinned"
+            python-version-file: ".tool-versions"
+            python-version: ""
+          - label: "Python 3.9 floor (decision-26)"
+            slug: "py39"
+            python-version-file: ""
+            python-version: "3.9"
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - name: Set up Python from .tool-versions (SSOT)
+        if: matrix.python-version-file != ''
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version-file: ${{ matrix.python-version-file }}
+
+      - name: Set up Python ${{ matrix.python-version }} (decision-26 floor)
+        if: matrix.python-version != ''
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Syntax compile check
+      - name: Report Python runtime and compile check
         run: |
+          python3 --version
           python3 -m py_compile garden-cli.py metrics/*.py metrics/collectors/*.py garden/*.py scripts/*.py tests/*.py
 
-      - name: Offline deterministic replay gate (baseline snapshot + TZ invariance)
+      - name: Offline replay, Markdown schema, TZ invariance & Pages dry-build
         env:
           NO_COLOR: "1"
         run: |
+          mkdir -p /tmp/ci-artifacts
           ./garden-cli.py --version
           ./garden-cli.py --help > /dev/null
           ./scripts/garden-sync.py --version
-          ./garden-cli.py check --from-snapshot snapshots/baseline.json --strict-upstream --json > /tmp/check-local.json
-          TZ=UTC ./garden-cli.py check --from-snapshot snapshots/baseline.json --strict-upstream --json > /tmp/check-utc.json
-          diff -u /tmp/check-local.json /tmp/check-utc.json
-          ./garden-cli.py diff --base snapshots/baseline.json --target snapshots/baseline.json --json --fail-on-regression > /tmp/diff.json
+          ./scripts/garden-reconcile.py --version
+          ./garden-cli.py check --from-snapshot snapshots/baseline.json --strict-upstream --json > /tmp/ci-artifacts/check-local.json
+          TZ=UTC ./garden-cli.py check --from-snapshot snapshots/baseline.json --strict-upstream --json > /tmp/ci-artifacts/check-utc.json
+          diff -u /tmp/ci-artifacts/check-local.json /tmp/ci-artifacts/check-utc.json
+          ./garden-cli.py diff --base snapshots/baseline.json --target snapshots/baseline.json --json --fail-on-regression > /tmp/ci-artifacts/diff.json
+          ./garden-cli.py build-site --from-snapshot snapshots/baseline.json --out /tmp/ci-site --json > /tmp/ci-artifacts/site.json
 
-      - name: Run full unit, CLI contract, regression, and property tests
+      - name: Run fast unit, Markdown schema, CLI contract & reconciler tests
         env:
           NO_COLOR: "1"
         run: |
-          python3 -m unittest discover -s tests -v
+          python3 -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_cli_contract tests.test_reconcile -v
 
-  lint:
-    name: Ruff static lint
+      - name: Publish Step Summary for humans and agents
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          check_file = pathlib.Path("/tmp/ci-artifacts/check-local.json")
+          if summary_path and check_file.is_file():
+              data = json.loads(check_file.read_text(encoding="utf-8"))
+              lines = [
+                  f"### Fast Gate Summary (`{data.get('verdict', 'UNKNOWN')}`)",
+                  "",
+                  "| Check | Status | Summary |",
+                  "| :--- | :---: | :--- |",
+              ]
+              for row in data.get("results", []):
+                  lines.append(f"| `{row['check_id']}` | `{row['status']}` | {row['summary']} |")
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(lines) + "\n")
+          PY
+
+      - name: Upload structured JSON report artifact (Agent Self-Annealing)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-fast-report-${{ matrix.slug }}
+          path: /tmp/ci-artifacts/*.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  deep-gate:
+    name: Deep gate (PBT & multi-commit regressions) · ${{ matrix.label }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: "Python .tool-versions (SSOT)"
+            slug: "py-pinned"
+            python-version-file: ".tool-versions"
+            python-version: ""
+          - label: "Python 3.9 floor (decision-26)"
+            slug: "py39"
+            python-version-file: ""
+            python-version: "3.9"
+
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Set up Python 3.13
-        uses: actions/setup-python@v5
+      - name: Set up Python from .tool-versions (SSOT)
+        if: matrix.python-version-file != ''
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          python-version: "3.13"
+          python-version-file: ${{ matrix.python-version-file }}
 
-      - name: Install ruff
-        run: python3 -m pip install --quiet ruff
+      - name: Set up Python ${{ matrix.python-version }} (decision-26 floor)
+        if: matrix.python-version != ''
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python-version }}
 
-      - name: Run ruff check
-        run: ruff check garden-cli.py metrics garden scripts tests
+      - name: Run property-based (PBT) and determinism regression suite
+        env:
+          NO_COLOR: "1"
+        run: |
+          python3 -m unittest tests.test_properties tests.test_regression -v 2>&1 | tee /tmp/deep-gate.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Upload failure log artifact (Agent Self-Annealing)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-deep-failure-${{ matrix.slug }}
+          path: /tmp/deep-gate.log
+          if-no-files-found: ignore
+          retention-days: 14

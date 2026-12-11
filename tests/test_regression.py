@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 단위 테스트만으로는 타임존 차이·docs(sync): 커밋 직후 자기 참조 드리프트·미래 로그 유입 같은 실제 비결정 회귀를 잡지 못한다.
 # [동작] 입력: 격리 임시 git 워크스페이스·hooks JSONL·MANIFEST.json·서브프로세스 TZ 환경변수 → 처리: 6대 결정론 불변식 회귀 검증 → 출력: unittest PASS/FAIL.
@@ -39,8 +39,22 @@ def _git(repo_dir: pathlib.Path, args: list[str], env_extra: dict[str, str] | No
     env = dict(os.environ)
     if env_extra:
         env.update(env_extra)
+    cfg = (
+        [
+            "-c",
+            "user.name=tester",
+            "-c",
+            "user.email=tester@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+        ]
+        if args and args[0] == "commit"
+        else []
+    )
     proc = subprocess.run(
-        ["git", "-C", str(repo_dir), *args],
+        ["git", "-C", str(repo_dir), *cfg, *args],
         text=True,
         capture_output=True,
         check=True,
@@ -52,9 +66,6 @@ def _git(repo_dir: pathlib.Path, args: list[str], env_extra: dict[str, str] | No
 def _init_repo(repo_dir: pathlib.Path, commits: list[tuple[str, str]]) -> None:
     repo_dir.mkdir(parents=True, exist_ok=True)
     _git(repo_dir, ["init", "-q"])
-    _git(repo_dir, ["config", "user.name", "tester"])
-    _git(repo_dir, ["config", "user.email", "tester@example.com"])
-    _git(repo_dir, ["config", "commit.gpgsign", "false"])
     for idx, (iso, msg) in enumerate(commits):
         fp = repo_dir / f"src_{idx}.txt"
         fp.write_text(f"payload-{idx}\n", encoding="utf-8")
@@ -173,24 +184,43 @@ def _build_full_fixture(
     (garden / "maps").mkdir()
     (garden / "maps" / "00-demo.md").write_text("# 00. Demo\n\n- **작성일**: `2026-11-22`\n", encoding="utf-8")
     (garden / "ref").mkdir()
-    (garden / "ref" / "README.md").write_text("# Ref\n", encoding="utf-8")
+    (garden / "ref" / "README.md").write_text(
+        "---\n"
+        "doc_type: reference\n"
+        "title: demo-ref\n"
+        "status: active\n"
+        "created_date: '2026-12-10'\n"
+        "updated_date: '2026-12-10'\n"
+        "---\n\n"
+        "# Ref\n\n"
+        "## 1. Index\n\n"
+        "| ID | Source |\n"
+        "| :---: | :--- |\n"
+        "| R1 | Demo |\n",
+        encoding="utf-8",
+    )
     (garden / "badges").mkdir()
     (garden / "badges" / "repos.svg").write_text("<svg/>\n", encoding="utf-8")
     (garden / "WORKSPACE_TREE_MAP.md").write_text("# Atlas\n", encoding="utf-8")
     (garden / "GITHUB_PROFILE_README.md").write_text("# Profile\n", encoding="utf-8")
     (garden / "README.md").write_text(
         "# Garden\n\n"
+        "## Snapshot\n\n"
         "<!-- AUTO:BEGIN README_LIVE_SNAPSHOT -->\n<!-- AUTO:END README_LIVE_SNAPSHOT -->\n\n"
+        "## Maps\n\n"
         "<!-- AUTO:BEGIN README_MAPS_TABLE -->\n<!-- AUTO:END README_MAPS_TABLE -->\n\n"
+        "## Inventory\n\n"
         "<!-- AUTO:BEGIN README_GARDEN_INVENTORY -->\n<!-- AUTO:END README_GARDEN_INVENTORY -->\n",
         encoding="utf-8",
     )
     (garden / "PROJECT_LIMITS_AND_IDEAS.md").write_text(
-        "# Limits\n\n<!-- AUTO:BEGIN METRICS_SNAPSHOT -->\n<!-- AUTO:END METRICS_SNAPSHOT -->\n",
+        "# Limits\n\n## Section\n\n### Metrics\n\n"
+        "<!-- AUTO:BEGIN METRICS_SNAPSHOT -->\n<!-- AUTO:END METRICS_SNAPSHOT -->\n",
         encoding="utf-8",
     )
     (garden / "CLAUDE_HANDOFF.md").write_text(
-        "# Handoff\n\n<!-- AUTO:BEGIN HANDOFF_LIVE_STATUS -->\n<!-- AUTO:END HANDOFF_LIVE_STATUS -->\n",
+        "# Handoff\n\n## Status\n\n"
+        "<!-- AUTO:BEGIN HANDOFF_LIVE_STATUS -->\n<!-- AUTO:END HANDOFF_LIVE_STATUS -->\n",
         encoding="utf-8",
     )
     _git(garden, ["add", "-A"])
@@ -236,7 +266,7 @@ class TestDeterminismRegressions(unittest.TestCase):
             with redirect_stdout(out_post):
                 rc_post = garden_main(["check", *common, "--strict-upstream"])
             self.assertEqual(rc_post, 0, msg=out_post.getvalue())
-            self.assertIn("7 passed, 0 warned, 0 failed", out_post.getvalue())
+            self.assertIn("8 passed, 0 warned, 0 failed", out_post.getvalue())
 
             # Uncommitted WIP files or uncommitted drafts in a sibling repo MUST NOT break garden check!
             factory = ws / "coralstay-software-factory"

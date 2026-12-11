@@ -47,12 +47,19 @@ from garden.diff import (
     render_diff_json,
     render_diff_markdown,
 )
+from garden.markdown_schema import (
+    CREATABLE_DOC_TYPES,
+    TODO_PRIORITIES,
+    scaffold_markdown_document,
+    validate_markdown_document,
+)
 from garden.markers import (
     MarkerError,
     build_managed_blocks,
     patch_markers,
     render_unified_report,
 )
+from garden.pages import build_static_site
 from garden.verifier import (
     DEFAULT_VERIFY_TIMEOUT,
     VerifyOptions,
@@ -381,10 +388,12 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
     """Build POSIX/GNU & Agent-Ergonomic subcommand CLI parser (AE-08)."""
     root_epilog = (
         "Examples:\n"
+        f"  {prog} new decision my-adr --title \"Title\"  Scaffold schema-compliant Markdown doc\n"
         f"  {prog} sync --dry-run                    Preview profile mirror, badges & AUTO updates\n"
         f"  {prog} sync --json                       Idempotently sync docs/badges and emit JSON\n"
-        f"  {prog} check --strict-upstream --json    Run read-only drift/link/path/mirror/badge gate\n"
+        f"  {prog} check --strict-upstream --json    Run read-only drift/schema/link/path/badge gate\n"
         f"  {prog} diff --json                       Compare baseline snapshot vs current metrics\n"
+        f"  {prog} build-site --from-snapshot snapshots/baseline.json --out _site\n"
         f"  {prog} verify --with-linters             Run 5-stage sync, idempotency, TZ, tests & lints\n"
         f"  {prog} metrics --json                    Emit 3x3 matrix + 3-pillar + MANIFEST JSON\n"
         f"  {prog} report --format markdown          Print unified workspace observation report\n"
@@ -534,10 +543,78 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
         help="Return exit code 1 if any regression is detected",
     )
 
+    p_new = sub.add_parser(
+        "new",
+        help="Scaffold a schema-compliant Markdown doc (decision/note/prompt/retrospective/runbook/todo/reference)",
+        description=(
+            "Create a new Markdown file with required YAML frontmatter and mandatory H2 sections "
+            "enforced by `garden check` and CI."
+        ),
+        epilog=(
+            "Examples:\n"
+            f"  {prog} new decision ci-strategy --title \"CI 전략 결정\"\n"
+            f"  {prog} new runbook ci-ops --owner antigravity --dry-run\n"
+            f"  {prog} new todo add-pages --priority high --target-repo github-gardenning --json\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p_new.add_argument("doc_type", choices=CREATABLE_DOC_TYPES, help="Governed Markdown document type")
+    p_new.add_argument("slug", type=str, help="Short kebab-case slug (normalized automatically)")
+    p_new.add_argument(
+        "--garden-dir",
+        type=pathlib.Path,
+        default=pathlib.Path(__file__).resolve().parent.parent,
+        help="Path to github-gardenning directory (default: repo root)",
+    )
+    p_new.add_argument("--title", type=str, default=None, help="Document title (default: title-cased slug)")
+    p_new.add_argument(
+        "--target-repo",
+        dest="target_repos",
+        action="append",
+        default=None,
+        help="Target repository name (repeatable; default: github-gardenning)",
+    )
+    p_new.add_argument("--owner", type=str, default="antigravity", help="Owner for todo/runbook (default: antigravity)")
+    p_new.add_argument(
+        "--priority",
+        choices=sorted(TODO_PRIORITIES),
+        default="medium",
+        help="Priority for todo cards (default: medium)",
+    )
+    p_new.add_argument("--date", type=str, default=None, help="Creation date YYYY-MM-DD (default: today)")
+    p_new.add_argument("--dry-run", action="store_true", help="Preview generated path and content without writing")
+    p_new.add_argument("--json", action="store_true", help="Emit canonical JSON summary on stdout")
+
+    p_site = sub.add_parser(
+        "build-site",
+        help="Build deterministic static GitHub Pages site from snapshot, badges, and trace dashboard",
+        description=(
+            "Render standalone HTML5 dashboard (`index.html`), SVG badges, `.nojekyll`, and `trace_dashboard.html` "
+            "for GitHub Pages deployment (G2-a)."
+        ),
+        epilog=(
+            "Examples:\n"
+            f"  {prog} build-site --from-snapshot snapshots/baseline.json --out _site\n"
+            f"  {prog} build-site --from-snapshot snapshots/baseline.json --dry-run --json\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    _add_common_args(p_site)
+    p_site.add_argument(
+        "--out",
+        type=pathlib.Path,
+        default=pathlib.Path("_site"),
+        help="Output directory for generated static site (default: _site)",
+    )
+    p_site.add_argument("--dry-run", action="store_true", help="List planned output files without writing")
+    p_site.add_argument("--json", action="store_true", help="Emit canonical JSON summary on stdout")
+
     return parser
 
 
 def _validate_args(args: argparse.Namespace) -> str | None:
+    if args.command == "new":
+        return None
     if args.short_days <= 0 or args.long_days <= 0:
         return format_actionable_error(
             "--short-days and --long-days must be positive integers",
@@ -580,6 +657,57 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
         return 2
 
     try:
+        if args.command == "new":
+            repos = tuple(args.target_repos) if args.target_repos else ("github-gardenning",)
+            rel_path, content = scaffold_markdown_document(
+                args.doc_type,
+                args.slug,
+                title=args.title,
+                target_repos=repos,
+                owner=args.owner,
+                priority=args.priority,
+                created_date=args.date,
+                garden_dir=args.garden_dir,
+            )
+            violations = validate_markdown_document(rel_path, content, strict_since="0000-01-01")
+            if violations:
+                sys.stderr.write(
+                    format_actionable_error(
+                        f"scaffolded template failed self-validation: {violations[0].format_line()}",
+                        target=rel_path,
+                        fix="Report template bug in garden/markdown_schema.py.",
+                    )
+                )
+                return 1
+            out_path = args.garden_dir / rel_path
+            if out_path.exists():
+                sys.stderr.write(
+                    format_actionable_error(
+                        f"target document already exists: {rel_path}",
+                        target=str(out_path),
+                        fix="Choose a distinct slug or edit the existing file directly.",
+                    )
+                )
+                return 1
+            if not args.dry_run:
+                atomic_write_text(out_path, content)
+            mode = "dry-run" if args.dry_run else "created"
+            if args.json:
+                new_payload = {
+                    "schema_version": BUNDLE_SCHEMA_VERSION,
+                    "tool": TOOL_NAME,
+                    "command": "new",
+                    "verdict": "PASS",
+                    "mode": mode,
+                    "doc_type": args.doc_type,
+                    "path": rel_path,
+                    "bytes": len(content.encode("utf-8")),
+                }
+                sys.stdout.write(json.dumps(new_payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+            else:
+                sys.stdout.write(f"garden new ({mode}): {rel_path} [doc_type={args.doc_type}]\n")
+            return 0
+
         if args.command == "verify":
             opts = VerifyOptions(
                 garden_dir=args.garden_dir,
@@ -855,6 +983,30 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
                 )
             else:
                 sys.stdout.write(render_unified_report(bundle.catalog, bundle.snapshot))
+            return 0
+
+        if args.command == "build-site":
+            files = build_static_site(
+                garden_dir=args.garden_dir,
+                catalog=bundle.catalog,
+                snapshot=bundle.snapshot,
+                out_dir=args.out,
+                dry_run=args.dry_run,
+            )
+            mode = "dry-run" if args.dry_run else "built"
+            if args.json:
+                site_payload = {
+                    "schema_version": BUNDLE_SCHEMA_VERSION,
+                    "tool": TOOL_NAME,
+                    "command": "build-site",
+                    "verdict": "PASS",
+                    "mode": mode,
+                    "out_dir": str(args.out),
+                    "files": list(files),
+                }
+                sys.stdout.write(json.dumps(site_payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+            else:
+                sys.stdout.write(f"garden build-site ({mode}): {len(files)} file(s) -> {args.out}\n")
             return 0
 
     except KeyboardInterrupt:

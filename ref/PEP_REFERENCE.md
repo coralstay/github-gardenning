@@ -1,4 +1,5 @@
 ---
+doc_type: reference
 title: pep-reference
 description: github-gardenning Python 3.9+ 표준 라이브러리 CLI·패키지에 강제 적용하는 공식 Python PEP 14종 레퍼런스 및 자동 검증 매핑
 authors: [coralstay]

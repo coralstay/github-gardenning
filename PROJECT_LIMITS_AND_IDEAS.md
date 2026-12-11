@@ -252,24 +252,24 @@
 <details open>
 <summary><strong>1계층 — 기반 플랫폼 · 역할: 런타임 고정, 통합 CLI 허브, 하드웨어 서명 분리, 프로필 대문 (01 ~ 04)</strong></summary>
 
-#### 01. `dev-toolchain` (`backlog/` 있음 · `②/③` 토대 안정화 점검)
+### 01. `dev-toolchain` (`backlog/` 있음 · `②/③` 토대 안정화 점검)
 - **하지 못한 한계**:
   - `[P1]` `~/githubs` 외부 형제 저장소(`~/github-gardenning`, `~/central-docs`)는 아직 `workspace/repos.tsv` 담당 테이블 범위 밖에 있어 `dev-toolchain workspace owner` 조회 시 `unknown`으로 반환됨.
   - `[P1]` `1계층` 토대 저장소임에도 높은 실질 변경 빈도(`W7`, `O_proc`, `agile-hooks`·타겟과의 동시 변경 결합 — 최신 수치는 상단 `§0.4` 실측 표 참조)를 보여 기준선 동결 시점 점검이 필요함.
 - **아이디어**: `[P2]` 형제 아카이브·설계 저장소까지 포함한 워크스페이스 소유권·심링크 감사 범위 확장 여부 검토.
 - **해야 할 일**:
 
-#### 02. `bin`
+### 02. `bin`
 - **하지 못한 한계**:
 - **아이디어**:
 - **해야 할 일**:
 
-#### 03. `upkeep` (`backlog/` 있음 · `②` 초기 안정화)
+### 03. `upkeep` (`backlog/` 있음 · `②` 초기 안정화)
 - **하지 못한 한계**:
 - **아이디어**:
 - **해야 할 일**:
 
-#### 04. `coralstay`
+### 04. `coralstay`
 - **하지 못한 한계**: `[P2]` `.github-profile` 저장소 자체에는 `backlog/`가 없어 초안·아이디어는 이 문서(`github-gardenning/PROJECT_LIMITS_AND_IDEAS.md`)에서 먼저 갈무리함 (`owner: antigravity`).
 - **아이디어**: `[P1]` 대문은 첫 방문자도 10초 안에 전체 큰 그림(워킹 스켈레톤 · 반복·점진적 애자일 · 진화적 아키텍처)과 `CLI · 프롬프트` 실험 의도를 이해할 수 있게 담백하게 유지하고, 세부 로드맵·분기점·한계는 본 통합 Record로 연결.
 - **해야 할 일**:
@@ -279,57 +279,57 @@
 <details open>
 <summary><strong>2계층 — 지식 코드화 · 실행 검증 · 역할: 책·문서 원문의 코드화 및 다언어·DB·클라우드·아키텍처·네트워크 실험 (05 ~ 15)</strong></summary>
 
-#### 05. `freeride`
+### 05. `freeride`
 - **하지 못한 한계**: `[P2]` 9개 확장 스캐폴딩 트랙(`handcrafted-ts`·`math`·`it-certifications`·`law`·`business`·`real-estate`·`architecture`·`learning`·`research`)에 텍스트 원문 파일·PDF 코퍼스는 적재되어 있으나, 이를 실행·단위 테스트 코드(`practice/`)로 변환하는 작업은 아직 초기 스캐폴딩 단계임.
 - **아이디어**: `[P2]` 분야와 무관하게 텍스트로 이루어진 원문 파일의 개념·산식·제약 조건을 `main.*` + `test.*` 검증 코드 패키지로 변환해 축적하고, 하류 태스크 실행 시 역색인 검색(`Apache Lucene`)으로 필요한 코드만 선별 주입.
 - **해야 할 일**: `[P2]` `⑧` 확장 스캐폴딩 트랙 원문을 `practice/` 표준 단위 테스트 패키지로 순차 코드화하기.
 
-#### 06. `doctree` (`backlog/` 있음)
+### 06. `doctree` (`backlog/` 있음)
 - **하지 못한 한계**: `[P0]` 2단 VLM 전사 품질 검증에서 근거로 삼았던 `EAR 0%`(외란율 0%) 실험 설계가 잘못되어 전사 무왜곡이 타당하게 입증되지 않은 상태.
 - **아이디어**: `[P1]` 텍스트 기반 파일·PDF 전사 시 결정론적 파서(OCR·정규식)만 둘 경계와 2단 VLM·LLM 구조화를 거칠 경계를 오류율·비용 실측치로 분리 (`doctree` `DRAFT-1`).
 - **해야 할 일**: `[P0]` `⑧` `handcrafted-python`과 연결된 OCR·VLM 전사 검증 실험 설계를 다시 잡고 재실험·재측정하기.
 
-#### 07. `handcrafted-python`
+### 07. `handcrafted-python`
 - **하지 못한 한계**: `[P0]` 기존 100쪽 통제 실험의 `EAR 0%`(외란율 0.00%) 결과는 실험 설계 자체가 잘못되어 유효한 실증 근거로 쓸 수 없음.
 - **아이디어**:
 - **해야 할 일**: `[P0]` `⑧` 잘못 설계된 `EAR 0%` 전사 검증 실험을 처음부터 다시 설계하고 재수행하기.
 
-#### 08. `handcrafted-cpp`
+### 08. `handcrafted-cpp`
 - **하지 못한 한계**:
 - **아이디어**:
 - **해야 할 일**:
 
-#### 09. `handcrafted-java`
+### 09. `handcrafted-java`
 - **하지 못한 한계**:
 - **아이디어**:
 - **해야 할 일**:
 
-#### 10. `databases`
+### 10. `databases`
 - **하지 못한 한계**: `[P1]` 단일 `main.sql`/`test.sql` 카타 틀만으로는 DB 설정(`config`) 파라미터 조정과 2-세션 동시성(MVCC·락·격리수준) 실험을 표현하기에 제약이 있음.
 - **아이디어**: `[P1]` 개념(엔티티·관계) · 논리(데이터 모델·정규화·SQL) · 물리(스토리지·인덱스·트랜잭션·설정 `config`) 3계층 관점으로 다양한 DBMS를 해석하고, 컨피그 A/B 대조 및 다중 세션 시나리오 실험 구조 검토.
 - **해야 할 일**: `[P1]` `⑧` 개념·논리·물리 3계층 기반 SQL·기능·`config` 실험 구조 구체화.
 
-#### 11. `cloud-devops`
+### 11. `cloud-devops`
 - **하지 못한 한계**: `[P2]` 구 `devOps-LifeCycle`에서 분할 후 순수 `doctree handcrafted` 스켈레톤 리셋 상태.
 - **아이디어**: `[P2]` 클라우드(AWS)·컨테이너(Docker/K8s/Podman)·관찰성·신뢰성 원서 9권 + 공식문서 3종 기반으로 재구축.
 - **해야 할 일**:
 
-#### 12. `software-architecture`
+### 12. `software-architecture`
 - **하지 못한 한계**: `[P2]` 신규 분할·스캐폴딩 초기 상태.
 - **아이디어**: `[P2]` 소프트웨어 아키텍처·대규모 분산 시스템(DDIA)·확장성·API 설계 10권 기반 트레이드오프 분석 및 분산 패턴 실험 구축.
 - **해야 할 일**:
 
-#### 13. `networking`
+### 13. `networking`
 - **하지 못한 한계**: `[P2]` 신규 분할·스캐폴딩 초기 상태.
 - **아이디어**: `[P2]` HTTP·데이터통신·통신이론·멀티미디어 4권 및 HTTP/TLS RFC 표준 기반 프로토콜·프레이밍 실험 구축(`ebpf-wire-to-code-tracer` 계측 해석과 연계).
 - **해야 할 일**:
 
-#### 14. `coding-style-refactoring-principles`
+### 14. `coding-style-refactoring-principles`
 - **하지 못한 한계**:
 - **아이디어**:
 - **해야 할 일**:
 
-#### 15. `omnivim`
+### 15. `omnivim`
 - **하지 못한 한계**:
 - **아이디어**:
 - **해야 할 일**:
@@ -339,27 +339,27 @@
 <details open>
 <summary><strong>3계층 — 공학 기준 · 요구공학 · Agent OS · 역할: 표준 참고 Record, 요구사항·CLI 감사, 백로그 격리 실행 및 정책 게이트 (16 ~ 23)</strong></summary>
 
-#### 16. `engineering-standards`
+### 16. `engineering-standards`
 - **하지 못한 한계**: `[P1]` 3대 공학 표준 원서 PDF 5종 기반 상위 기준서는 정리되었으나 챕터·도메인별 심화 기준서 및 테스트 규칙은 단계적 작성 예정.
 - **아이디어**: `[P1]` 참고용 Record로 유지하되 아키텍처 판단은 닐 포드·마틴 파울러 정의를 준용.
 - **해야 할 일**: 상단 [`1.1 전역 횡단 · 저빈도 (①) — 3대 공학 표준 원서 심화`](#11-전역-횡단--저빈도---3대-공학-표준-원서-심화) 단일 체크리스트에서 통합 관리.
 
-#### 17. `requirements-engineering`
+### 17. `requirements-engineering`
 - **하지 못한 한계**:
 - **아이디어**: `[P1]` `P0 · P1 · P2` 우선순위 판정 기준(`docs/01-p1-...`)을 전 저장소 백로그 트리아지 기준으로 활용.
 - **해야 할 일**:
 
-#### 18. `engineering-baselines`
+### 18. `engineering-baselines`
 - **하지 못한 한계**:
 - **아이디어**: `[P1]` `bin/` 등록 자체 CLI 18종 대상 `cli-audit --strict` 일괄 감사 정례화.
 - **해야 할 일**:
 
-#### 19. `coralstay-software-factory` (`backlog/` 있음)
+### 19. `coralstay-software-factory` (`backlog/` 있음)
 - **하지 못한 한계**: `[P1]` 파이프라인 내 CLI 도구 간 결합 프로토콜, CLI·데몬 ↔ 웹 대시보드 간 프로토콜, 각 파이프라인 경계별 LLM 에이전트 투입 기준(`? 여기에 꽂을까 말까?`)이 단일 ADR로 확정되지 않음.
 - **아이디어**: `[P0]` 무-LLM 결정론적 하드 게이트로 고정할 경계와 격리 LLM 에이전트를 심을 경계를 비용(`$1` 상한)·지연·환각 위험 실측치로 판별하는 아키텍처 의사결정 매트릭스 수립 (`coralstay-software-factory` `DRAFT-1`).
 - **해야 할 일**: `[P1]` `⑤` 상단 `1.2` 분기점 기준 SDD/ADR 작성 및 프로토타입 벤치마크 수행.
 
-#### 20. `agent-orchestrator` (`backlog/` 있음)
+### 20. `agent-orchestrator` (`backlog/` 있음)
 - **하지 못한 한계**:
   - `[P1]` 상류(`freeride` · `doctree`)에서 축적한 검증 코드·주의사항(`PITFALLS`) 중 현재 태스크에 필요한 코드만 골라 주입할 결정론적 검색·선별기가 아직 연결되지 않음.
   - `[P2]` 격리 워크트리 프로세스 실행 상태와 `Verdict` 판정 결과를 외부 CLI나 웹 대시보드에 스트리밍하는 표준 인터페이스가 없음.
@@ -368,19 +368,19 @@
   - `[P2]` `stdio JSONL` 이벤트 스트림 또는 `SSE` 읽기 전용 상태 엔드포인트 경량 노출 검토.
 - **해야 할 일**: `[P1]` `⑤` `DRAFT-9` 기준 임베디드 Apache Lucene 색인·조회 포트 설계 및 목표 스니펫 `Recall@K`·토큰 절감률 실측.
 
-#### 21. `claude-code-agile-hooks` (`backlog/` 있음 · `⑤/⑥` 동시변경 경보)
+### 21. `claude-code-agile-hooks` (`backlog/` 있음 · `⑤/⑥` 동시변경 경보)
 - **하지 못한 한계**:
   - `[P0]` **`sys.exit(2)` 차단 이벤트 로깅 사각지대**: `require_active_task.py` · `pre_commit_check.py` · `protect_tests.py` · `config_guard.py` · `block_stop_if_dirty.py` 등 물리 차단 훅이 차단 횟수·사유를 로그 파일에 남기지 않아 훅 물리 차단률($B_{\text{hook}}$) 측정 불가.
   - `[P1]` 절차 커밋 오버헤드($O_{\text{proc}} = 81.8\%$) 및 `dev-toolchain`·`react-next-...`와 30일 중 `9일` 동시 변경 결합(`⑥` 경보).
 - **아이디어**: `[P1]` 훅별 `exit 2` 차단 사유·대상 도구·세션 ID를 경량 JSONL(`~/.claude/hooks-logs/hook-blocks.jsonl`)에 기록해 훅 마찰률($B_{\text{hook}}$) 실측 (`owner: claude` 담당 — **`DRAFT-15` 발행 완료**).
 - **해야 할 일**: `[P1]` `⑤` **`DRAFT-15`**(`claude` 담당 인계): 물리 차단 훅(`exit 2`) JSONL 통계 로깅 및 $B_{\text{hook}}$ 집계 구현.
 
-#### 22. `coding-agent-git-commit-tool` (`backlog/` 있음)
+### 22. `coding-agent-git-commit-tool` (`backlog/` 있음)
 - **하지 못한 한계**:
 - **아이디어**:
 - **해야 할 일**:
 
-#### 23. `source-header` (`backlog/` 있음)
+### 23. `source-header` (`backlog/` 있음)
 - **하지 못한 한계**:
 - **아이디어**:
 - **해야 할 일**:
@@ -390,19 +390,19 @@
 <details open>
 <summary><strong>4계층 — 타겟 워크로드 · 커널 관측 · 장애 · 공개 Record · 역할: 풀스택/폴리글랏 검증, eBPF 나노초 실측, 장애 재현, 공개 아카이브 (24 ~ 30)</strong></summary>
 
-#### 24. `react-next-spring-postgresql-terraform-aws` (`backlog/` 있음 · `rework_alert` 모니터링)
+### 24. `react-next-spring-postgresql-terraform-aws` (`backlog/` 있음 · `rework_alert` 모니터링)
 - **하지 못한 한계**:
   - `[P1]` 실질 작업 대비 `fix:` 비중(`Q_fix`, 최신 수치는 상단 `§0.4` 실측 표 참조)이 `25%` 임계치를 넘어 리뷰·재작업 비중 모니터링이 필요함.
   - `[P1]` 실운영 타겟 서비스이나 아직 **`26 ebpf-wire-to-code-tracer`와 미연결** 상태로, 런타임 커널 장애·지연 지표($R_{\text{net}}, R_{\text{tail}}, R_{\text{verdict}}$) 측정 불가.
 - **아이디어**: `[P2]` `Next.js ↔ Spring Boot` 실시간 상태 스트림 전달 구간에서 `REST + SSE` vs `WebSocket` 프로토콜 선택 실험 타겟 및 `26 ebpf` 실운영 연동 타겟으로 활용 (`owner: claude-other`).
 - **해야 할 일**:
 
-#### 25. `media-orchestrator`
+### 25. `media-orchestrator`
 - **하지 못한 한계**: `[P2]` 초기 스켈레톤 단계 (`docker-compose` 및 워커 구현 예정, `26 ebpf` 미연결).
 - **아이디어**: `[P2]` Python FastAPI 게이트웨이 ↔ Protobuf/gRPC ↔ Go 워커 경계를 `ebpf-wire-to-code-tracer` 실측 대상으로 활용.
 - **해야 할 일**:
 
-#### 26. `ebpf-wire-to-code-tracer` (`backlog/` 있음)
+### 26. `ebpf-wire-to-code-tracer` (`backlog/` 있음)
 - **하지 못한 한계**:
   - `[P0]` `BPF_RINGBUF_OUTPUT(events, 1 << 16)`이 `256 MB` 고정 커널 메모리를 점유하나 `s_cgroup_low_headroom`(`< 64 MB`) 가드가 LRU 해시맵만 축소해 소형 컨테이너(`128~256 MB`)에서 `ENOMEM`/OOM 위험이 남으며, `-m`(`--min-latency-us`) 필터가 유저 공간 사후 드롭 방식이라 고부하 RingBuf 대역폭을 줄이지 못함.
   - `[P1]` **실운영 서비스(`24 react-next-spring-postgresql-terraform-aws`)와 아직 미연결** — 현재는 자체 Rocky VM 5대 검증 시나리오만 구동되며 실서비스 장애 빈도($R_{\text{net}}, R_{\text{tail}}, R_{\text{verdict}}$) 미수집.
@@ -418,22 +418,22 @@
   - `[P1]` `⑧` `DRAFT-3`: 커널 내 L2~L7 상시 `log2` 지연 히스토그램 + 꼬리 지연 Exemplar 선별 방출 2단 엔진 구현.
   - `[P1]` `⑤` **`DRAFT-4`**: `24` 실운영 타겟 서비스와 `ebpf-wire-to-code-tracer` 비침습 연동 및 `R_net` · `R_tail` · `R_verdict` JSON 스냅샷 실측 착수.
 
-#### 27. `troubleshooting` (`backlog/` 있음)
+### 27. `troubleshooting` (`backlog/` 있음)
 - **하지 못한 한계**:
 - **아이디어**:
 - **해야 할 일**:
 
-#### 28. `central-docs-collector`
+### 28. `central-docs-collector`
 - **하지 못한 한계**:
 - **아이디어**: `[P2]` 주간/마일스톤별 30개 저장소 `git log`(기둥 A) 및 `~/.claude/hooks-logs/`(기둥 B) 스냅샷 자동 집계 확장 검토.
 - **해야 할 일**:
 
-#### 29. `central-docs`
+### 29. `central-docs`
 - **하지 못한 한계**: `[P2]` 서점 결제 영수증 원본이 없는 종이책 스캔본은 정확한 결제일 대신 `[판권지 최신 쇄 발행일 ~ PDF 스캔 생성일/Drive 입고일]` 상·하한 구간으로만 구매·소장 시점을 추정할 수 있음.
 - **아이디어**: `[P2]` 로컬 234권 전수 PDF의 앞·뒤 판권지 Apple Vision OCR 및 PDF 메타데이터(`/CreationDate`, 페이지 수)를 전수 재추출해 구판 스캔본-신판 ISBN 역전과 서명 오매칭을 교정하고 도서별 소장 추정 구간을 명세.
 - **해야 할 일**: `[P2]` `⑦` 추후 온라인 서점(알라딘·예스24·교보문고 등) 주문내역 CSV 확보 시 결제일 단위로 소장 시점 상·하한 폭 좁히기.
 
-#### 30. `github-gardenning`
+### 30. `github-gardenning`
 - **하지 못한 한계**: `[P2]` `garden/`(`sync`·`check`·`report`)과 `metrics/`가 `~/central-docs/MANIFEST.json`·`repos.tsv`·`git log`·`hooks-logs`를 입력으로 묶어 마커 구간을 멱등 갱신·검증하도록 구현했으나, 토큰 효율 후보 지표(`C_verified`) 채택 여부와 `badges/*.svg`·`maps/` 자동 생성 전환은 아직 미확정 상태.
 - **아이디어**: `[P2]` `metrics/`(`collectors/{git,hooks,ebpf,central_docs}_collector.py`)와 `garden/`에 `ebpf DRAFT-4` 요약 JSON·`agile-hooks DRAFT-15` `hook-blocks.jsonl`·`coverage-log.jsonl`이 생기는 즉시 자동 연동되도록 확장 유지.
 - **해야 할 일**:

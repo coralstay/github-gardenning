@@ -1,3 +1,11 @@
+---
+doc_type: reference
+title: ref-evidence-index
+status: active
+created_date: '2026-12-10'
+updated_date: '2026-12-12'
+---
+
 # `ref/` — `3×3` 매트릭스 · 변경 빈도 · 질 지표 · 에이전트 하네스 근거 문헌 보관함
 
 > **격리 원칙**: `.gitignore`의 `ref/*` · `!ref/README.md` · `*.pdf` 규칙으로 실제 PDF 원문은 로컬에만 격리 보관하고, 이 색인 문서(`ref/README.md`)만 Git으로 추적합니다.

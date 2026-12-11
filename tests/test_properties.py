@@ -827,6 +827,70 @@ class PropertyInvariantTests(unittest.TestCase):
             self.assertEqual(d_ab.opensource_leak_delta, -(d_ba.opensource_leak_delta or 0))
             self.assertEqual(d_ab.extracted_prompts_delta, -(d_ba.extracted_prompts_delta or 0))
 
+    def test_15_markdown_scaffold_validate_roundtrip_and_slug_invariants(self) -> None:
+        from garden.markdown_schema import (
+            CREATABLE_DOC_TYPES,
+            scaffold_markdown_document,
+            validate_markdown_document,
+        )
+
+        rng = random.Random(2026121215)
+        alphabet = "abcdefghijklmnopqrstuvwxyz0123456789 _-!@"
+        for _ in range(140):
+            dtype = rng.choice(CREATABLE_DOC_TYPES)
+            raw_slug = "a" + "".join(rng.choice(alphabet) for _ in range(rng.randint(3, 18)))
+            title = f"Title {rng.randint(1, 9999)}"
+            day = rng.randint(12, 28)
+            date_str = f"2026-12-{day:02d}"
+            prio = rng.choice(("high", "medium", "low"))
+            rel, content = scaffold_markdown_document(
+                dtype,
+                raw_slug,
+                title=title,
+                target_repos=("github-gardenning",),
+                owner="antigravity",
+                priority=prio,
+                created_date=date_str,
+            )
+            violations = validate_markdown_document(rel, content, strict_since="2026-12-12")
+            self.assertEqual(violations, [], msg=f"dtype={dtype} rel={rel} violations={violations}")
+            self.assertNotIn("\r\n", content)
+            self.assertTrue(content.endswith("\n"))
+            self.assertNotIn("/Users/", content)
+
+    def test_16_reconcile_edge_trigger_silence_and_cooldown_invariants(self) -> None:
+        from tests.test_reconcile import RECONCILE
+
+        rng = random.Random(2026121216)
+        base = datetime.datetime(2026, 12, 12, 0, 0, tzinfo=datetime.timezone.utc)
+        for _ in range(120):
+            cooldown = rng.choice((6.0, 12.0, 24.0))
+            elapsed = rng.uniform(0.0, 36.0)
+            prev_status = rng.choice(("CLEAN", "RECOVERED", "DEGRADED", "STILL_DEGRADED"))
+            prev_fp = rng.choice(("", "aaa111", "bbb222"))
+            cur_fp = rng.choice(("", "aaa111", "bbb222"))
+            prev_state = {
+                "status": prev_status,
+                "fingerprint": prev_fp,
+                "last_notified_at": base.isoformat(),
+            }
+            now = base + datetime.timedelta(hours=elapsed)
+            if not cur_fp:
+                dec = RECONCILE.evaluate_transition(prev_state, (), "", False, now, cooldown)
+                # Invariant 1: Silence on green (CLEAN or RECOVERED never notifies)
+                self.assertFalse(dec.notify)
+                self.assertIn(dec.status, ("CLEAN", "RECOVERED"))
+            else:
+                dec = RECONCILE.evaluate_transition(prev_state, ("markers.drift",), cur_fp, True, now, cooldown)
+                # Invariant 2: Same persistent failure inside cooldown is ALWAYS suppressed
+                if prev_status in ("DEGRADED", "STILL_DEGRADED") and prev_fp == cur_fp and elapsed < cooldown:
+                    self.assertFalse(dec.notify)
+                    self.assertTrue(dec.suppressed)
+                # Invariant 3: Fresh failure or changed fingerprint ALWAYS notifies once
+                if prev_status not in ("DEGRADED", "STILL_DEGRADED") or prev_fp != cur_fp:
+                    self.assertTrue(dec.notify)
+                    self.assertFalse(dec.suppressed)
+
 
 if __name__ == "__main__":
     unittest.main()

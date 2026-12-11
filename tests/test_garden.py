@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 마커 패치 멱등성·로컬 경로 린트·링크 검증·미러 SHA-256·스냅샷 재생이 회귀 없이 동작함을 격리 픽스처로 보장한다.
 # [동작] 입력: 임시 githubs·central-docs·garden 디렉터리 픽스처 → 처리: sync 2회 멱등성·check PASS/FAIL·스냅샷 라운드트립 검증 → 출력: unittest PASS/FAIL.
@@ -32,9 +32,16 @@ from garden.markers import MarkerError, find_marker_ids, patch_markers
 def _init_git(repo_dir: pathlib.Path, commits: list[tuple[str, str]]) -> None:
     repo_dir.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "-C", str(repo_dir), "init", "-q"], check=True)
-    subprocess.run(["git", "-C", str(repo_dir), "config", "user.name", "tester"], check=True)
-    subprocess.run(["git", "-C", str(repo_dir), "config", "user.email", "tester@example.com"], check=True)
-    subprocess.run(["git", "-C", str(repo_dir), "config", "commit.gpgsign", "false"], check=True)
+    cfg = [
+        "-c",
+        "user.name=tester",
+        "-c",
+        "user.email=tester@example.com",
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "core.hooksPath=/dev/null",
+    ]
     for idx, (iso, msg) in enumerate(commits):
         fp = repo_dir / f"f{idx}.txt"
         fp.write_text(f"v{idx}\n", encoding="utf-8")
@@ -42,7 +49,7 @@ def _init_git(repo_dir: pathlib.Path, commits: list[tuple[str, str]]) -> None:
         env = dict(os.environ)
         env["GIT_AUTHOR_DATE"] = iso
         env["GIT_COMMITTER_DATE"] = iso
-        subprocess.run(["git", "-C", str(repo_dir), "commit", "-q", "-m", msg], check=True, env=env)
+        subprocess.run(["git", "-C", str(repo_dir), *cfg, "commit", "-q", "-m", msg], check=True, env=env)
 
 
 def _create_fixture(root: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path, pathlib.Path, pathlib.Path]:
@@ -71,7 +78,21 @@ def _create_fixture(root: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path, pat
     env_p = dict(os.environ)
     env_p["GIT_AUTHOR_DATE"] = "2026-12-10T10:05:00Z"
     env_p["GIT_COMMITTER_DATE"] = "2026-12-10T10:05:00Z"
-    subprocess.run(["git", "-C", str(ws / ".github-profile"), "commit", "-q", "-m", "docs: add profile"], check=True, env=env_p)
+    git_cfg = [
+        "-c",
+        "user.name=tester",
+        "-c",
+        "user.email=tester@example.com",
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "core.hooksPath=/dev/null",
+    ]
+    subprocess.run(
+        ["git", "-C", str(ws / ".github-profile"), *git_cfg, "commit", "-q", "-m", "docs: add profile"],
+        check=True,
+        env=env_p,
+    )
 
     _init_git(ws / "coralstay-software-factory", [("2026-12-10T11:00:00Z", "feat: draft")])
     drafts = ws / "coralstay-software-factory" / "backlog" / "drafts"
@@ -83,7 +104,7 @@ def _create_fixture(root: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path, pat
     env_f["GIT_AUTHOR_DATE"] = "2026-12-10T11:05:00Z"
     env_f["GIT_COMMITTER_DATE"] = "2026-12-10T11:05:00Z"
     subprocess.run(
-        ["git", "-C", str(ws / "coralstay-software-factory"), "commit", "-q", "-m", "docs: add draft 1"],
+        ["git", "-C", str(ws / "coralstay-software-factory"), *git_cfg, "commit", "-q", "-m", "docs: add draft 1"],
         check=True,
         env=env_f,
     )
@@ -130,7 +151,21 @@ def _create_fixture(root: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path, pat
     (garden / "maps" / "99-ignored.md.bak").write_text("BAK\n", encoding="utf-8")
     (garden / "2026-12-10-demo-note.md").write_text("# 데모 노트\n", encoding="utf-8")
     (garden / "ref").mkdir()
-    (garden / "ref" / "README.md").write_text("# Ref\n", encoding="utf-8")
+    (garden / "ref" / "README.md").write_text(
+        "---\n"
+        "doc_type: reference\n"
+        "title: demo-ref\n"
+        "status: active\n"
+        "created_date: '2026-12-10'\n"
+        "updated_date: '2026-12-10'\n"
+        "---\n\n"
+        "# Ref\n\n"
+        "## 1. Sources\n\n"
+        "| ID | Source |\n"
+        "| :---: | :--- |\n"
+        "| R1 | Demo |\n",
+        encoding="utf-8",
+    )
     (garden / "badges").mkdir()
     (garden / "badges" / "repos.svg").write_text("<svg/>\n", encoding="utf-8")
     (garden / "WORKSPACE_TREE_MAP.md").write_text("# Atlas\n", encoding="utf-8")
@@ -138,19 +173,25 @@ def _create_fixture(root: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path, pat
 
     (garden / "README.md").write_text(
         "# Garden\n\n"
+        "## Snapshot\n\n"
         "<!-- AUTO:BEGIN README_LIVE_SNAPSHOT -->\nstale\n<!-- AUTO:END README_LIVE_SNAPSHOT -->\n\n"
+        "## Maps\n\n"
         "<!-- AUTO:BEGIN README_MAPS_TABLE -->\nstale\n<!-- AUTO:END README_MAPS_TABLE -->\n\n"
+        "## Inventory\n\n"
         "<!-- AUTO:BEGIN README_GARDEN_INVENTORY -->\nstale\n<!-- AUTO:END README_GARDEN_INVENTORY -->\n",
         encoding="utf-8",
     )
     (garden / "PROJECT_LIMITS_AND_IDEAS.md").write_text(
         "# Limits\n\n"
+        "## Overview\n\n"
         "수기 해석 문장은 그대로 유지되어야 한다.\n\n"
+        "### Live Metrics\n\n"
         "<!-- AUTO:BEGIN METRICS_SNAPSHOT -->\nstale\n<!-- AUTO:END METRICS_SNAPSHOT -->\n",
         encoding="utf-8",
     )
     (garden / "CLAUDE_HANDOFF.md").write_text(
         "# Handoff\n\n"
+        "## Status\n\n"
         "<!-- AUTO:BEGIN HANDOFF_LIVE_STATUS -->\nstale\n<!-- AUTO:END HANDOFF_LIVE_STATUS -->\n",
         encoding="utf-8",
     )
@@ -405,7 +446,18 @@ class TestGardenPipeline(unittest.TestCase):
             # Valid markdown constructs that MUST NOT false-positive:
             # inline code, blockquoted fence, nested 4-backtick fence, <space link>, ?query#frag, valid nested badge
             (garden / "ref" / "README.md").write_text(
-                "# Ref\n"
+                "---\n"
+                "doc_type: reference\n"
+                "title: demo-ref\n"
+                "status: active\n"
+                "created_date: '2026-12-10'\n"
+                "updated_date: '2026-12-10'\n"
+                "---\n\n"
+                "# Ref\n\n"
+                "## 1. Examples\n\n"
+                "| ID | Note |\n"
+                "| :---: | :--- |\n"
+                "| R1 | Demo |\n\n"
                 "Inline code `/Users/alice/secret` and `[broken](./no-such.md)` are ignored.\n\n"
                 "> ```sh\n"
                 "> echo /Users/alice/in-quoted-fence\n"
@@ -438,6 +490,7 @@ class TestGardenPipeline(unittest.TestCase):
             with redirect_stdout(out_bad):
                 self.assertEqual(main(["check", *common]), 1)
             txt = out_bad.getvalue()
+            self.assertIn("[FAIL] lint.markdown_schema", txt)
             self.assertIn("[FAIL] lint.local_absolute_paths", txt)
             self.assertIn("2026-12-15-new-decision.md", txt)
             self.assertIn("[FAIL] lint.relative_links", txt)
@@ -457,7 +510,23 @@ class TestGardenPipeline(unittest.TestCase):
             env_f["GIT_AUTHOR_DATE"] = "2026-12-10T11:10:00Z"
             env_f["GIT_COMMITTER_DATE"] = "2026-12-10T11:10:00Z"
             subprocess.run(
-                ["git", "-C", str(ws / "coralstay-software-factory"), "commit", "-q", "-m", "docs: add 12 drafts"],
+                [
+                    "git",
+                    "-C",
+                    str(ws / "coralstay-software-factory"),
+                    "-c",
+                    "user.name=tester",
+                    "-c",
+                    "user.email=tester@example.com",
+                    "-c",
+                    "commit.gpgsign=false",
+                    "-c",
+                    "core.hooksPath=/dev/null",
+                    "commit",
+                    "-q",
+                    "-m",
+                    "docs: add 12 drafts",
+                ],
                 check=True,
                 env=env_f,
             )
@@ -539,8 +608,23 @@ class TestGardenPipeline(unittest.TestCase):
                 encoding="utf-8",
             )
             (todo_dir / "001-sample.md").write_text(
-                "---\nid: TODO-001\ntitle: 샘플 과제\nstatus: open\npriority: high\nowner: antigravity\ntarget_repo: demo\n---\n"
-                "# 샘플\n[back](../README.md)\n",
+                "---\n"
+                "doc_type: todo\n"
+                "id: TODO-001\n"
+                "title: 샘플 과제\n"
+                "status: open\n"
+                "priority: high\n"
+                "owner: antigravity\n"
+                "target_repo: demo\n"
+                "created_date: '2026-12-12'\n"
+                "updated_date: '2026-12-12'\n"
+                "---\n\n"
+                "# 샘플\n\n"
+                "[back](../README.md)\n\n"
+                "## 1. Why\n\nwhy\n\n"
+                "## 2. How\n\nhow\n\n"
+                "## 3. Verify\n\nverify\n\n"
+                "## 4. Limit\n\nlimit\n",
                 encoding="utf-8",
             )
             (todo_dir / "999-ignored.md.bak").write_text("MUST NOT BE READ\n", encoding="utf-8")
@@ -677,6 +761,128 @@ class TestGardenPipeline(unittest.TestCase):
             # Invalid CLI args return 2
             with redirect_stderr(io.StringIO()):
                 self.assertEqual(main(["check", "--short-days", "0"]), 2)
+
+    def test_build_site_static_pages_html_and_escaping(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ws, cd, hooks, garden = _create_fixture(root)
+            (garden / "trace_dashboard.html").write_text("<html><body>trace</body></html>\n", encoding="utf-8")
+            common = [
+                "--garden-dir",
+                str(garden),
+                "--workspace",
+                str(ws),
+                "--central-docs",
+                str(cd),
+                "--hooks-dir",
+                str(hooks),
+            ]
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["sync", *common, "--update-baseline"]), 0)
+
+            out_dir = root / "site"
+            out_dry = io.StringIO()
+            with redirect_stdout(out_dry):
+                rc_dry = main(
+                    [
+                        "build-site",
+                        "--garden-dir",
+                        str(garden),
+                        "--from-snapshot",
+                        str(garden / "snapshots" / "baseline.json"),
+                        "--out",
+                        str(out_dir),
+                        "--dry-run",
+                        "--json",
+                    ]
+                )
+            self.assertEqual(rc_dry, 0)
+            self.assertFalse(out_dir.exists())
+
+            out_real = io.StringIO()
+            with redirect_stdout(out_real):
+                rc_real = main(
+                    [
+                        "build-site",
+                        "--garden-dir",
+                        str(garden),
+                        "--from-snapshot",
+                        str(garden / "snapshots" / "baseline.json"),
+                        "--out",
+                        str(out_dir),
+                        "--json",
+                    ]
+                )
+            self.assertEqual(rc_real, 0)
+            payload = json.loads(out_real.getvalue())
+            self.assertEqual(payload["verdict"], "PASS")
+            self.assertIn("index.html", payload["files"])
+            self.assertIn("trace_dashboard.html", payload["files"])
+            self.assertTrue((out_dir / ".nojekyll").is_file())
+            self.assertTrue((out_dir / "badges" / "repos.svg").is_file())
+            html_body = (out_dir / "index.html").read_text(encoding="utf-8")
+            self.assertIn("<!DOCTYPE html>", html_body)
+            self.assertIn("trace_dashboard.html", html_body)
+            self.assertNotIn("/Users/", html_body)
+
+    def test_ci_pages_dependabot_governance_meta_contract(self) -> None:
+        import re
+
+        repo_root = pathlib.Path(__file__).resolve().parent.parent
+        ci_path = repo_root / ".github" / "workflows" / "ci.yml"
+        pages_path = repo_root / ".github" / "workflows" / "pages.yml"
+        dep_path = repo_root / ".github" / "dependabot.yml"
+        decision_doc = repo_root / "2026-12-12-ci-cd-and-markdown-governance-decision.md"
+        runbook_doc = repo_root / "runbooks" / "ci-operations.md"
+
+        for p in (ci_path, pages_path, dep_path, decision_doc, runbook_doc):
+            self.assertTrue(p.is_file(), f"missing required governance file: {p}")
+
+        ci_text = ci_path.read_text(encoding="utf-8")
+        pages_text = pages_path.read_text(encoding="utf-8")
+        dep_text = dep_path.read_text(encoding="utf-8")
+
+        # Every `uses:` across both workflows MUST be pinned to a 40-char commit SHA
+        uses_re = re.compile(r"^\s*uses:\s*([^\s#]+)", re.M)
+        sha_pin_re = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}$")
+        for label, txt in (("ci.yml", ci_text), ("pages.yml", pages_text)):
+            refs = uses_re.findall(txt)
+            self.assertGreaterEqual(len(refs), 3, f"{label} expected pinned actions")
+            for ref in refs:
+                self.assertRegex(ref, sha_pin_re, f"{label}: action not pinned to 40-char SHA: {ref}")
+
+        # CI 8-axis blueprint invariants
+        for token in (
+            'python-version-file: ".tool-versions"',
+            'python-version: "3.9"',
+            "workflow_dispatch:",
+            "paths:",
+            "permissions:\n  contents: read",
+            "concurrency:",
+            "cancel-in-progress: true",
+            "static-and-security:",
+            "fast-gate:",
+            "deep-gate:",
+            "ruff check",
+            "mypy ",
+            "vulture ",
+            "gitleaks",
+            "GITHUB_STEP_SUMMARY",
+            "upload-artifact",
+            "TZ=UTC",
+            "diff -u",
+        ):
+            self.assertIn(token, ci_text, f"ci.yml missing required governance token: {token}")
+        self.assertNotIn('"3.13"', ci_text)
+
+        # Pages CD least-privilege: top-level read only, deploy job has pages: write + id-token: write
+        self.assertIn("permissions:\n  contents: read", pages_text)
+        self.assertIn("pages: write", pages_text)
+        self.assertIn("id-token: write", pages_text)
+        self.assertIn("build-site", pages_text)
+
+        # Dependabot monitors github-actions weekly
+        self.assertIn('package-ecosystem: "github-actions"', dep_text)
 
 
 if __name__ == "__main__":

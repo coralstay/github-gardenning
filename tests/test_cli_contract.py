@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 단일 실행 CLI가 --help·--version·NO_COLOR·오류 종료 코드·--json 순수 출력·원자적 쓰기·심볼릭 링크 호출·타임아웃 계약을 영구적으로 지키는지 블랙박스 수준에서 검증해야 한다.
 # [동작] 입력: 격리 임시 git 워크스페이스 픽스처 및 심볼릭 링크/환경변수 조합 → 처리: garden-cli.py·scripts/garden-sync.py 서브프로세스 실행 및 atomic_write 단위 검증 → 출력: unittest PASS/FAIL.
@@ -31,6 +31,7 @@ from tests.test_regression import _build_full_fixture
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 GARDEN_CLI = REPO_ROOT / "garden-cli.py"
 SYNC_SCRIPT = REPO_ROOT / "scripts" / "garden-sync.py"
+RECONCILE_SCRIPT = REPO_ROOT / "scripts" / "garden-reconcile.py"
 ANSI_RE = re.compile(r"\x1b\[[0-9:;<=>?]*[ -/]*[@-~]")
 TRACEBACK_MARKER = "Traceback (most recent call last):"
 
@@ -74,7 +75,7 @@ class TestGardenCliContract(unittest.TestCase):
     """Strict black-box tests verifying CLI-01..05 and AE-01..08 contracts."""
 
     def test_cli01_cli02_cli05_executable_help_version_and_symlink_invocation(self) -> None:
-        for exe in (GARDEN_CLI, SYNC_SCRIPT):
+        for exe in (GARDEN_CLI, SYNC_SCRIPT, RECONCILE_SCRIPT):
             self.assertTrue(exe.is_file(), f"missing executable: {exe}")
             self.assertTrue(os.access(exe, os.X_OK), f"not executable (+x): {exe}")
 
@@ -92,7 +93,7 @@ class TestGardenCliContract(unittest.TestCase):
             self.assertNotIn(TRACEBACK_MARKER, res_ver.stdout + res_ver.stderr)
 
         # Every subcommand of garden-cli.py must provide self-describing --help with Examples
-        for subcmd in ("sync", "check", "report", "metrics", "verify", "diff"):
+        for subcmd in ("sync", "check", "report", "metrics", "verify", "diff", "new", "build-site"):
             res = _run_cli(GARDEN_CLI, [subcmd, "--help"], env_override={"NO_COLOR": "1"})
             self.assertEqual(res.returncode, 0, msg=f"{subcmd} --help failed: {res.stderr}")
             self.assertIn("Examples:", res.stdout, msg=f"{subcmd} --help missing Examples")
@@ -119,6 +120,9 @@ class TestGardenCliContract(unittest.TestCase):
             (GARDEN_CLI, ["sync", "--as-of", "bad-timestamp"], 2),
             (SYNC_SCRIPT, ["--timeout", "0"], 2),
             (SYNC_SCRIPT, ["--timeout", "nan"], 2),
+            (RECONCILE_SCRIPT, ["--__cli_audit_invalid_flag__"], 2),
+            (RECONCILE_SCRIPT, ["--timeout", "0"], 2),
+            (RECONCILE_SCRIPT, ["--cooldown-hours", "-1"], 2),
         ]
         for exe, args, expected_rc in invalid_cases:
             with self.subTest(exe=exe.name, args=args):
@@ -205,7 +209,7 @@ class TestGardenCliContract(unittest.TestCase):
             self.assertEqual(chk_json["tool"], "garden")
             self.assertEqual(chk_json["command"], "check")
             self.assertEqual(chk_json["verdict"], "PASS")
-            self.assertEqual(chk_json["summary"]["passed"], 7)
+            self.assertEqual(chk_json["summary"]["passed"], 8)
             self.assertEqual(chk_json["summary"]["failed"], 0)
 
             # 3b) diff --base --target --json
@@ -300,7 +304,7 @@ class TestGardenCliContract(unittest.TestCase):
 
         res = _run_cli(
             cli_audit,
-            ["--strict", "--json", str(GARDEN_CLI), str(SYNC_SCRIPT)],
+            ["--strict", "--json", str(GARDEN_CLI), str(SYNC_SCRIPT), str(RECONCILE_SCRIPT)],
             env_override={"NO_COLOR": "1"},
         )
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)

@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 수기 서술(ADR·해석·트레이드오프)과 코드 블록 예시·개행 형식을 훼손하지 않으면서 사실 기반 표·인덱스·지표만 100% 결정론적으로 치환해야 한다.
 # [동작] 입력: 마크다운 원본 + GardenCatalog + WorkspaceSnapshot → 처리: CommonMark 코드펜스를 건너뛰며 마커 무결성 검사 후 AUTO 블록만 치환(마커 외부 바이트·개행 보존) → 출력: 갱신된 마크다운 문자열.
@@ -294,6 +294,9 @@ def render_readme_garden_inventory(catalog: GardenCatalog) -> str:
             f"| 가드닝 할 일 큐 | [`todo/README.md`](./todo/README.md) | "
             f"총 `{len(catalog.todo_items)}건` (`open {open_cnt}건` · `requirements-engineering`/`Backlog.md` 분리 운영) |"
         )
+    if catalog.runbooks:
+        rb_links = " · ".join(f"[`{rb.rel_path.split('/')[-1]}`](./{rb.rel_path})" for rb in catalog.runbooks)
+        lines.append(f"| 운영 런북 | [`runbooks/`](./runbooks/) | 총 `{len(catalog.runbooks)}건` ({rb_links}) |")
     if catalog.has_ref_index:
         lines.append(
             "| 학술 근거 색인 | [`ref/README.md`](./ref/README.md) | "

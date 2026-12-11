@@ -167,12 +167,16 @@ class WorkspaceSnapshot:
         def _opt_float(val: object) -> float | None:
             if val is None or isinstance(val, bool):
                 return None
-            return float(val)  # type: ignore[arg-type]
+            if isinstance(val, (int, float, str)):
+                return float(val)
+            raise TypeError(f"expected numeric value, got {type(val).__name__}")
 
         def _opt_int(val: object) -> int | None:
             if val is None or isinstance(val, bool):
                 return None
-            return int(val)  # type: ignore[arg-type]
+            if isinstance(val, (int, str)):
+                return int(val)
+            raise TypeError(f"expected integer value, got {type(val).__name__}")
         repo_metrics = tuple(
             RepoMetric(
                 name=str(m["name"]),

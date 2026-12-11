@@ -1,4 +1,5 @@
 ---
+doc_type: todo
 id: TODO-001
 title: 기둥 C eBPF 런타임 스냅샷(krayctl) 연동
 status: open
