@@ -16,7 +16,7 @@
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Mapping, Set, Tuple
+from collections.abc import Mapping
 
 from garden.catalog import GardenCatalog
 from metrics.models import WorkspaceSnapshot
@@ -25,7 +25,7 @@ from metrics.renderer import render_markdown as render_metrics_markdown
 BEGIN_RE = re.compile(r"^\s*<!--\s*AUTO:BEGIN\s+([A-Z0-9_:-]+)\s*-->\s*$")
 END_RE = re.compile(r"^\s*<!--\s*AUTO:END\s+([A-Z0-9_:-]+)\s*-->\s*$")
 
-LIVING_DOC_ROLES: Dict[str, str] = {
+LIVING_DOC_ROLES: dict[str, str] = {
     "README.md": "운영 헌장 · 통합 인덱스 · 자동 동기화 게이트 안내",
     "PROJECT_LIMITS_AND_IDEAS.md": "30개 저장소 통합 할 일 · 아키텍처 분기점 · 3×3 매트릭스 · 실측 Record (SSOT)",
     "GITHUB_PROFILE_README.md": "`github.com/coralstay` 프로필 대문 미러 원고",
@@ -38,10 +38,10 @@ class MarkerError(ValueError):
     """Raised when AUTO:BEGIN / AUTO:END markers are malformed, nested, or duplicated."""
 
 
-def find_marker_ids(text: str) -> Tuple[str, ...]:
+def find_marker_ids(text: str) -> tuple[str, ...]:
     """Validate marker structure in a markdown document and return ordered marker block IDs."""
-    found: List[str] = []
-    seen: Set[str] = set()
+    found: list[str] = []
+    seen: set[str] = set()
     active_id: str = ""
 
     for lineno, line in enumerate(text.splitlines(), start=1):
@@ -73,14 +73,14 @@ def find_marker_ids(text: str) -> Tuple[str, ...]:
     return tuple(found)
 
 
-def patch_markers(text: str, blocks: Mapping[str, str]) -> Tuple[str, Tuple[str, ...]]:
+def patch_markers(text: str, blocks: Mapping[str, str]) -> tuple[str, tuple[str, ...]]:
     """Replace contents inside matching AUTO:BEGIN/END markers while preserving everything outside."""
     find_marker_ids(text)
     trailing_newline = text.endswith("\n")
     lines = text.splitlines()
 
-    out: List[str] = []
-    patched: List[str] = []
+    out: list[str] = []
+    patched: list[str] = []
     skipping = False
 
     for line in lines:
@@ -122,7 +122,7 @@ def _fmt_pct(value: object) -> str:
 
 def render_readme_live_snapshot(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) -> str:
     """Render AUTO:README_LIVE_SNAPSHOT block combining metrics + central-docs + workspace SSOT."""
-    lines: List[str] = []
+    lines: list[str] = []
     lines.append(
         f"> **자동 집계 스냅샷 (`{snapshot.generated_at}`)** — "
         "`python3 -m garden sync` · 검증 `python3 -m garden check`"
@@ -207,7 +207,7 @@ def render_readme_live_snapshot(catalog: GardenCatalog, snapshot: WorkspaceSnaps
 
 def render_readme_maps_table(catalog: GardenCatalog) -> str:
     """Render AUTO:README_MAPS_TABLE block with exact disk line counts of maps/00..06."""
-    lines: List[str] = []
+    lines: list[str] = []
     total_map_lines = sum(m.line_count for m in catalog.maps)
     tree_lines = dict(catalog.root_living_docs).get("WORKSPACE_TREE_MAP.md", 0)
     lines.append(
@@ -228,7 +228,7 @@ def render_readme_maps_table(catalog: GardenCatalog) -> str:
 
 def render_readme_garden_inventory(catalog: GardenCatalog) -> str:
     """Render AUTO:README_GARDEN_INVENTORY listing all living docs, code packages, and dated notes."""
-    lines: List[str] = []
+    lines: list[str] = []
     lines.append("### 상시 갱신 정본 · 프로그래머블 패키지 · 보조 자산")
     lines.append("")
     lines.append("| 구분 | 경로 | 역할 / 현황 |")
@@ -276,7 +276,7 @@ def render_metrics_snapshot_block(snapshot: WorkspaceSnapshot) -> str:
 
 def render_handoff_live_status(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) -> str:
     """Render AUTO:HANDOFF_LIVE_STATUS block for CLAUDE_HANDOFF.md."""
-    lines: List[str] = []
+    lines: list[str] = []
     lines.append(
         f"> **실시간 읽기 전용 상태 (`{snapshot.generated_at}`)** — "
         "`repos.tsv`에서 `owner != antigravity` 저장소의 브랜치·워킹트리·`backlog/drafts/`를 자동 수집합니다."
@@ -304,7 +304,7 @@ def render_handoff_live_status(catalog: GardenCatalog, snapshot: WorkspaceSnapsh
     return "\n".join(lines)
 
 
-def build_managed_blocks(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) -> Dict[str, str]:
+def build_managed_blocks(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) -> dict[str, str]:
     """Compute all deterministic AUTO block payloads keyed by block ID."""
     return {
         "README_LIVE_SNAPSHOT": render_readme_live_snapshot(catalog, snapshot),

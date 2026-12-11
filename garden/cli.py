@@ -19,8 +19,9 @@ import argparse
 import json
 import pathlib
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any
 
 from garden import __version__
 from garden.catalog import (
@@ -54,7 +55,7 @@ class GardenBundle:
     snapshot: WorkspaceSnapshot
     catalog: GardenCatalog
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "schema_version": self.schema_version,
             "snapshot": self.snapshot.to_dict(),
@@ -62,7 +63,7 @@ class GardenBundle:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "GardenBundle":
+    def from_dict(cls, data: dict[str, Any]) -> GardenBundle:
         return cls(
             schema_version=str(data["schema_version"]),
             snapshot=WorkspaceSnapshot.from_dict(data["snapshot"]),
@@ -74,12 +75,12 @@ def load_or_build_bundle(
     garden_dir: pathlib.Path,
     workspace_dir: pathlib.Path,
     hooks_logs_dir: pathlib.Path,
-    central_docs_dir: Optional[pathlib.Path],
-    ebpf_snapshot: Optional[pathlib.Path] = None,
-    as_of_raw: Optional[str] = None,
+    central_docs_dir: pathlib.Path | None,
+    ebpf_snapshot: pathlib.Path | None = None,
+    as_of_raw: str | None = None,
     short_days: int = 7,
     long_days: int = 30,
-    from_snapshot: Optional[pathlib.Path] = None,
+    from_snapshot: pathlib.Path | None = None,
     local_only: bool = False,
 ) -> GardenBundle:
     """Load an immutable GardenBundle from JSON snapshot or build it live read-only."""
@@ -88,7 +89,7 @@ def load_or_build_bundle(
         return GardenBundle.from_dict(raw)
 
     home = workspace_dir.parent
-    siblings: List[Tuple[str, pathlib.Path]] = (
+    siblings: list[tuple[str, pathlib.Path]] = (
         [("github-gardenning", garden_dir)]
         if local_only
         else [
@@ -138,12 +139,12 @@ def write_bundle_snapshot(bundle: GardenBundle, path: pathlib.Path) -> None:
 
 def sync_managed_files(
     garden_dir: pathlib.Path,
-    blocks: Dict[str, str],
+    blocks: dict[str, str],
     dry_run: bool = False,
     managed_files: Sequence[str] = LIVE_MANAGED_FILES,
-) -> Tuple[Tuple[str, Tuple[str, ...]], ...]:
+) -> tuple[tuple[str, tuple[str, ...]], ...]:
     """Patch all managed files idempotently and return list of (rel_path, patched_ids) that changed."""
-    changed: List[Tuple[str, Tuple[str, ...]]] = []
+    changed: list[tuple[str, tuple[str, ...]]] = []
     for rel in managed_files:
         path = garden_dir / rel
         if not path.is_file():
@@ -245,7 +246,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """CLI entry point returning POSIX exit codes (0=ok, 1=check/runtime fail, 2=usage error)."""
     parser = build_parser()
     args = parser.parse_args(argv)

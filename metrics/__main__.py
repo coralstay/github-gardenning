@@ -15,8 +15,6 @@
 
 from __future__ import annotations
 
-import sys
-
 from metrics.cli import main
 
 if __name__ == "__main__":

@@ -1,15 +1,15 @@
 # ---
 # title: metrics-cli
-# description: 3×3 매트릭스 및 3대 관측 지표를 계산·출력하는 Python 3.9+ 표준 라이브러리 CLI 진입점
+# description: 3×3 매트릭스 및 3대 관측 지표·central-docs MANIFEST 입력을 계산·출력하는 Python 3.9+ 표준 라이브러리 CLI 진입점
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
 # updated_date: '2026-12-11'
 # ---
-# [왜] git log·Claude 훅·eBPF 스냅샷을 단일 명령으로 재현 가능하게 집계해 수동 집계 오류를 없앤다.
-# [동작] 입력: CLI 인자(--workspace · --hooks-dir · --ebpf-snapshot · --format markdown|json · --short-days · --long-days) → 처리: 3개 수집기와 3×3 분류기 실행 후 렌더러 호출 → 출력: 표준출력(종료 코드 0/1/2).
-# [확인] tests/test_metrics.py CLI 테스트 및 로컬 30개 저장소 실환경 실행으로 확인.
+# [왜] git log·Claude 훅·eBPF 스냅샷·MANIFEST.json을 단일 명령으로 시점 고정 재현 집계해 수동 집계 오류를 없앤다.
+# [동작] 입력: CLI 인자(--workspace · --hooks-dir · --ebpf-snapshot · --central-docs · --as-of · --format markdown|json) → 처리: 수집기 4종과 3×3 분류기 실행 후 렌더러 호출 → 출력: 표준출력(종료 코드 0/1/2).
+# [확인] tests/test_metrics.py 및 tests/test_regression.py CLI·시점 고정·타임존 불변 테스트로 확인.
 # [한계] 읽기 전용 조회 도구이며 원격 fetch나 문서 자동 덮어쓰기는 수행하지 않는다.
 """Command-line interface for componentized workspace metrics."""
 
@@ -17,9 +17,10 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import pathlib
 import sys
-from typing import List, Optional, Sequence, Tuple
+from collections.abc import Sequence
 
 from metrics import __version__
 from metrics.collectors.central_docs_collector import collect_central_docs_pillar
@@ -33,8 +34,8 @@ from metrics.renderer import render_json, render_markdown
 SCHEMA_VERSION = "1.0.0"
 
 
-def parse_as_of(value: Optional[str]) -> Optional[datetime.datetime]:
-    """Parse an optional ISO-8601 timestamp for deterministic point-in-time snapshots."""
+def parse_as_of(value: str | None) -> datetime.datetime | None:
+    """Parse an optional ISO-8601 timestamp into a timezone-aware datetime (UTC if naive)."""
     if not value:
         return None
     normalized = value.strip()
@@ -42,25 +43,25 @@ def parse_as_of(value: Optional[str]) -> Optional[datetime.datetime]:
         normalized = normalized[:-1] + "+00:00"
     parsed = datetime.datetime.fromisoformat(normalized)
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=datetime.datetime.now().astimezone().tzinfo)
+        parsed = parsed.replace(tzinfo=datetime.timezone.utc)
     return parsed
 
 
 def build_snapshot(
     workspace_dir: pathlib.Path,
-    sibling_dirs: Sequence[Tuple[str, pathlib.Path]],
+    sibling_dirs: Sequence[tuple[str, pathlib.Path]],
     hooks_logs_dir: pathlib.Path,
-    ebpf_snapshot: Optional[pathlib.Path] = None,
-    as_of: Optional[datetime.datetime] = None,
+    ebpf_snapshot: pathlib.Path | None = None,
+    as_of: datetime.datetime | None = None,
     short_days: int = 7,
     long_days: int = 30,
-    central_docs_dir: Optional[pathlib.Path] = None,
+    central_docs_dir: pathlib.Path | None = None,
 ) -> WorkspaceSnapshot:
     """Orchestrate all collectors and the 3x3 matrix classifier into one immutable snapshot."""
     if not verify_monotonicity():
         raise RuntimeError("3x3 matrix monotonicity invariant violated")
 
-    now = as_of or datetime.datetime.now(datetime.timezone.utc).astimezone()
+    now = as_of or datetime.datetime.now(datetime.timezone.utc)
     specs = discover_repos(workspace_dir=workspace_dir, sibling_dirs=sibling_dirs)
     repo_metrics, co_change_pairs = collect_git_pillar(
         specs,
@@ -69,9 +70,9 @@ def build_snapshot(
         long_days=long_days,
     )
     assignments = classify_workspace(repo_metrics)
-    hook_metrics = collect_hooks_pillar(hooks_logs_dir)
+    hook_metrics = collect_hooks_pillar(hooks_logs_dir, as_of=as_of)
     ebpf_metrics = collect_ebpf_pillar(ebpf_snapshot)
-    central_docs: Optional[CentralDocsMetrics] = (
+    central_docs: CentralDocsMetrics | None = (
         collect_central_docs_pillar(central_docs_dir) if central_docs_dir is not None else None
     )
 
@@ -147,7 +148,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """CLI entry point returning POSIX exit codes (0=ok, 1=runtime error, 2=usage error)."""
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -162,7 +163,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"error: invalid --as-of timestamp: {exc}", file=sys.stderr)
         return 2
 
-    siblings: List[Tuple[str, pathlib.Path]] = []
+    siblings: list[tuple[str, pathlib.Path]] = []
     home = args.workspace.parent
     if not args.no_siblings:
         siblings = [
@@ -170,7 +171,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             ("github-gardenning", home / "github-gardenning"),
         ]
 
-    central_docs_dir: Optional[pathlib.Path] = None
+    central_docs_dir: pathlib.Path | None = None
     if not args.no_central_docs:
         central_docs_dir = args.central_docs if args.central_docs is not None else (home / "central-docs")
 
@@ -185,7 +186,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             long_days=args.long_days,
             central_docs_dir=central_docs_dir,
         )
-    except Exception as exc:  # pragma: no cover - defensive CLI boundary
+    except (OSError, ValueError, RuntimeError, KeyError, json.JSONDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

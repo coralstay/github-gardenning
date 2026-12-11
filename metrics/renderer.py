@@ -16,12 +16,11 @@
 from __future__ import annotations
 
 import json
-from typing import Dict, List, Optional
 
 from metrics.models import MatrixAssignment, WorkspaceSnapshot
 
 
-def _fmt_pct(value: Optional[float]) -> str:
+def _fmt_pct(value: float | None) -> str:
     """Format optional percentage value or return honest unmeasured marker."""
     return f"{value:.2f}%" if value is not None else "측정 불가"
 
@@ -33,8 +32,8 @@ def render_json(snapshot: WorkspaceSnapshot) -> str:
 
 def render_markdown(snapshot: WorkspaceSnapshot) -> str:
     """Render snapshot as GitHub-Flavored Markdown tables across all three pillars."""
-    assign_by_repo: Dict[str, MatrixAssignment] = {a.repo_name: a for a in snapshot.assignments}
-    lines: List[str] = []
+    assign_by_repo: dict[str, MatrixAssignment] = {a.repo_name: a for a in snapshot.assignments}
+    lines: list[str] = []
 
     tot_long = sum(m.commits_long for m in snapshot.repo_metrics)
     tot_work = sum(m.work_long for m in snapshot.repo_metrics)

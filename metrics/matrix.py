@@ -15,7 +15,7 @@
 
 from __future__ import annotations
 
-from typing import Dict, Sequence, Tuple
+from collections.abc import Sequence
 
 from metrics.models import MatrixAssignment, RepoMetric
 
@@ -23,7 +23,7 @@ SCOPE_ORDER = ("vertical", "pipeline", "global")
 FREQ_ORDER = ("slow", "medium", "fast")
 
 # (scope, freq_band) -> (cell_id, korean_label, severity_rank 0=L / 1=M / 2=H, is_warning)
-CELL_TABLE: Dict[Tuple[str, str], Tuple[str, str, int, bool]] = {
+CELL_TABLE: dict[tuple[str, str], tuple[str, str, int, bool]] = {
     ("global", "slow"): ("①", "헌법 · 토대 (정상 · 안정)", 0, False),
     ("global", "medium"): ("②", "전역 진화 (계획적 개편)", 1, False),
     ("global", "fast"): ("③", "전역 위험 경보 (토대 불안정)", 2, True),
@@ -97,6 +97,6 @@ def classify_workspace(
     repo_metrics: Sequence[RepoMetric],
     slow_max: int = 2,
     medium_max: int = 10,
-) -> Tuple[MatrixAssignment, ...]:
+) -> tuple[MatrixAssignment, ...]:
     """Assign 3x3 cells across all repositories."""
     return tuple(assign_repo_cell(m, slow_max=slow_max, medium_max=medium_max) for m in repo_metrics)

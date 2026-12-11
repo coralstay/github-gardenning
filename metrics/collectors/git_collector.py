@@ -7,20 +7,19 @@
 # created_date: '2026-12-11'
 # updated_date: '2026-12-11'
 # ---
-# [왜] 전체 커밋 수만 세면 Backlog.md 절차 메타 커밋(71~94%)이 변경 빈도와 결함 비율(Q_fix)을 왜곡한다.
-# [동작] 입력: RepoSpec 목록·기준 시각·단기/장기 일수 → 처리: 읽기 전용 git log 실행 후 절차 커밋(P_d)과 실질 작업(W_d)·수정 커밋(F_d)을 분리해 W_d·O_proc·Q_fix·K_d·J_d 계산 → 출력: RepoMetric 목록과 CoChangePair 목록.
-# [확인] tests/test_metrics.py 임시 git 저장소 픽스처 테스트로 검증.
+# [왜] 전체 커밋 수만 세면 Backlog.md 절차 메타 커밋(71~94%)과 자동 문서 동기화 커밋(docs(sync):)이 변경 빈도와 결함 비율을 왜곡하고 커밋 직후 자기 참조 드리프트를 만든다.
+# [동작] 입력: RepoSpec 목록·기준 시각(as_of)·단기/장기 일수 → 처리: 읽기 전용 git log(--until=as_of) 실행 후 docs(sync): 커밋을 제외하고 절차 커밋(P_d)·실질 작업(W_d)·수정 커밋(F_d)을 분리해 W_d·O_proc·Q_fix·K_d·J_d 계산 → 출력: RepoMetric·CoChangePair 튜플.
+# [확인] tests/test_metrics.py 및 tests/test_regression.py 임시 git 저장소·시점 고정·커밋 후 불변성 회귀 테스트로 검증.
 # [한계] Q_fix는 커밋 메시지 접두어(fix:/revert:) 규약 준수도에 의존하는 로컬 프록시이며 프로덕션 장애율과 다르다.
 """Pillar A collector: effective commit frequency, process overhead, rework quality, and co-change."""
 
 from __future__ import annotations
 
-import collections
 import datetime
 import pathlib
 import re
 import subprocess
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from collections.abc import Iterable, Sequence
 
 from metrics.models import CoChangePair, RepoMetric, RepoSpec
 
@@ -30,12 +29,14 @@ PROCESS_COMMIT_RE = re.compile(
     re.IGNORECASE,
 )
 
+SYNC_COMMIT_RE = re.compile(r"^docs\(sync\):", re.IGNORECASE)
+
 FIX_REVERT_RE = re.compile(
     r'^(?:fix|revert|hotfix|bugfix)(?:\([^)]*\))?!?:|^Revert\s+"',
     re.IGNORECASE,
 )
 
-DEFAULT_SCOPES: Dict[str, str] = {
+DEFAULT_SCOPES: dict[str, str] = {
     # Global cross-cutting (전역 횡단)
     "dev-toolchain": "global",
     "bin": "global",
@@ -64,12 +65,17 @@ def is_process_commit(subject: str) -> bool:
     return bool(PROCESS_COMMIT_RE.search(subject.strip()))
 
 
+def is_sync_commit(subject: str) -> bool:
+    """Return True if commit subject is an automated garden doc-sync publication commit."""
+    return bool(SYNC_COMMIT_RE.search(subject.strip()))
+
+
 def is_fix_or_revert_commit(subject: str) -> bool:
     """Return True if commit subject matches conventional fix/revert prefixes."""
     return bool(FIX_REVERT_RE.search(subject.strip()))
 
 
-def resolve_scope(repo_name: str, overrides: Optional[Dict[str, str]] = None) -> str:
+def resolve_scope(repo_name: str, overrides: dict[str, str] | None = None) -> str:
     """Map a repository name to its 3x3 blast-radius scope ('global' | 'pipeline' | 'vertical')."""
     if overrides and repo_name in overrides:
         return overrides[repo_name]
@@ -78,11 +84,11 @@ def resolve_scope(repo_name: str, overrides: Optional[Dict[str, str]] = None) ->
 
 def discover_repos(
     workspace_dir: pathlib.Path,
-    sibling_dirs: Sequence[Tuple[str, pathlib.Path]] = (),
-    scope_overrides: Optional[Dict[str, str]] = None,
-) -> List[RepoSpec]:
+    sibling_dirs: Sequence[tuple[str, pathlib.Path]] = (),
+    scope_overrides: dict[str, str] | None = None,
+) -> list[RepoSpec]:
     """Load repository list from dev-toolchain/workspace/repos.tsv plus sibling repos."""
-    specs: List[RepoSpec] = []
+    specs: list[RepoSpec] = []
     tsv_path = workspace_dir / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"
     if tsv_path.is_file():
         for raw_line in tsv_path.read_text(encoding="utf-8").splitlines():
@@ -99,7 +105,7 @@ def discover_repos(
     return specs
 
 
-def _git_lines(repo_path: pathlib.Path, args: Sequence[str]) -> List[str]:
+def _git_lines(repo_path: pathlib.Path, args: Sequence[str]) -> list[str]:
     """Run read-only git command and return stdout lines."""
     proc = subprocess.run(
         ["git", "-C", str(repo_path), *args],
@@ -118,7 +124,7 @@ def collect_repo_metric(
     short_days: int = 7,
     long_days: int = 30,
 ) -> RepoMetric:
-    """Compute Pillar A metrics for a single git repository."""
+    """Compute Pillar A metrics for a single git repository deterministically up to as_of."""
     repo_path = pathlib.Path(spec.path)
     if not (repo_path / ".git").exists():
         return RepoMetric(
@@ -141,20 +147,26 @@ def collect_repo_metric(
     since_long = (as_of - datetime.timedelta(days=long_days)).isoformat()
     until_iso = as_of.isoformat()
 
-    total_lines = _git_lines(repo_path, ["rev-list", "--count", "HEAD"])
-    total_commits = int(total_lines[0]) if total_lines else 0
+    # Point-in-time total count & last date, excluding automated docs(sync): commits
+    all_rows = _git_lines(
+        repo_path,
+        ["log", f"--until={until_iso}", "--format=%cd\t%s", "--date=short"],
+    )
+    non_sync_all = [row for row in all_rows if not is_sync_commit(row.partition("\t")[2])]
+    total_commits = len(non_sync_all)
+    last_date = non_sync_all[0].partition("\t")[0] if non_sync_all else "N/A"
 
-    last_lines = _git_lines(repo_path, ["log", "-1", "--format=%cd", "--date=short"])
-    last_date = last_lines[0] if last_lines else "N/A"
-
-    short_subjects = _git_lines(
+    raw_short_subjects = _git_lines(
         repo_path,
         ["log", f"--since={since_short}", f"--until={until_iso}", "--format=%s"],
     )
-    long_rows = _git_lines(
+    short_subjects = [s for s in raw_short_subjects if not is_sync_commit(s)]
+
+    raw_long_rows = _git_lines(
         repo_path,
         ["log", f"--since={since_long}", f"--until={until_iso}", "--format=%cd\t%s", "--date=short"],
     )
+    long_rows = [row for row in raw_long_rows if not is_sync_commit(row.partition("\t")[2])]
 
     commits_short = len(short_subjects)
     work_short = sum(1 for s in short_subjects if not is_process_commit(s))
@@ -163,7 +175,7 @@ def collect_repo_metric(
     process_long = 0
     work_long = 0
     fix_long = 0
-    active_dates: Set[str] = set()
+    active_dates: set[str] = set()
 
     for row in long_rows:
         date_part, _, subject = row.partition("\t")
@@ -200,11 +212,11 @@ def compute_co_change_pairs(
     repo_metrics: Sequence[RepoMetric],
     min_days: int = 2,
     top_n: int = 10,
-) -> Tuple[CoChangePair, ...]:
+) -> tuple[CoChangePair, ...]:
     """Compute same-day temporal coupling K_d and Jaccard index J_d across repositories."""
-    date_map: Dict[str, Set[str]] = {m.name: set(m.active_dates_long) for m in repo_metrics if m.active_dates_long}
+    date_map: dict[str, set[str]] = {m.name: set(m.active_dates_long) for m in repo_metrics if m.active_dates_long}
     names = sorted(date_map.keys())
-    pairs: List[CoChangePair] = []
+    pairs: list[CoChangePair] = []
 
     for i in range(len(names)):
         for j in range(i + 1, len(names)):
@@ -235,7 +247,7 @@ def collect_git_pillar(
     long_days: int = 30,
     min_co_change_days: int = 2,
     top_pairs: int = 10,
-) -> Tuple[Tuple[RepoMetric, ...], Tuple[CoChangePair, ...]]:
+) -> tuple[tuple[RepoMetric, ...], tuple[CoChangePair, ...]]:
     """Collect Pillar A metrics and co-change pairs across all repository specs."""
     metrics = [collect_repo_metric(spec, as_of=as_of, short_days=short_days, long_days=long_days) for spec in specs]
     metrics.sort(key=lambda m: (-m.work_short, -m.commits_short, -m.work_long, m.name))

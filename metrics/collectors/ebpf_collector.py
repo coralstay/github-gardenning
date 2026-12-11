@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import json
 import pathlib
-from typing import Optional
 
 from metrics.models import EbpfMetrics
 
@@ -25,7 +24,7 @@ DEFAULT_TARGET_SERVICE = "react-next-spring-postgresql-terraform-aws"
 
 
 def collect_ebpf_pillar(
-    snapshot_path: Optional[pathlib.Path] = None,
+    snapshot_path: pathlib.Path | None = None,
     target_service: str = DEFAULT_TARGET_SERVICE,
 ) -> EbpfMetrics:
     """Compute Pillar C metrics from a krayctl summary JSON snapshot or report not_connected."""

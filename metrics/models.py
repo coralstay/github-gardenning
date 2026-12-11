@@ -1,6 +1,6 @@
 # ---
 # title: metrics-models
-# description: 3대 관측 기둥(git log · Claude 훅 · eBPF)과 3×3 매트릭스 판정 결과를 표현하는 불변 데이터 모델
+# description: 3대 관측 기둥(git log · Claude 훅 · eBPF), central-docs MANIFEST 입력, 3×3 매트릭스 판정 결과를 표현하는 불변 데이터 모델
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
@@ -8,15 +8,15 @@
 # updated_date: '2026-12-11'
 # ---
 # [왜] 수집기·매트릭스 판정기·렌더러가 비정형 dict로 결합되면 필드 누락이나 타입 드리프트가 조용히 퍼진다.
-# [동작] 입력: 각 수집기·분류기 산출 값 → 처리: frozen dataclass 불변 계약으로 캡슐화 및 직렬화(to_dict) 제공 → 출력: 타입이 고정된 스냅샷 모델.
-# [확인] tests/test_metrics.py 직렬화·불변성 테스트로 확인.
+# [동작] 입력: 각 수집기·분류기 산출 값 → 처리: frozen dataclass 불변 계약으로 캡슐화 및 직렬화(to_dict/from_dict) 제공 → 출력: 타입이 고정된 스냅샷 모델.
+# [확인] tests/test_metrics.py 및 tests/test_regression.py 직렬화·불변성 라운드트립 테스트로 확인.
 # [한계] 스키마 버전 관리는 단순 문자열(schema_version)로 두며 외부 JSON Schema 검증기는 의존하지 않는다.
 """Immutable data contracts shared across collectors, matrix classifier, and renderers."""
 
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -24,7 +24,7 @@ class CentralDocsMetrics:
     """Provenance archive input bound from ~/central-docs/MANIFEST.json."""
 
     status: str  # "live" | "warn" | "unavailable"
-    generated_at: Optional[str]
+    generated_at: str | None
     total_files: int
     clean_files: int
     opensource_leak_files: int
@@ -37,11 +37,11 @@ class CentralDocsMetrics:
     trajectory_event_count: int
     git_commit_count: int
     redaction_total: int
-    counts_by_category: Tuple[Tuple[str, int], ...]
-    clean_counts_by_category: Tuple[Tuple[str, int], ...]
-    counts_by_hierarchy: Tuple[Tuple[str, int], ...]
-    counts_by_origin_scope: Tuple[Tuple[str, int], ...]
-    audit_warnings: Tuple[str, ...]
+    counts_by_category: tuple[tuple[str, int], ...]
+    clean_counts_by_category: tuple[tuple[str, int], ...]
+    counts_by_hierarchy: tuple[tuple[str, int], ...]
+    counts_by_origin_scope: tuple[tuple[str, int], ...]
+    audit_warnings: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -69,7 +69,7 @@ class RepoMetric:
     last_commit_date: str
     process_overhead_pct: float
     quality_fix_pct: float
-    active_dates_long: Tuple[str, ...]
+    active_dates_long: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -101,24 +101,24 @@ class HookMetrics:
     """Pillar B (~/.claude/hooks-logs) agentic hook execution and friction metrics."""
 
     status: str  # "live" | "partial" | "unavailable"
-    date_start: Optional[str]
-    date_end: Optional[str]
+    date_start: str | None
+    date_end: str | None
     post_tool_use: int
     post_tool_failure: int
     stop_events: int
-    tool_failure_rate_pct: Optional[float]
-    top_failed_tools: Tuple[Tuple[str, int], ...]
+    tool_failure_rate_pct: float | None
+    top_failed_tools: tuple[tuple[str, int], ...]
     pipeline_sessions: int
     edited_sessions: int
     plan_mode_sessions: int
     plan_approved_sessions: int
     edited_before_plan_sessions: int
-    unplanned_edit_rate_pct: Optional[float]
+    unplanned_edit_rate_pct: float | None
     drafts_created: int
     drafts_promoted: int
-    draft_promotion_rate_pct: Optional[float]
-    hook_block_events: Optional[int]
-    hook_block_rate_pct: Optional[float]
+    draft_promotion_rate_pct: float | None
+    hook_block_events: int | None
+    hook_block_rate_pct: float | None
     dead_rules_records: int
     context_hogs_records: int
     config_watch_records: int
@@ -132,9 +132,9 @@ class EbpfMetrics:
     status: str  # "live" | "not_connected"
     target_service: str
     traced_requests: int
-    net_drop_retransmit_rate_pct: Optional[float]
-    tail_latency_exceed_rate_pct: Optional[float]
-    verdict_fault_rate_pct: Optional[float]
+    net_drop_retransmit_rate_pct: float | None
+    tail_latency_exceed_rate_pct: float | None
+    verdict_fault_rate_pct: float | None
     note: str
 
 
@@ -146,19 +146,19 @@ class WorkspaceSnapshot:
     generated_at: str
     short_window_days: int
     long_window_days: int
-    repo_metrics: Tuple[RepoMetric, ...]
-    assignments: Tuple[MatrixAssignment, ...]
-    co_change_pairs: Tuple[CoChangePair, ...]
+    repo_metrics: tuple[RepoMetric, ...]
+    assignments: tuple[MatrixAssignment, ...]
+    co_change_pairs: tuple[CoChangePair, ...]
     hook_metrics: HookMetrics
     ebpf_metrics: EbpfMetrics
-    central_docs: Optional[CentralDocsMetrics] = None
+    central_docs: CentralDocsMetrics | None = None
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize snapshot to plain JSON-compatible dictionary."""
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "WorkspaceSnapshot":
+    def from_dict(cls, data: dict[str, Any]) -> WorkspaceSnapshot:
         """Reconstruct immutable WorkspaceSnapshot from serialized JSON dictionary."""
         repo_metrics = tuple(
             RepoMetric(
@@ -237,7 +237,7 @@ class WorkspaceSnapshot:
             note=str(em["note"]),
         )
         cd_raw = data.get("central_docs")
-        central_docs: Optional[CentralDocsMetrics] = None
+        central_docs: CentralDocsMetrics | None = None
         if isinstance(cd_raw, dict):
             central_docs = CentralDocsMetrics(
                 status=str(cd_raw["status"]),

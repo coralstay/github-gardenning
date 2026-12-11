@@ -20,8 +20,8 @@ import hashlib
 import json
 import pathlib
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 from urllib.parse import unquote
 
 from garden.catalog import GardenCatalog
@@ -33,13 +33,13 @@ LOCAL_ABS_PATH_RE = re.compile(r"(?:file:///Users/[^\s)>\"'`]+|/Users/[A-Za-z0-9
 MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 FENCE_RE = re.compile(r"^\s*(?:```|~~~)")
 
-LIVE_MANAGED_FILES: Tuple[str, ...] = (
+LIVE_MANAGED_FILES: tuple[str, ...] = (
     "README.md",
     "PROJECT_LIMITS_AND_IDEAS.md",
     "CLAUDE_HANDOFF.md",
 )
 
-LIVE_LINT_FILES: Tuple[str, ...] = (
+LIVE_LINT_FILES: tuple[str, ...] = (
     "README.md",
     "PROJECT_LIMITS_AND_IDEAS.md",
     "GITHUB_PROFILE_README.md",
@@ -55,7 +55,7 @@ class CheckResult:
     check_id: str
     status: str  # "PASS" | "WARN" | "FAIL" | "SKIP"
     summary: str
-    details: Tuple[str, ...] = ()
+    details: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -63,16 +63,16 @@ class CheckReport:
     """Aggregated gate report across all deterministic checks."""
 
     generated_at: str
-    results: Tuple[CheckResult, ...]
+    results: tuple[CheckResult, ...]
     exit_code: int
 
-    def to_dict(self) -> Dict[str, object]:
+    def to_dict(self) -> dict[str, object]:
         return asdict(self)
 
 
-def _strip_fenced_code_lines(text: str) -> List[Tuple[int, str]]:
+def _strip_fenced_code_lines(text: str) -> list[tuple[int, str]]:
     """Return (1-based lineno, line) pairs outside fenced code blocks."""
-    out: List[Tuple[int, str]] = []
+    out: list[tuple[int, str]] = []
     in_fence = False
     for lineno, line in enumerate(text.splitlines(), start=1):
         if FENCE_RE.match(line):
@@ -97,7 +97,7 @@ def _check_markers_drift(
     blocks: Mapping[str, str],
     managed_files: Sequence[str] = LIVE_MANAGED_FILES,
 ) -> CheckResult:
-    drifts: List[str] = []
+    drifts: list[str] = []
     checked_blocks = 0
 
     for rel in managed_files:
@@ -147,7 +147,7 @@ def _check_local_absolute_paths(
     garden_dir: pathlib.Path,
     lint_files: Sequence[str] = LIVE_LINT_FILES,
 ) -> CheckResult:
-    hits: List[str] = []
+    hits: list[str] = []
     for rel in lint_files:
         path = garden_dir / rel
         if not path.is_file():
@@ -175,7 +175,7 @@ def _check_relative_links(
     garden_dir: pathlib.Path,
     lint_files: Sequence[str] = LIVE_LINT_FILES,
 ) -> CheckResult:
-    broken: List[str] = []
+    broken: list[str] = []
     checked = 0
 
     for rel in lint_files:
@@ -219,7 +219,7 @@ def _sha256(path: pathlib.Path) -> str:
 
 def _check_profile_mirror(
     garden_dir: pathlib.Path,
-    workspace_dir: Optional[pathlib.Path],
+    workspace_dir: pathlib.Path | None,
 ) -> CheckResult:
     local_profile = garden_dir / "GITHUB_PROFILE_README.md"
     if not local_profile.is_file():
@@ -267,7 +267,7 @@ def _check_central_docs_health(
             status="SKIP",
             summary="MANIFEST.json unavailable (offline/isolated mode)",
         )
-    issues: List[str] = []
+    issues: list[str] = []
     if cd.opensource_leak_files > 0:
         issues.append(f".opensource leakage={cd.opensource_leak_files:,} files out of {cd.total_files:,}")
     for w in cd.audit_warnings:
@@ -293,7 +293,7 @@ def run_checks(
     catalog: GardenCatalog,
     snapshot: WorkspaceSnapshot,
     blocks: Mapping[str, str],
-    workspace_dir: Optional[pathlib.Path] = None,
+    workspace_dir: pathlib.Path | None = None,
     strict_upstream: bool = False,
 ) -> CheckReport:
     """Execute all deterministic integrity checks without modifying any files."""
@@ -316,7 +316,7 @@ def run_checks(
 
 def render_check_text(report: CheckReport) -> str:
     """Render CheckReport as concise CLI gate table."""
-    lines: List[str] = [f"garden check ({report.generated_at})"]
+    lines: list[str] = [f"garden check ({report.generated_at})"]
     for r in report.results:
         lines.append(f"[{r.status:4s}] {r.check_id:30s} {r.summary}")
         for d in r.details:

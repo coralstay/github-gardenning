@@ -18,12 +18,11 @@ from __future__ import annotations
 import collections
 import json
 import pathlib
-from typing import Dict, List, Optional, Tuple
 
 from metrics.models import CentralDocsMetrics
 
 
-def _is_opensource_leak(item: Dict[str, object]) -> bool:
+def _is_opensource_leak(item: dict[str, object]) -> bool:
     """Return True if a collected item originated from a symlinked .opensource mirror."""
     project = str(item.get("project") or "")
     rel_path = str(item.get("display_rel_path") or "")
@@ -35,12 +34,12 @@ def _is_opensource_leak(item: Dict[str, object]) -> bool:
     )
 
 
-def _sorted_counts(mapping: Dict[str, int]) -> Tuple[Tuple[str, int], ...]:
+def _sorted_counts(mapping: dict[str, int]) -> tuple[tuple[str, int], ...]:
     """Return deterministic (key, count) pairs sorted by count descending then key ascending."""
     return tuple(sorted(((str(k), int(v)) for k, v in mapping.items()), key=lambda kv: (-kv[1], kv[0])))
 
 
-def _sorted_key_counts(mapping: Dict[str, int]) -> Tuple[Tuple[str, int], ...]:
+def _sorted_key_counts(mapping: dict[str, int]) -> tuple[tuple[str, int], ...]:
     """Return deterministic (key, count) pairs sorted by key ascending (e.g. L0..L4)."""
     return tuple(sorted(((str(k), int(v)) for k, v in mapping.items()), key=lambda kv: kv[0]))
 
@@ -70,7 +69,7 @@ def _unavailable() -> CentralDocsMetrics:
     )
 
 
-def collect_central_docs_pillar(central_docs_path: Optional[pathlib.Path]) -> CentralDocsMetrics:
+def collect_central_docs_pillar(central_docs_path: pathlib.Path | None) -> CentralDocsMetrics:
     """Read ~/central-docs/MANIFEST.json and normalize provenance & audit metrics."""
     if central_docs_path is None:
         return _unavailable()
@@ -90,7 +89,7 @@ def collect_central_docs_pillar(central_docs_path: Optional[pathlib.Path]) -> Ce
         return _unavailable()
 
     items_raw = raw.get("items")
-    items: List[Dict[str, object]] = (
+    items: list[dict[str, object]] = (
         [it for it in items_raw if isinstance(it, dict)] if isinstance(items_raw, list) else []
     )
 

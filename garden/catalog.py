@@ -8,8 +8,8 @@
 # updated_date: '2026-12-11'
 # ---
 # [왜] 저장소 수·CLI 수·핸드오프 상태·로컬 산출물 인덱스를 문서에 하드코딩하면 변경 즉시 드리프트가 발생한다.
-# [동작] 입력: github-gardenning·~/githubs 경로 → 처리: repos.tsv·tools.tsv·bin/·비-antigravity 레포 git/drafts·로컬 파일 트리를 읽기 전용 수집(항상 *.bak 제외) → 출력: GardenCatalog 불변 모델.
-# [확인] tests/test_garden.py 임시 워크스페이스 픽스처 및 직렬화 라운드트립 테스트로 확인.
+# [동작] 입력: github-gardenning·~/githubs 경로 → 처리: repos.tsv·tools.tsv·bin/·비-antigravity 레포 git/drafts·로컬 파일 트리를 읽기 전용 수집(항상 *.bak 제외)하고 docs(sync): 커밋과 호스트 타임존에 무관한 결정론적 기준 시각을 산출 → 출력: GardenCatalog 불변 모델.
+# [확인] tests/test_garden.py 및 tests/test_regression.py 임시 워크스페이스·타임존 불변·커밋 후 불변성 테스트로 확인.
 # [한계] ~/githubs 접근 불가(오프라인/샌드박스) 환경에서는 workspace_status='unavailable'로 표기하고 로컬 자산만 수집한다.
 """Read-only collector for workspace SSOT tables, handoff repo states, and local garden assets."""
 
@@ -21,8 +21,11 @@ import json
 import pathlib
 import re
 import subprocess
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any
+
+from metrics.collectors.git_collector import is_sync_commit
 
 DATED_NOTE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)\.md$")
 SNAPSHOT_DATE_RE = re.compile(r"작성(?:일|/갱신일)?\*\*:\s*`(\d{4}-\d{2}-\d{2})`")
@@ -48,7 +51,7 @@ class HandoffRepoState:
     branch: str
     dirty_files: int
     draft_count: int
-    drafts: Tuple[str, ...]
+    drafts: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -77,27 +80,27 @@ class GardenCatalog:
 
     workspace_status: str  # "live" | "unavailable"
     repos_total: int
-    workspace_repos: Tuple[RepoOwnership, ...]
-    owner_counts: Tuple[Tuple[str, int], ...]
+    workspace_repos: tuple[RepoOwnership, ...]
+    owner_counts: tuple[tuple[str, int], ...]
     bin_symlink_count: int
     tools_repo_count: int
     tools_external_count: int
-    handoff_states: Tuple[HandoffRepoState, ...]
-    maps: Tuple[MapFileInfo, ...]
-    dated_notes: Tuple[NoteFileInfo, ...]
-    root_living_docs: Tuple[Tuple[str, int], ...]
-    badge_files: Tuple[str, ...]
-    code_packages: Tuple[Tuple[str, int], ...]
+    handoff_states: tuple[HandoffRepoState, ...]
+    maps: tuple[MapFileInfo, ...]
+    dated_notes: tuple[NoteFileInfo, ...]
+    root_living_docs: tuple[tuple[str, int], ...]
+    badge_files: tuple[str, ...]
+    code_packages: tuple[tuple[str, int], ...]
     has_ref_index: bool
     has_prompt_methods: bool
     has_trace_dashboard: bool
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize catalog to plain JSON-compatible dictionary."""
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "GardenCatalog":
+    def from_dict(cls, data: dict[str, Any]) -> GardenCatalog:
         """Reconstruct immutable GardenCatalog from JSON dictionary."""
         return cls(
             workspace_status=str(data["workspace_status"]),
@@ -154,7 +157,7 @@ class GardenCatalog:
         )
 
 
-def _git_stdout(repo_path: pathlib.Path, args: Sequence[str]) -> Optional[str]:
+def _git_stdout(repo_path: pathlib.Path, args: Sequence[str]) -> str | None:
     """Run read-only git command and return stdout text or None on failure."""
     proc = subprocess.run(
         ["git", "-C", str(repo_path), *args],
@@ -167,7 +170,7 @@ def _git_stdout(repo_path: pathlib.Path, args: Sequence[str]) -> Optional[str]:
     return proc.stdout
 
 
-def _extract_heading_and_date(path: pathlib.Path) -> Tuple[str, str, int]:
+def _extract_heading_and_date(path: pathlib.Path) -> tuple[str, str, int]:
     """Read markdown first heading, snapshot date metadata, and line count."""
     text = path.read_text(encoding="utf-8", errors="ignore")
     lines = text.splitlines()
@@ -183,12 +186,12 @@ def _extract_heading_and_date(path: pathlib.Path) -> Tuple[str, str, int]:
     return title, snap_date, len(lines)
 
 
-def _parse_repos_tsv(workspace_dir: pathlib.Path) -> Tuple[RepoOwnership, ...]:
+def _parse_repos_tsv(workspace_dir: pathlib.Path) -> tuple[RepoOwnership, ...]:
     """Parse dev-toolchain/workspace/repos.tsv deterministically."""
     tsv_path = workspace_dir / "dev-tools" / "dev-toolchain" / "workspace" / "repos.tsv"
     if not tsv_path.is_file():
         return ()
-    rows: List[RepoOwnership] = []
+    rows: list[RepoOwnership] = []
     for raw_line in tsv_path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#"):
@@ -203,7 +206,7 @@ def _parse_repos_tsv(workspace_dir: pathlib.Path) -> Tuple[RepoOwnership, ...]:
     return tuple(rows)
 
 
-def _parse_tools_tsv(workspace_dir: pathlib.Path) -> Tuple[int, int]:
+def _parse_tools_tsv(workspace_dir: pathlib.Path) -> tuple[int, int]:
     """Count repository-owned CLI entries vs external tool entries in tools.tsv."""
     tsv_path = workspace_dir / "dev-tools" / "dev-toolchain" / "workspace" / "tools.tsv"
     if not tsv_path.is_file():
@@ -227,12 +230,20 @@ def _parse_tools_tsv(workspace_dir: pathlib.Path) -> Tuple[int, int]:
     return repo_cnt, ext_cnt
 
 
+def _draft_sort_key(label: str) -> tuple[str, int, str]:
+    """Sort draft labels like DRAFT-1, DRAFT-2, ..., DRAFT-10 naturally."""
+    m = re.match(r"^([A-Z]+)-(\d+)$", label)
+    if m:
+        return (m.group(1), int(m.group(2)), label)
+    return (label, 0, label)
+
+
 def _collect_handoff_states(
     workspace_dir: pathlib.Path,
     repos: Sequence[RepoOwnership],
-) -> Tuple[HandoffRepoState, ...]:
+) -> tuple[HandoffRepoState, ...]:
     """Collect read-only branch, dirty count, and open drafts for non-antigravity repos."""
-    states: List[HandoffRepoState] = []
+    states: list[HandoffRepoState] = []
     for repo in repos:
         if repo.owner == "antigravity":
             continue
@@ -245,20 +256,13 @@ def _collect_handoff_states(
         dirty = len([ln for ln in status_out.splitlines() if ln.strip()]) if status_out else 0
 
         drafts_dir = repo_path / "backlog" / "drafts"
-        drafts: List[str] = []
+        drafts: list[str] = []
         if drafts_dir.is_dir():
             for p in drafts_dir.iterdir():
                 if p.is_file() and p.suffix.lower() == ".md" and not p.name.endswith(".bak"):
                     if p.name.lower() == "readme.md":
                         continue
                     drafts.append(p.stem.split(" - ", 1)[0].strip().upper())
-
-            def _draft_sort_key(label: str) -> Tuple[str, int, str]:
-                m = re.match(r"^([A-Z]+)-(\d+)$", label)
-                if m:
-                    return (m.group(1), int(m.group(2)), label)
-                return (label, 0, label)
-
             drafts.sort(key=_draft_sort_key)
 
         states.append(
@@ -278,33 +282,42 @@ def _collect_handoff_states(
 
 def resolve_deterministic_as_of(
     workspace_dir: pathlib.Path,
-    sibling_dirs: Sequence[Tuple[str, pathlib.Path]],
-    central_docs_dir: Optional[pathlib.Path],
+    sibling_dirs: Sequence[tuple[str, pathlib.Path]],
+    central_docs_dir: pathlib.Path | None,
 ) -> datetime.datetime:
-    """Derive a deterministic event-based timestamp from latest git commit and MANIFEST.json.
+    """Derive a timezone-independent event timestamp from non-sync git commits and MANIFEST.json.
 
-    Using the maximum upstream event timestamp prevents spurious diff churn when running
-    `sync` or `check` repeatedly without any underlying commit or archive change.
+    Excludes `docs(sync):` publication commits so `garden sync -> git commit -> garden check`
+    is a fixed point (0 drift), and preserves the winning event's own timezone offset instead
+    of converting to the host OS local timezone.
     """
-    candidates: List[datetime.datetime] = []
+    candidates: list[datetime.datetime] = []
 
     repos = _parse_repos_tsv(workspace_dir)
-    repo_paths: List[pathlib.Path] = [workspace_dir / r.rel_path for r in repos]
+    repo_paths: list[pathlib.Path] = [workspace_dir / r.rel_path for r in repos]
     repo_paths.extend(path for _, path in sibling_dirs)
 
     for rp in repo_paths:
         if not (rp / ".git").exists():
             continue
-        out = _git_stdout(rp, ["log", "-1", "--format=%cI"])
-        if not out or not out.strip():
+        out = _git_stdout(rp, ["log", "-n", "30", "--format=%cI\t%s"])
+        if not out:
             continue
-        iso = out.strip()
-        if iso.endswith("Z"):
-            iso = iso[:-1] + "+00:00"
-        try:
-            candidates.append(datetime.datetime.fromisoformat(iso))
-        except ValueError:
-            continue
+        for row in out.splitlines():
+            iso_part, _, subject = row.partition("\t")
+            if not iso_part.strip() or is_sync_commit(subject):
+                continue
+            iso = iso_part.strip()
+            if iso.endswith("Z"):
+                iso = iso[:-1] + "+00:00"
+            try:
+                parsed = datetime.datetime.fromisoformat(iso)
+                if parsed.tzinfo is None:
+                    parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+                candidates.append(parsed)
+                break
+            except ValueError:
+                continue
 
     if central_docs_dir is not None:
         manifest_path = (
@@ -320,21 +333,20 @@ def resolve_deterministic_as_of(
                         iso = iso[:-1] + "+00:00"
                     parsed = datetime.datetime.fromisoformat(iso)
                     if parsed.tzinfo is None:
-                        parsed = parsed.replace(tzinfo=datetime.datetime.now().astimezone().tzinfo)
+                        parsed = parsed.replace(tzinfo=datetime.timezone.utc)
                     candidates.append(parsed)
             except (OSError, json.JSONDecodeError, ValueError):
                 pass
 
     if candidates:
-        local_tz = datetime.datetime.now().astimezone().tzinfo
-        return max(candidates).astimezone(local_tz)
-    return datetime.datetime.now(datetime.timezone.utc).astimezone()
+        return max(candidates, key=lambda dt: (dt.astimezone(datetime.timezone.utc), dt.isoformat()))
+    return datetime.datetime.now(datetime.timezone.utc)
 
 
 def collect_garden_catalog(
     garden_dir: pathlib.Path,
     workspace_dir: pathlib.Path,
-    sibling_dirs: Sequence[Tuple[str, pathlib.Path]] = (),
+    sibling_dirs: Sequence[tuple[str, pathlib.Path]] = (),
 ) -> GardenCatalog:
     """Collect workspace SSOT metadata and local github-gardenning catalog (strictly skipping *.bak)."""
     workspace_repos = _parse_repos_tsv(workspace_dir)
@@ -356,7 +368,7 @@ def collect_garden_catalog(
     handoff_states = _collect_handoff_states(workspace_dir, workspace_repos) if workspace_live else ()
 
     # Local maps/
-    maps_list: List[MapFileInfo] = []
+    maps_list: list[MapFileInfo] = []
     maps_dir = garden_dir / "maps"
     if maps_dir.is_dir():
         for p in sorted(maps_dir.iterdir(), key=lambda x: x.name):
@@ -372,7 +384,7 @@ def collect_garden_catalog(
                 )
 
     # Local root dated notes
-    notes_list: List[NoteFileInfo] = []
+    notes_list: list[NoteFileInfo] = []
     for p in sorted(garden_dir.iterdir(), key=lambda x: x.name):
         if not p.is_file() or p.name.endswith(".bak"):
             continue
@@ -396,7 +408,7 @@ def collect_garden_catalog(
         "CLAUDE_HANDOFF.md",
         "WORKSPACE_TREE_MAP.md",
     )
-    living_docs: List[Tuple[str, int]] = []
+    living_docs: list[tuple[str, int]] = []
     for name in living_names:
         fp = garden_dir / name
         if fp.is_file():
@@ -415,7 +427,7 @@ def collect_garden_catalog(
     )
 
     # Python packages / tests
-    pkg_counts: List[Tuple[str, int]] = []
+    pkg_counts: list[tuple[str, int]] = []
     for pkg_name in ("metrics", "garden", "tests"):
         pdir = garden_dir / pkg_name
         if pdir.is_dir():
