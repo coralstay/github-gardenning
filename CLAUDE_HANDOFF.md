@@ -21,13 +21,13 @@
 ## 실시간 비-`antigravity` 담당 저장소 현황 (자동 수집)
 
 <!-- AUTO:BEGIN HANDOFF_LIVE_STATUS -->
-> **자동 수집 상태 (`2026-12-11 22:39 +0900`)** — 커밋 기준 `backlog/drafts/`와 브랜치를 자동 수집합니다 *(타 세션 미커밋 변경은 `garden report`에서만 진단 표시)*.
+> **자동 수집 상태 (`2026-12-11 23:21 +0900`)** — 커밋 기준 `backlog/drafts/`와 브랜치를 자동 수집합니다 *(타 세션 미커밋 변경은 `garden report`에서만 진단 표시)*.
 
 | 담당 | 저장소 | 현재 브랜치 | 커밋된 `backlog/drafts/` |
 | :---: | :--- | :--- | :--- |
 | `claude` | `coralstay-software-factory` | `main` | `2건` (`DRAFT-1`, `DRAFT-2`) |
 | `claude` | `coralstay-software-factory/components/agent-orchestrator` | `main` | `10건` (초기 2건 외 최신: `DRAFT-3`, `DRAFT-4`, `DRAFT-5`, `DRAFT-6`, `DRAFT-7`, `DRAFT-8`, `DRAFT-9`, `DRAFT-10`) |
-| `claude` | `coralstay-software-factory/components/claude-code-agile-hooks` | `main` | `16건` (초기 8건 외 최신: `DRAFT-9`, `DRAFT-10`, `DRAFT-11`, `DRAFT-12`, `DRAFT-14`, `DRAFT-15`, `DRAFT-16`, `DRAFT-17`) |
+| `claude` | `coralstay-software-factory/components/claude-code-agile-hooks` | `task/TASK-84` | `17건` (초기 9건 외 최신: `DRAFT-10`, `DRAFT-11`, `DRAFT-12`, `DRAFT-14`, `DRAFT-15`, `DRAFT-16`, `DRAFT-17`, `DRAFT-18`) |
 | `claude` | `coralstay-software-factory/components/coding-agent-git-commit-tool` | `main` | `5건` (`DRAFT-18`, `DRAFT-19`, `DRAFT-20`, `DRAFT-21`, `DRAFT-22`) |
 | `claude` | `troubleshooting` | `main` | `2건` (`DRAFT-1`, `DRAFT-2`) |
 | `claude-other` | `toy-project/react-next-spring-postgresql-terraform-aws` | `task/TASK-74` | `1건` (`DRAFT-23`) |

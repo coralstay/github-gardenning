@@ -341,7 +341,7 @@ flowchart TD
 - **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #15-omnivim`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#15-omnivim)
 
 > **확장 스캐폴딩 트랙 (`freeride`)**:
-> - [`freeride/layout.yaml`](https://github.com/coralstay/freeride/blob/main/layout.yaml)에는 독립 Git 저장소 8종 외에 확장 스캐폴딩 트랙 9종(`handcrafted-ts`, `math`, `it-certifications`, `law`, `business`, `real-estate`, `architecture`, `learning`, `research`)이 정의되어 있으며, 저작권 원본(`contents/`·`content_data/`·`.opensource/`)은 3중 격리한 채 순수 카타 스켈레톤 골격만 [`freeride`](https://github.com/coralstay/freeride) 저장소에서 직접 추적·공유합니다.
+> - [`freeride/layout.yaml`](https://github.com/coralstay/freeride/blob/main/layout.yaml)에는 독립 Git 저장소 8종 외에 확장 스캐폴딩 트랙 9종(`handcrafted-ts`, `math`, `it-certifications`, `law`, `business`, `real-estate`, `architecture`, `learning`, `research`)이 정의되어 있으며, 저작권 원본(`contents/`·`content_data/`·`.book-sources/`·`.opensource/`)은 3중 격리한 채 순수 카타 스켈레톤 골격만 [`freeride`](https://github.com/coralstay/freeride) 저장소에서 직접 추적·공유합니다.
 
 </details>
 
@@ -365,7 +365,7 @@ flowchart TD
 - **To-do (`P0·P1·P2`)**: [`PROJECT_LIMITS_AND_IDEAS.md #17-requirements-engineering`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md#17-requirements-engineering)
 
 #### 18. [engineering-baselines](https://github.com/coralstay/engineering-baselines) · CLI: `cli-audit` *(`--strict` · `--json` · `--timeout`)*
-- **위계 · 종속**: `3계층 CLI 기준·감사 도구 (dev-tools/)` · 독립 저장소 (`02 bin`에 `cli-audit` 등록) ➔ **`02 bin`** 에 등록된 18종 자체 CLI 및 하류 CLI 계약 블랙박스 감사
+- **위계 · 종속**: `3계층 CLI 기준·감사 도구 (dev-tools/)` · 독립 저장소 (`02 bin`에 `cli-audit` 등록) ➔ **`02 bin`** 에 등록된 12종 자체 CLI 및 하류 CLI 계약 블랙박스 감사
 - **설계 배경**: 다수 자체 CLI가 늘어날 때 `--help`·`--version`·`NO_COLOR`·종료 코드·비-TTY 계약이 도구마다 표류하는 문제를 자동 감사로 방지
 - **핵심 책임**: `CLI 표준 10선`(POSIX·GNU·`clig.dev`·`12-Factor`·`XDG`·`NO_COLOR`·`sysexits`·`RFC 2119`·`SemVer`·Agent-Ergonomic CLI 규격) 정의 및 무의존성 Python 3.9 블랙박스 CLI 계약 감사기(`cli-audit.py`)
 - **참조 · 트리거**: 대상 CLI 실행 파일(`PATH` 또는 경로), `CLI-01 ~ CLI-05` 계약 규칙
@@ -495,17 +495,17 @@ flowchart TD
 
 ## 3. 로컬 워크스페이스 디렉터리 구조 (`~/githubs`)
 
-로컬 루트(`~/githubs`)는 단일 `PATH` 진입점 저장소([`bin/`](https://github.com/coralstay/bin) 57종 CLI: 자체 도구 18종 + `Backlog.md` 등 오픈소스 39종)와 포크 없는 오프라인 오픈소스 번들 보관소(`opensource/` 48종, `Backlog.md`·`ruff`·`googletest`·`shellspec` 등 포함)로 묶여 재현됩니다.
+로컬 루트(`~/githubs`)는 단일 `PATH` 진입점 저장소([`bin/`](https://github.com/coralstay/bin) 51종 CLI: 자체 도구 12종 + `Backlog.md` 등 오픈소스 39종)와 포크 없는 오프라인 오픈소스 번들 보관소(`opensource/` 46종, `Backlog.md`·`ruff`·`googletest`·`shellspec` 등 포함)로 묶여 재현됩니다.
 
 ```text
 ~/githubs/
 ├── .github-profile/             # [04] GitHub 프로필 대문 (루트 README.md 심링크 원본 + 자체 SVG 배지)
-├── bin/                         # [02] 통합 실행 CLI 심링크 저장소 57종 (자체 도구 18종 + @oss 오픈소스 39종)
+├── bin/                         # [02] 통합 실행 CLI 심링크 저장소 51종 (자체 도구 12종 + @oss 오픈소스 39종)
 ├── coralstay-software-factory/  # [19~22] Agent OS 상위 SDD 설계 + components/ 3개 태스크 실행·훅·커밋 추적 저장소
 ├── dev-tools/                   # [01, 15~18, 23, 26, 28] 툴체인 · 요구공학 · 3대 공학 표준 · CLI 감사 · eBPF · 에디터 · 헤더 · 수집기
 ├── freeride/                    # [05~14] 텍스트 기반 파일의 실행 코드화 루트 + doctree + 독립 저장소 8종 + 스캐폴딩 9종
 ├── media-orchestrator/          # [25] Python FastAPI 게이트웨이 <-> Protobuf/gRPC <-> Go 워커 폴리글랏 스켈레톤
-├── opensource/                  # 48종 외부 오픈소스 Git Bundle (.bundle + 태그별 워크트리, Fork 0개)
+├── opensource/                  # 46종 외부 오픈소스 Git Bundle (.bundle + 태그별 워크트리, Fork 0개)
 ├── toy-project/                 # [24] 풀스택 · 리눅스 VM · 클라우드 경계 검증 타겟
 ├── troubleshooting/             # [27] 실전 장애 붕괴 조건 규명 · 100% 재현 코드 아카이브
 └── upkeep/                      # [03] 하드웨어 서명 신원 분리 · 저장소 운영 가드 (비공개 저장소)
