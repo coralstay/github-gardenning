@@ -367,7 +367,17 @@ def _collect_git_commits(
     as_of: datetime.datetime | None,
     timeout: float,
 ) -> tuple[list[CommitEvent], str]:
-    cmd = ["git", "log", "--date=iso-strict", "--format=COMMIT%x1f%H%x1f%aI%x1f%G?%x1f%s", "--name-only"]
+    git_prefix: list[str] = ["git"]
+    rc_sig_cfg, out_sig_cfg, _ = _run_cmd(
+        ["git", "config", "--get", "gpg.ssh.allowedSignersFile"],
+        cwd=garden_dir,
+        timeout=timeout,
+    )
+    if rc_sig_cfg != 0 or not out_sig_cfg.strip():
+        # Clean CI runners lack gpg.ssh.allowedSignersFile; without a fallback path git reports %G?=N even for SSH-signed commits.
+        git_prefix.extend(["-c", f"gpg.ssh.allowedSignersFile={os.devnull}"])
+
+    cmd = [*git_prefix, "log", "--date=iso-strict", "--format=COMMIT%x1f%H%x1f%aI%x1f%G?%x1f%s", "--name-only"]
     if as_of is not None:
         cutoff = as_of - datetime.timedelta(days=window_days)
         cmd.extend(["--since", cutoff.isoformat(), "--until", as_of.isoformat()])

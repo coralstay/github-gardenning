@@ -214,6 +214,51 @@ class TestGateAuditLiveIntegration(unittest.TestCase):
         self.assertEqual(rc_bad, 2)
         self.assertIn("--days", err.getvalue())
 
+    def test_ssh_signature_detection_works_without_allowed_signers_and_catches_unsigned(self) -> None:
+        import os
+        import subprocess
+        from unittest import mock
+
+        from garden.gate_audit import _collect_git_commits
+
+        # 1) Signed commits in live repo must NOT be misclassified as unsigned when HOME/gitconfig lacks allowedSignersFile
+        clean_env = {k: v for k, v in os.environ.items() if k not in ("HOME", "GIT_CONFIG_GLOBAL")}
+        clean_env["GIT_CONFIG_NOSYSTEM"] = "1"
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+            events, _ = _collect_git_commits(REPO_ROOT, window_days=30, as_of=None, timeout=15.0)
+        self.assertGreater(len(events), 0)
+        self.assertEqual(sum(1 for e in events if e.sig_status == "N"), 0)
+
+        # 2) Truly unsigned commit MUST be detected as sig_status == "N"
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = pathlib.Path(tmp)
+            subprocess.run(["git", "init", "-q", str(tpath)], check=True)
+            (tpath / "f.txt").write_text("x\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(tpath), "add", "f.txt"], check=True)
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(tpath),
+                    "-c",
+                    "user.name=t",
+                    "-c",
+                    "user.email=t@e",
+                    "-c",
+                    "commit.gpgsign=false",
+                    "-c",
+                    "core.hooksPath=/dev/null",
+                    "commit",
+                    "-q",
+                    "-m",
+                    "feat: unsigned",
+                ],
+                check=True,
+            )
+            u_events, _ = _collect_git_commits(tpath, window_days=30, as_of=None, timeout=15.0)
+        self.assertEqual(len(u_events), 1)
+        self.assertEqual(u_events[0].sig_status, "N")
+
 
 if __name__ == "__main__":
     unittest.main()
