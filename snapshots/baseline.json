@@ -1,0 +1,1606 @@
+{
+  "catalog": {
+    "badge_files": [
+      "badges/archive.svg",
+      "badges/languages.svg",
+      "badges/repos.svg",
+      "badges/runtime.svg"
+    ],
+    "bin_symlink_count": 51,
+    "code_packages": [
+      [
+        "metrics/",
+        11
+      ],
+      [
+        "garden/",
+        9
+      ],
+      [
+        "scripts/",
+        1
+      ],
+      [
+        "tests/",
+        5
+      ]
+    ],
+    "dated_notes": [
+      {
+        "date": "2026-10-30",
+        "line_count": 226,
+        "rel_path": "2026-10-30-boundary-hooks-and-review-visualization.md",
+        "title": "외부 경계면 방어·훅 규칙 묶음·인지부하 절감 리뷰 시각화 아키텍처 기록"
+      },
+      {
+        "date": "2026-11-06",
+        "line_count": 62,
+        "rel_path": "2026-11-06-claude-cli-vs-antigravity-project-mapping.md",
+        "title": "`~/githubs` 프로젝트별 구현 도구 매핑 (Claude Code CLI vs Antigravity CLI) 및 특성 분석"
+      },
+      {
+        "date": "2026-11-29",
+        "line_count": 82,
+        "rel_path": "2026-11-29-prompt-hierarchy-and-provenance-architecture.md",
+        "title": "프롬프트 · 컨텍스트 5계층 아키텍처 및 엔지니어링 프로비넌스 검증 설계"
+      },
+      {
+        "date": "2026-11-30",
+        "line_count": 75,
+        "rel_path": "2026-11-30-central-docs-prompt-hierarchy-retrospective.md",
+        "title": "세션 회고: 중앙 프롬프트·컨텍스트 5계층 아카이브 구축 및 `launchd` 자동화"
+      },
+      {
+        "date": "2026-11-30",
+        "line_count": 70,
+        "rel_path": "2026-11-30-intentional-prompting-methods-and-evidence-map.md",
+        "title": "전수 프롬프트(`4,552건`) 기반 LLM 활용 방법론 및 실물 증거 매핑표"
+      },
+      {
+        "date": "2026-12-10",
+        "line_count": 47,
+        "rel_path": "2026-12-10-ebpf-tracer-track-c-decision-and-sla-roadmap.md",
+        "title": "eBPF Wire-to-Code Tracer 차기 아키텍처 설계 결정: 트랙 C 채택 및 국제 표준 기반 SLA 아젠다"
+      }
+    ],
+    "handoff_states": [
+      {
+        "branch": "main",
+        "dirty_files": 2,
+        "draft_count": 2,
+        "drafts": [
+          "DRAFT-1",
+          "DRAFT-2"
+        ],
+        "name": "coralstay-software-factory",
+        "owner": "claude",
+        "rel_path": "coralstay-software-factory"
+      },
+      {
+        "branch": "main",
+        "dirty_files": 2,
+        "draft_count": 10,
+        "drafts": [
+          "DRAFT-1",
+          "DRAFT-2",
+          "DRAFT-3",
+          "DRAFT-4",
+          "DRAFT-5",
+          "DRAFT-6",
+          "DRAFT-7",
+          "DRAFT-8",
+          "DRAFT-9",
+          "DRAFT-10"
+        ],
+        "name": "agent-orchestrator",
+        "owner": "claude",
+        "rel_path": "coralstay-software-factory/components/agent-orchestrator"
+      },
+      {
+        "branch": "task/TASK-84",
+        "dirty_files": 5,
+        "draft_count": 17,
+        "drafts": [
+          "DRAFT-1",
+          "DRAFT-2",
+          "DRAFT-3",
+          "DRAFT-4",
+          "DRAFT-5",
+          "DRAFT-6",
+          "DRAFT-7",
+          "DRAFT-8",
+          "DRAFT-9",
+          "DRAFT-10",
+          "DRAFT-11",
+          "DRAFT-12",
+          "DRAFT-14",
+          "DRAFT-15",
+          "DRAFT-16",
+          "DRAFT-17",
+          "DRAFT-18"
+        ],
+        "name": "claude-code-agile-hooks",
+        "owner": "claude",
+        "rel_path": "coralstay-software-factory/components/claude-code-agile-hooks"
+      },
+      {
+        "branch": "main",
+        "dirty_files": 2,
+        "draft_count": 5,
+        "drafts": [
+          "DRAFT-18",
+          "DRAFT-19",
+          "DRAFT-20",
+          "DRAFT-21",
+          "DRAFT-22"
+        ],
+        "name": "coding-agent-git-commit-tool",
+        "owner": "claude",
+        "rel_path": "coralstay-software-factory/components/coding-agent-git-commit-tool"
+      },
+      {
+        "branch": "main",
+        "dirty_files": 3,
+        "draft_count": 2,
+        "drafts": [
+          "DRAFT-1",
+          "DRAFT-2"
+        ],
+        "name": "troubleshooting",
+        "owner": "claude",
+        "rel_path": "troubleshooting"
+      },
+      {
+        "branch": "task/TASK-74",
+        "dirty_files": 65,
+        "draft_count": 1,
+        "drafts": [
+          "DRAFT-23"
+        ],
+        "name": "react-next-spring-postgresql-terraform-aws",
+        "owner": "claude-other",
+        "rel_path": "toy-project/react-next-spring-postgresql-terraform-aws"
+      }
+    ],
+    "has_prompt_methods": true,
+    "has_ref_index": true,
+    "has_trace_dashboard": true,
+    "maps": [
+      {
+        "line_count": 594,
+        "rel_path": "maps/00-workspace-and-infra.md",
+        "snapshot_date": "2026-11-22",
+        "title": "00. 워크스페이스 토폴로지 · 공용 인프라(bin / opensource / central-docs) 구조 및 파일 역할 맵"
+      },
+      {
+        "line_count": 1154,
+        "rel_path": "maps/01-coralstay-software-factory.md",
+        "snapshot_date": "2026-11-22",
+        "title": "01. coralstay-software-factory (Sigkill Foundry) 구조 및 파일 역할 맵"
+      },
+      {
+        "line_count": 699,
+        "rel_path": "maps/02-dev-tools.md",
+        "snapshot_date": "2026-11-22",
+        "title": "02. dev-tools (개발 인프라 · 커널 관측 · 생산성 도구) 구조 및 파일 역할 맵"
+      },
+      {
+        "line_count": 736,
+        "rel_path": "maps/03-freeride-platform-and-doctree.md",
+        "snapshot_date": "2026-11-22",
+        "title": "03. freeride 플랫폼 루트 · doctree 엔진 · 스캐폴딩 트랙 구조 및 파일 역할 맵"
+      },
+      {
+        "line_count": 1093,
+        "rel_path": "maps/04-freeride-kata-repos.md",
+        "snapshot_date": "2026-11-22",
+        "title": "04. freeride 수련 저장소 6종 (Kata Repositories) 구조 및 파일 역할 맵"
+      },
+      {
+        "line_count": 1638,
+        "rel_path": "maps/05-toy-project-ops-and-troubleshooting.md",
+        "snapshot_date": "2026-11-22",
+        "title": "05. toy-project · upkeep · troubleshooting 구조 및 파일 역할 맵"
+      },
+      {
+        "line_count": 1054,
+        "rel_path": "maps/06-cli-tools-reference.md",
+        "snapshot_date": "2026-11-22",
+        "title": "06. 전체 CLI 도구 통합 사용 설명서 (`~/githubs/bin` + 저장소별 CLI 전수)"
+      }
+    ],
+    "owner_counts": [
+      [
+        "antigravity",
+        22
+      ],
+      [
+        "claude",
+        5
+      ],
+      [
+        "claude-other",
+        1
+      ]
+    ],
+    "repos_total": 30,
+    "root_living_docs": [
+      [
+        "README.md",
+        162
+      ],
+      [
+        "PROJECT_LIMITS_AND_IDEAS.md",
+        441
+      ],
+      [
+        "GITHUB_PROFILE_README.md",
+        514
+      ],
+      [
+        "CLAUDE_HANDOFF.md",
+        67
+      ],
+      [
+        "WORKSPACE_TREE_MAP.md",
+        7073
+      ]
+    ],
+    "todo_items": [
+      {
+        "item_id": "TODO-001",
+        "owner": "antigravity",
+        "priority": "high",
+        "rel_path": "todo/001-ebpf-pillar-c-snapshot.md",
+        "status": "open",
+        "target_repo": "dev-tools/ebpf-wire-to-code-tracer",
+        "title": "기둥 C eBPF 런타임 스냅샷(krayctl) 연동"
+      },
+      {
+        "item_id": "TODO-002",
+        "owner": "antigravity+claude",
+        "priority": "medium",
+        "rel_path": "todo/002-hypothesis-shrinking-and-b-hook.md",
+        "status": "open",
+        "target_repo": "coralstay-software-factory/components/claude-code-agile-hooks",
+        "title": "Hypothesis 슈링킹 실증 및 기둥 B 물리 차단률(B_hook) 활성화"
+      }
+    ],
+    "tools_external_count": 39,
+    "tools_repo_count": 12,
+    "workspace_repos": [
+      {
+        "name": "coralstay",
+        "owner": "antigravity",
+        "rel_path": ".github-profile",
+        "remote_url": "git@github.com:coralstay/coralstay.git"
+      },
+      {
+        "name": "bin",
+        "owner": "antigravity",
+        "rel_path": "bin",
+        "remote_url": "git@github.com:coralstay/bin.git"
+      },
+      {
+        "name": "coralstay-software-factory",
+        "owner": "claude",
+        "rel_path": "coralstay-software-factory",
+        "remote_url": "git@github.com:coralstay/coralstay-software-factory.git"
+      },
+      {
+        "name": "agent-orchestrator",
+        "owner": "claude",
+        "rel_path": "coralstay-software-factory/components/agent-orchestrator",
+        "remote_url": "git@github.com:coralstay/agent-orchestrator.git"
+      },
+      {
+        "name": "claude-code-agile-hooks",
+        "owner": "claude",
+        "rel_path": "coralstay-software-factory/components/claude-code-agile-hooks",
+        "remote_url": "git@github.com:coralstay/claude-code-agile-hooks.git"
+      },
+      {
+        "name": "coding-agent-git-commit-tool",
+        "owner": "claude",
+        "rel_path": "coralstay-software-factory/components/coding-agent-git-commit-tool",
+        "remote_url": "git@github.com:coralstay/coding-agent-git-commit-tool.git"
+      },
+      {
+        "name": "central-docs-collector",
+        "owner": "antigravity",
+        "rel_path": "dev-tools/central-docs-collector",
+        "remote_url": "git@github.com:coralstay/central-docs-collector.git"
+      },
+      {
+        "name": "dev-toolchain",
+        "owner": "antigravity",
+        "rel_path": "dev-tools/dev-toolchain",
+        "remote_url": "git@github.com:coralstay/dev-toolchain.git"
+      },
+      {
+        "name": "ebpf-wire-to-code-tracer",
+        "owner": "antigravity",
+        "rel_path": "dev-tools/ebpf-wire-to-code-tracer",
+        "remote_url": "git@github.com:coralstay/ebpf-wire-to-code-tracer.git"
+      },
+      {
+        "name": "engineering-baselines",
+        "owner": "antigravity",
+        "rel_path": "dev-tools/engineering-baselines",
+        "remote_url": "git@github.com:coralstay/engineering-baselines.git"
+      },
+      {
+        "name": "engineering-standards",
+        "owner": "antigravity",
+        "rel_path": "dev-tools/engineering-standards",
+        "remote_url": "git@github.com:coralstay/engineering-standards.git"
+      },
+      {
+        "name": "omnivim",
+        "owner": "antigravity",
+        "rel_path": "dev-tools/omnivim",
+        "remote_url": "git@github.com:coralstay/omnivim.git"
+      },
+      {
+        "name": "requirements-engineering",
+        "owner": "antigravity",
+        "rel_path": "dev-tools/requirements-engineering",
+        "remote_url": "git@github.com:coralstay/requirements-engineering.git"
+      },
+      {
+        "name": "source-header",
+        "owner": "antigravity",
+        "rel_path": "dev-tools/source-header",
+        "remote_url": "git@github.com:coralstay/source-header.git"
+      },
+      {
+        "name": "freeride",
+        "owner": "antigravity",
+        "rel_path": "freeride",
+        "remote_url": "git@github.com:coralstay/freeride.git"
+      },
+      {
+        "name": "cloud-devops",
+        "owner": "antigravity",
+        "rel_path": "freeride/cloud-devops",
+        "remote_url": "git@github.com:coralstay/cloud-devops.git"
+      },
+      {
+        "name": "coding-style-refactoring-principles",
+        "owner": "antigravity",
+        "rel_path": "freeride/coding-style-refactoring-principles",
+        "remote_url": "git@github.com:coralstay/coding-style-refactoring-principles.git"
+      },
+      {
+        "name": "databases",
+        "owner": "antigravity",
+        "rel_path": "freeride/databases",
+        "remote_url": "git@github.com:coralstay/databases.git"
+      },
+      {
+        "name": "doctree",
+        "owner": "antigravity",
+        "rel_path": "freeride/doctree",
+        "remote_url": "git@github.com:coralstay/doctree.git"
+      },
+      {
+        "name": "handcrafted-cpp",
+        "owner": "antigravity",
+        "rel_path": "freeride/handcrafted-cpp",
+        "remote_url": "git@github.com:coralstay/handcrafted-cpp.git"
+      },
+      {
+        "name": "handcrafted-java",
+        "owner": "antigravity",
+        "rel_path": "freeride/handcrafted-java",
+        "remote_url": "git@github.com:coralstay/handcrafted-java.git"
+      },
+      {
+        "name": "handcrafted-python",
+        "owner": "antigravity",
+        "rel_path": "freeride/handcrafted-python",
+        "remote_url": "git@github.com:coralstay/handcrafted-python.git"
+      },
+      {
+        "name": "networking",
+        "owner": "antigravity",
+        "rel_path": "freeride/networking",
+        "remote_url": "git@github.com:coralstay/networking.git"
+      },
+      {
+        "name": "software-architecture",
+        "owner": "antigravity",
+        "rel_path": "freeride/software-architecture",
+        "remote_url": "git@github.com:coralstay/software-architecture.git"
+      },
+      {
+        "name": "media-orchestrator",
+        "owner": "antigravity",
+        "rel_path": "media-orchestrator",
+        "remote_url": "git@github.com:coralstay/media-orchestrator.git"
+      },
+      {
+        "name": "react-next-spring-postgresql-terraform-aws",
+        "owner": "claude-other",
+        "rel_path": "toy-project/react-next-spring-postgresql-terraform-aws",
+        "remote_url": "git@github.com:coralstay/react-next-spring-postgresql-terraform-aws.git"
+      },
+      {
+        "name": "troubleshooting",
+        "owner": "claude",
+        "rel_path": "troubleshooting",
+        "remote_url": "git@github.com:coralstay/troubleshooting.git"
+      },
+      {
+        "name": "upkeep",
+        "owner": "antigravity",
+        "rel_path": "upkeep",
+        "remote_url": "git@github.com:coralstay/upkeep.git"
+      }
+    ],
+    "workspace_status": "live"
+  },
+  "schema_version": "1.0.0",
+  "snapshot": {
+    "assignments": [
+      {
+        "cell_id": "③",
+        "cell_label": "전역 위험 경보 (토대 불안정)",
+        "frequency_band": "fast",
+        "is_warning": true,
+        "quality_status": "healthy",
+        "repo_name": "github-gardenning",
+        "scope": "global"
+      },
+      {
+        "cell_id": "③",
+        "cell_label": "전역 위험 경보 (토대 불안정)",
+        "frequency_band": "fast",
+        "is_warning": true,
+        "quality_status": "healthy",
+        "repo_name": "central-docs",
+        "scope": "global"
+      },
+      {
+        "cell_id": "③",
+        "cell_label": "전역 위험 경보 (토대 불안정)",
+        "frequency_band": "fast",
+        "is_warning": true,
+        "quality_status": "healthy",
+        "repo_name": "coralstay",
+        "scope": "global"
+      },
+      {
+        "cell_id": "③",
+        "cell_label": "전역 위험 경보 (토대 불안정)",
+        "frequency_band": "fast",
+        "is_warning": true,
+        "quality_status": "healthy",
+        "repo_name": "dev-toolchain",
+        "scope": "global"
+      },
+      {
+        "cell_id": "⑤",
+        "cell_label": "설계 분기점 대기실 (핵심 실험)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "doctree",
+        "scope": "pipeline"
+      },
+      {
+        "cell_id": "⑧",
+        "cell_label": "저장소 마일스톤 (기능·실험 단위)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "rework_alert",
+        "repo_name": "react-next-spring-postgresql-terraform-aws",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "②",
+        "cell_label": "전역 진화 (계획적 개편)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "central-docs-collector",
+        "scope": "global"
+      },
+      {
+        "cell_id": "⑤",
+        "cell_label": "설계 분기점 대기실 (핵심 실험)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "freeride",
+        "scope": "pipeline"
+      },
+      {
+        "cell_id": "⑤",
+        "cell_label": "설계 분기점 대기실 (핵심 실험)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "claude-code-agile-hooks",
+        "scope": "pipeline"
+      },
+      {
+        "cell_id": "②",
+        "cell_label": "전역 진화 (계획적 개편)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "upkeep",
+        "scope": "global"
+      },
+      {
+        "cell_id": "②",
+        "cell_label": "전역 진화 (계획적 개편)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "watch",
+        "repo_name": "engineering-baselines",
+        "scope": "global"
+      },
+      {
+        "cell_id": "②",
+        "cell_label": "전역 진화 (계획적 개편)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "engineering-standards",
+        "scope": "global"
+      },
+      {
+        "cell_id": "⑤",
+        "cell_label": "설계 분기점 대기실 (핵심 실험)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "watch",
+        "repo_name": "ebpf-wire-to-code-tracer",
+        "scope": "pipeline"
+      },
+      {
+        "cell_id": "②",
+        "cell_label": "전역 진화 (계획적 개편)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "bin",
+        "scope": "global"
+      },
+      {
+        "cell_id": "②",
+        "cell_label": "전역 진화 (계획적 개편)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "watch",
+        "repo_name": "requirements-engineering",
+        "scope": "global"
+      },
+      {
+        "cell_id": "⑧",
+        "cell_label": "저장소 마일스톤 (기능·실험 단위)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "omnivim",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "⑧",
+        "cell_label": "저장소 마일스톤 (기능·실험 단위)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "watch",
+        "repo_name": "databases",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "⑧",
+        "cell_label": "저장소 마일스톤 (기능·실험 단위)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "watch",
+        "repo_name": "handcrafted-cpp",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "⑧",
+        "cell_label": "저장소 마일스톤 (기능·실험 단위)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "low_sample",
+        "repo_name": "media-orchestrator",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "①",
+        "cell_label": "헌법 · 토대 (정상 · 안정)",
+        "frequency_band": "slow",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "source-header",
+        "scope": "global"
+      },
+      {
+        "cell_id": "⑦",
+        "cell_label": "성숙 · 보관 (안정)",
+        "frequency_band": "slow",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "coding-style-refactoring-principles",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "⑦",
+        "cell_label": "성숙 · 보관 (안정)",
+        "frequency_band": "slow",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "handcrafted-python",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "⑦",
+        "cell_label": "성숙 · 보관 (안정)",
+        "frequency_band": "slow",
+        "is_warning": false,
+        "quality_status": "watch",
+        "repo_name": "cloud-devops",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "⑦",
+        "cell_label": "성숙 · 보관 (안정)",
+        "frequency_band": "slow",
+        "is_warning": false,
+        "quality_status": "low_sample",
+        "repo_name": "networking",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "⑦",
+        "cell_label": "성숙 · 보관 (안정)",
+        "frequency_band": "slow",
+        "is_warning": false,
+        "quality_status": "low_sample",
+        "repo_name": "software-architecture",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "④",
+        "cell_label": "확정 계약 (안정 인터페이스)",
+        "frequency_band": "slow",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "coralstay-software-factory",
+        "scope": "pipeline"
+      },
+      {
+        "cell_id": "⑦",
+        "cell_label": "성숙 · 보관 (안정)",
+        "frequency_band": "slow",
+        "is_warning": false,
+        "quality_status": "low_sample",
+        "repo_name": "troubleshooting",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "⑦",
+        "cell_label": "성숙 · 보관 (안정)",
+        "frequency_band": "slow",
+        "is_warning": false,
+        "quality_status": "low_sample",
+        "repo_name": "handcrafted-java",
+        "scope": "vertical"
+      },
+      {
+        "cell_id": "④",
+        "cell_label": "확정 계약 (안정 인터페이스)",
+        "frequency_band": "slow",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "agent-orchestrator",
+        "scope": "pipeline"
+      },
+      {
+        "cell_id": "④",
+        "cell_label": "확정 계약 (안정 인터페이스)",
+        "frequency_band": "slow",
+        "is_warning": false,
+        "quality_status": "healthy",
+        "repo_name": "coding-agent-git-commit-tool",
+        "scope": "pipeline"
+      }
+    ],
+    "central_docs": {
+      "audit_warnings": [],
+      "clean_counts_by_category": [
+        [
+          "decision",
+          995
+        ],
+        [
+          "design",
+          335
+        ],
+        [
+          "agent",
+          283
+        ],
+        [
+          "skill",
+          175
+        ],
+        [
+          "ops-sec",
+          82
+        ],
+        [
+          "prompt",
+          63
+        ]
+      ],
+      "clean_files": 1933,
+      "counts_by_category": [
+        [
+          "decision",
+          995
+        ],
+        [
+          "design",
+          335
+        ],
+        [
+          "agent",
+          283
+        ],
+        [
+          "skill",
+          175
+        ],
+        [
+          "ops-sec",
+          82
+        ],
+        [
+          "prompt",
+          63
+        ]
+      ],
+      "counts_by_hierarchy": [
+        [
+          "L0-system-policy",
+          61
+        ],
+        [
+          "L1-repo-context",
+          655
+        ],
+        [
+          "L2-skills-tools",
+          175
+        ],
+        [
+          "L3-intent-prompts",
+          962
+        ],
+        [
+          "L4-execution-trace",
+          80
+        ]
+      ],
+      "counts_by_origin_scope": [
+        [
+          "workspace",
+          1445
+        ],
+        [
+          "global-claude",
+          354
+        ],
+        [
+          "global-antigravity",
+          71
+        ],
+        [
+          "global-codex",
+          35
+        ],
+        [
+          "global-cursor",
+          23
+        ],
+        [
+          "extracted-prompts",
+          5
+        ]
+      ],
+      "decision_digest_count": 417,
+      "extracted_prompt_count": 5217,
+      "generated_at": "2026-12-11T16:00:25.515875+09:00",
+      "git_commit_count": 1191,
+      "md_files": 1644,
+      "non_md_files": 289,
+      "opensource_leak_files": 0,
+      "preserved_prompt_count": 120,
+      "redaction_total": 49419,
+      "status": "live",
+      "total_files": 1933,
+      "trajectory_event_count": 62297,
+      "trajectory_session_count": 63
+    },
+    "co_change_pairs": [
+      {
+        "co_change_days": 10,
+        "jaccard_pct": 76.9,
+        "repo_a": "claude-code-agile-hooks",
+        "repo_b": "dev-toolchain",
+        "union_days": 13
+      },
+      {
+        "co_change_days": 9,
+        "jaccard_pct": 69.2,
+        "repo_a": "claude-code-agile-hooks",
+        "repo_b": "react-next-spring-postgresql-terraform-aws",
+        "union_days": 13
+      },
+      {
+        "co_change_days": 8,
+        "jaccard_pct": 72.7,
+        "repo_a": "dev-toolchain",
+        "repo_b": "upkeep",
+        "union_days": 11
+      },
+      {
+        "co_change_days": 8,
+        "jaccard_pct": 66.7,
+        "repo_a": "claude-code-agile-hooks",
+        "repo_b": "upkeep",
+        "union_days": 12
+      },
+      {
+        "co_change_days": 8,
+        "jaccard_pct": 61.5,
+        "repo_a": "dev-toolchain",
+        "repo_b": "react-next-spring-postgresql-terraform-aws",
+        "union_days": 13
+      },
+      {
+        "co_change_days": 7,
+        "jaccard_pct": 63.6,
+        "repo_a": "coralstay-software-factory",
+        "repo_b": "dev-toolchain",
+        "union_days": 11
+      },
+      {
+        "co_change_days": 7,
+        "jaccard_pct": 58.3,
+        "repo_a": "agent-orchestrator",
+        "repo_b": "dev-toolchain",
+        "union_days": 12
+      },
+      {
+        "co_change_days": 7,
+        "jaccard_pct": 58.3,
+        "repo_a": "claude-code-agile-hooks",
+        "repo_b": "coralstay-software-factory",
+        "union_days": 12
+      },
+      {
+        "co_change_days": 7,
+        "jaccard_pct": 58.3,
+        "repo_a": "dev-toolchain",
+        "repo_b": "source-header",
+        "union_days": 12
+      },
+      {
+        "co_change_days": 7,
+        "jaccard_pct": 53.8,
+        "repo_a": "agent-orchestrator",
+        "repo_b": "claude-code-agile-hooks",
+        "union_days": 13
+      }
+    ],
+    "ebpf_metrics": {
+      "net_drop_retransmit_rate_pct": null,
+      "note": "26 ebpf-wire-to-code-tracer ↔ 24 실운영 타겟 미연결 (ebpf DRAFT-4 연동 예정)",
+      "status": "not_connected",
+      "tail_latency_exceed_rate_pct": null,
+      "target_service": "react-next-spring-postgresql-terraform-aws",
+      "traced_requests": 0,
+      "verdict_fault_rate_pct": null
+    },
+    "generated_at": "2026-12-12 01:49 +0900",
+    "hook_metrics": {
+      "config_watch_records": 98,
+      "context_hogs_records": 1616,
+      "date_end": "2026-12-11",
+      "date_start": "2026-09-10",
+      "dead_end_records": 4,
+      "dead_rules_records": 3258,
+      "draft_promotion_rate_pct": 72.38,
+      "drafts_created": 181,
+      "drafts_promoted": 131,
+      "edited_before_plan_sessions": 7,
+      "edited_sessions": 20,
+      "hook_block_events": null,
+      "hook_block_rate_pct": null,
+      "pipeline_sessions": 25,
+      "plan_approved_sessions": 15,
+      "plan_mode_sessions": 16,
+      "post_tool_failure": 689,
+      "post_tool_use": 29800,
+      "status": "partial",
+      "stop_events": 2942,
+      "tool_failure_rate_pct": 2.26,
+      "top_failed_tools": [
+        [
+          "Bash",
+          661
+        ],
+        [
+          "Read",
+          19
+        ],
+        [
+          "WebFetch",
+          4
+        ],
+        [
+          "Edit",
+          1
+        ],
+        [
+          "EnterWorktree",
+          1
+        ]
+      ],
+      "unplanned_edit_rate_pct": 35.0
+    },
+    "long_window_days": 30,
+    "repo_metrics": [
+      {
+        "active_dates_long": [
+          "2026-12-04",
+          "2026-12-08",
+          "2026-12-10",
+          "2026-12-11",
+          "2026-12-12"
+        ],
+        "commits_long": 51,
+        "commits_short": 50,
+        "fix_long": 4,
+        "last_commit_date": "2026-12-12",
+        "name": "github-gardenning",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 7.8,
+        "scope": "global",
+        "total_commits": 51,
+        "work_long": 51,
+        "work_short": 50
+      },
+      {
+        "active_dates_long": [
+          "2026-12-04",
+          "2026-12-05",
+          "2026-12-06",
+          "2026-12-07",
+          "2026-12-08",
+          "2026-12-09",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 52,
+        "commits_short": 47,
+        "fix_long": 0,
+        "last_commit_date": "2026-12-11",
+        "name": "central-docs",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 0.0,
+        "scope": "global",
+        "total_commits": 52,
+        "work_long": 52,
+        "work_short": 47
+      },
+      {
+        "active_dates_long": [
+          "2026-11-29",
+          "2026-12-04",
+          "2026-12-08",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 49,
+        "commits_short": 46,
+        "fix_long": 0,
+        "last_commit_date": "2026-12-11",
+        "name": "coralstay",
+        "process_long": 1,
+        "process_overhead_pct": 2.0,
+        "quality_fix_pct": 0.0,
+        "scope": "global",
+        "total_commits": 50,
+        "work_long": 48,
+        "work_short": 46
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-17",
+          "2026-11-18",
+          "2026-11-22",
+          "2026-11-26",
+          "2026-11-29",
+          "2026-12-04",
+          "2026-12-08",
+          "2026-12-09",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 110,
+        "commits_short": 28,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-11",
+        "name": "dev-toolchain",
+        "process_long": 73,
+        "process_overhead_pct": 66.4,
+        "quality_fix_pct": 2.7,
+        "scope": "global",
+        "total_commits": 120,
+        "work_long": 37,
+        "work_short": 16
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-17",
+          "2026-11-26",
+          "2026-11-29",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 16,
+        "commits_short": 10,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-11",
+        "name": "doctree",
+        "process_long": 2,
+        "process_overhead_pct": 12.5,
+        "quality_fix_pct": 7.1,
+        "scope": "pipeline",
+        "total_commits": 21,
+        "work_long": 14,
+        "work_short": 10
+      },
+      {
+        "active_dates_long": [
+          "2026-11-17",
+          "2026-11-18",
+          "2026-11-21",
+          "2026-11-26",
+          "2026-11-29",
+          "2026-11-30",
+          "2026-12-04",
+          "2026-12-08",
+          "2026-12-09",
+          "2026-12-10"
+        ],
+        "commits_long": 76,
+        "commits_short": 32,
+        "fix_long": 7,
+        "last_commit_date": "2026-12-10",
+        "name": "react-next-spring-postgresql-terraform-aws",
+        "process_long": 55,
+        "process_overhead_pct": 72.4,
+        "quality_fix_pct": 33.3,
+        "scope": "vertical",
+        "total_commits": 79,
+        "work_long": 21,
+        "work_short": 9
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-29",
+          "2026-11-30",
+          "2026-12-04",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 19,
+        "commits_short": 9,
+        "fix_long": 2,
+        "last_commit_date": "2026-12-11",
+        "name": "central-docs-collector",
+        "process_long": 1,
+        "process_overhead_pct": 5.3,
+        "quality_fix_pct": 11.1,
+        "scope": "global",
+        "total_commits": 23,
+        "work_long": 18,
+        "work_short": 9
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-26",
+          "2026-11-29",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 16,
+        "commits_short": 9,
+        "fix_long": 2,
+        "last_commit_date": "2026-12-11",
+        "name": "freeride",
+        "process_long": 1,
+        "process_overhead_pct": 6.2,
+        "quality_fix_pct": 13.3,
+        "scope": "pipeline",
+        "total_commits": 17,
+        "work_long": 15,
+        "work_short": 9
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-18",
+          "2026-11-21",
+          "2026-11-22",
+          "2026-11-26",
+          "2026-11-29",
+          "2026-11-30",
+          "2026-12-04",
+          "2026-12-08",
+          "2026-12-09",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 148,
+        "commits_short": 73,
+        "fix_long": 3,
+        "last_commit_date": "2026-12-11",
+        "name": "claude-code-agile-hooks",
+        "process_long": 124,
+        "process_overhead_pct": 83.8,
+        "quality_fix_pct": 12.5,
+        "scope": "pipeline",
+        "total_commits": 203,
+        "work_long": 24,
+        "work_short": 6
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-22",
+          "2026-11-26",
+          "2026-11-29",
+          "2026-12-04",
+          "2026-12-08",
+          "2026-12-09",
+          "2026-12-11"
+        ],
+        "commits_long": 78,
+        "commits_short": 18,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-11",
+        "name": "upkeep",
+        "process_long": 62,
+        "process_overhead_pct": 79.5,
+        "quality_fix_pct": 6.2,
+        "scope": "global",
+        "total_commits": 135,
+        "work_long": 16,
+        "work_short": 6
+      },
+      {
+        "active_dates_long": [
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 6,
+        "commits_short": 6,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-11",
+        "name": "engineering-baselines",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 16.7,
+        "scope": "global",
+        "total_commits": 6,
+        "work_long": 6,
+        "work_short": 6
+      },
+      {
+        "active_dates_long": [
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 6,
+        "commits_short": 6,
+        "fix_long": 0,
+        "last_commit_date": "2026-12-11",
+        "name": "engineering-standards",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 0.0,
+        "scope": "global",
+        "total_commits": 6,
+        "work_long": 6,
+        "work_short": 6
+      },
+      {
+        "active_dates_long": [
+          "2026-12-10",
+          "2026-12-11",
+          "2026-12-12"
+        ],
+        "commits_long": 9,
+        "commits_short": 9,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-12",
+        "name": "ebpf-wire-to-code-tracer",
+        "process_long": 4,
+        "process_overhead_pct": 44.4,
+        "quality_fix_pct": 20.0,
+        "scope": "pipeline",
+        "total_commits": 17,
+        "work_long": 5,
+        "work_short": 5
+      },
+      {
+        "active_dates_long": [
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 5,
+        "commits_short": 5,
+        "fix_long": 0,
+        "last_commit_date": "2026-12-11",
+        "name": "bin",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 0.0,
+        "scope": "global",
+        "total_commits": 5,
+        "work_long": 5,
+        "work_short": 5
+      },
+      {
+        "active_dates_long": [
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 5,
+        "commits_short": 5,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-11",
+        "name": "requirements-engineering",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 20.0,
+        "scope": "global",
+        "total_commits": 5,
+        "work_long": 5,
+        "work_short": 5
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-17",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 11,
+        "commits_short": 4,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-11",
+        "name": "omnivim",
+        "process_long": 2,
+        "process_overhead_pct": 18.2,
+        "quality_fix_pct": 11.1,
+        "scope": "vertical",
+        "total_commits": 15,
+        "work_long": 9,
+        "work_short": 4
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-17",
+          "2026-11-26",
+          "2026-11-29",
+          "2026-12-11",
+          "2026-12-12"
+        ],
+        "commits_long": 12,
+        "commits_short": 3,
+        "fix_long": 2,
+        "last_commit_date": "2026-12-12",
+        "name": "databases",
+        "process_long": 2,
+        "process_overhead_pct": 16.7,
+        "quality_fix_pct": 20.0,
+        "scope": "vertical",
+        "total_commits": 13,
+        "work_long": 10,
+        "work_short": 3
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-17",
+          "2026-11-26",
+          "2026-12-11",
+          "2026-12-12"
+        ],
+        "commits_long": 13,
+        "commits_short": 3,
+        "fix_long": 2,
+        "last_commit_date": "2026-12-12",
+        "name": "handcrafted-cpp",
+        "process_long": 3,
+        "process_overhead_pct": 23.1,
+        "quality_fix_pct": 20.0,
+        "scope": "vertical",
+        "total_commits": 14,
+        "work_long": 10,
+        "work_short": 3
+      },
+      {
+        "active_dates_long": [
+          "2026-12-08",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 3,
+        "commits_short": 3,
+        "fix_long": 0,
+        "last_commit_date": "2026-12-11",
+        "name": "media-orchestrator",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 0.0,
+        "scope": "vertical",
+        "total_commits": 3,
+        "work_long": 3,
+        "work_short": 3
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-17",
+          "2026-11-22",
+          "2026-11-30",
+          "2026-12-04",
+          "2026-12-08",
+          "2026-12-09",
+          "2026-12-11"
+        ],
+        "commits_long": 145,
+        "commits_short": 4,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-11",
+        "name": "source-header",
+        "process_long": 117,
+        "process_overhead_pct": 80.7,
+        "quality_fix_pct": 3.6,
+        "scope": "global",
+        "total_commits": 244,
+        "work_long": 28,
+        "work_short": 2
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-26",
+          "2026-11-29",
+          "2026-12-11",
+          "2026-12-12"
+        ],
+        "commits_long": 13,
+        "commits_short": 2,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-12",
+        "name": "coding-style-refactoring-principles",
+        "process_long": 3,
+        "process_overhead_pct": 23.1,
+        "quality_fix_pct": 10.0,
+        "scope": "vertical",
+        "total_commits": 14,
+        "work_long": 10,
+        "work_short": 2
+      },
+      {
+        "active_dates_long": [
+          "2026-11-18",
+          "2026-11-26",
+          "2026-11-30",
+          "2026-12-04",
+          "2026-12-11"
+        ],
+        "commits_long": 10,
+        "commits_short": 2,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-11",
+        "name": "handcrafted-python",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 10.0,
+        "scope": "vertical",
+        "total_commits": 14,
+        "work_long": 10,
+        "work_short": 2
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-26",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 7,
+        "commits_short": 2,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-11",
+        "name": "cloud-devops",
+        "process_long": 1,
+        "process_overhead_pct": 14.3,
+        "quality_fix_pct": 16.7,
+        "scope": "vertical",
+        "total_commits": 8,
+        "work_long": 6,
+        "work_short": 2
+      },
+      {
+        "active_dates_long": [
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 2,
+        "commits_short": 2,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-11",
+        "name": "networking",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 50.0,
+        "scope": "vertical",
+        "total_commits": 2,
+        "work_long": 2,
+        "work_short": 2
+      },
+      {
+        "active_dates_long": [
+          "2026-12-10",
+          "2026-12-12"
+        ],
+        "commits_long": 2,
+        "commits_short": 2,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-12",
+        "name": "software-architecture",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 50.0,
+        "scope": "vertical",
+        "total_commits": 2,
+        "work_long": 2,
+        "work_short": 2
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-18",
+          "2026-11-29",
+          "2026-12-04",
+          "2026-12-08",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 35,
+        "commits_short": 10,
+        "fix_long": 0,
+        "last_commit_date": "2026-12-11",
+        "name": "coralstay-software-factory",
+        "process_long": 29,
+        "process_overhead_pct": 82.9,
+        "quality_fix_pct": 0.0,
+        "scope": "pipeline",
+        "total_commits": 49,
+        "work_long": 6,
+        "work_short": 1
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-29",
+          "2026-12-04",
+          "2026-12-08",
+          "2026-12-11"
+        ],
+        "commits_long": 17,
+        "commits_short": 8,
+        "fix_long": 0,
+        "last_commit_date": "2026-12-11",
+        "name": "troubleshooting",
+        "process_long": 16,
+        "process_overhead_pct": 94.1,
+        "quality_fix_pct": 0.0,
+        "scope": "vertical",
+        "total_commits": 33,
+        "work_long": 1,
+        "work_short": 1
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-26",
+          "2026-12-12"
+        ],
+        "commits_long": 5,
+        "commits_short": 1,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-12",
+        "name": "handcrafted-java",
+        "process_long": 1,
+        "process_overhead_pct": 20.0,
+        "quality_fix_pct": 25.0,
+        "scope": "vertical",
+        "total_commits": 6,
+        "work_long": 4,
+        "work_short": 1
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-11-17",
+          "2026-11-18",
+          "2026-11-29",
+          "2026-11-30",
+          "2026-12-04",
+          "2026-12-10",
+          "2026-12-11"
+        ],
+        "commits_long": 55,
+        "commits_short": 2,
+        "fix_long": 0,
+        "last_commit_date": "2026-12-11",
+        "name": "agent-orchestrator",
+        "process_long": 46,
+        "process_overhead_pct": 83.6,
+        "quality_fix_pct": 0.0,
+        "scope": "pipeline",
+        "total_commits": 59,
+        "work_long": 9,
+        "work_short": 0
+      },
+      {
+        "active_dates_long": [
+          "2026-11-12",
+          "2026-12-04",
+          "2026-12-11"
+        ],
+        "commits_long": 26,
+        "commits_short": 1,
+        "fix_long": 0,
+        "last_commit_date": "2026-12-11",
+        "name": "coding-agent-git-commit-tool",
+        "process_long": 18,
+        "process_overhead_pct": 69.2,
+        "quality_fix_pct": 0.0,
+        "scope": "pipeline",
+        "total_commits": 37,
+        "work_long": 8,
+        "work_short": 0
+      }
+    ],
+    "schema_version": "1.0.0",
+    "short_window_days": 7
+  },
+  "tool": "garden"
+}
