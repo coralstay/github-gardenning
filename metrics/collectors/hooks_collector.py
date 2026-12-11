@@ -25,14 +25,20 @@ from collections.abc import Iterator
 from metrics.models import HookMetrics
 
 _TZ_COMPACT_RE = re.compile(r"([+-]\d{2})(\d{2})$")
-_PIPELINE_TS_KEYS = (
+_PIPELINE_IMMUTABLE_TS_KEYS = (
+    "created_at",
+    "started_at",
+    "first_project_edit_at",
+    "plan_mode_seen_at",
+    "plan_approved_at",
+    "warned_at",
+    "timestamp",
+    "ts",
+)
+_PIPELINE_MUTABLE_TS_KEYS = (
     "updated_at",
     "ended_at",
     "last_event_at",
-    "created_at",
-    "started_at",
-    "timestamp",
-    "ts",
 )
 
 
@@ -99,11 +105,26 @@ def _pipeline_is_after_cutoff(
     path: pathlib.Path,
     as_of_utc: datetime.datetime | None,
 ) -> bool:
-    """Return True if a pipeline session JSON is after as_of_utc (fail-closed on bad present ts)."""
+    """Return True if a pipeline session JSON started after as_of_utc (fail-closed on bad present ts).
+
+    Long-running Claude Code sessions mutate `updated_at` in-place on every tool call; preferring
+    the earliest immutable creation/first-event timestamp prevents active sessions from vanishing
+    retroactively when `updated_at` advances past a fixed `as_of` cutoff.
+    """
     if as_of_utc is None:
         return False
     saw_ts_field = False
-    for key in _PIPELINE_TS_KEYS:
+    immutable_parsed: list[datetime.datetime] = []
+    for key in _PIPELINE_IMMUTABLE_TS_KEYS:
+        if key in data and data[key] not in (None, ""):
+            saw_ts_field = True
+            parsed = _parse_record_ts(data[key])
+            if parsed is not None:
+                immutable_parsed.append(parsed)
+    if immutable_parsed:
+        return min(immutable_parsed) > as_of_utc
+
+    for key in _PIPELINE_MUTABLE_TS_KEYS:
         if key in data and data[key] not in (None, ""):
             saw_ts_field = True
             parsed = _parse_record_ts(data[key])

@@ -272,11 +272,12 @@ class TestHooksAndEbpfCollectors(unittest.TestCase):
             )
             pdir = hdir / "pipeline"
             pdir.mkdir()
-            # Included session: exact P_draft 130/180 = 72.22%, malformed string field tolerated
+            # Included long-running session: started before as_of, updated_at bumped after as_of
             (pdir / "s_ok.json").write_text(
                 json.dumps(
                     {
-                        "updated_at": "2026-12-10T11:00:00Z",
+                        "first_project_edit_at": "2026-12-01T11:00:00Z",
+                        "updated_at": "2026-12-15T11:00:00Z",
                         "plan_mode_seen": True,
                         "plan_approved_count": 1,
                         "project_edit_count": 3,
