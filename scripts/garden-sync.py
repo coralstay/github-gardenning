@@ -128,9 +128,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         chk_local = _run(check_cmd)
         chk_utc = _run(check_cmd, env_extra={"TZ": "UTC"})
-        sys.stdout.write(f"[3/5 check (local vs TZ=UTC)] exit={chk_local.returncode}\n{chk_local.stdout}")
+        sys.stdout.write(
+            f"[3/5 check (local vs TZ=UTC)] local_exit={chk_local.returncode} utc_exit={chk_utc.returncode}\n"
+            f"{chk_local.stdout}"
+        )
+        if chk_local.stdout != chk_utc.stdout:
+            sys.stderr.write("--- TZ=UTC stdout differed (mid-run upstream commit or TZ drift) ---\n")
+            sys.stderr.write(chk_utc.stdout)
         if chk_local.returncode != 0 or chk_utc.returncode != 0:
-            sys.stderr.write(chk_local.stderr or chk_utc.stderr)
+            if chk_local.stderr:
+                sys.stderr.write(chk_local.stderr)
+            if chk_utc.stderr:
+                sys.stderr.write(chk_utc.stderr)
             return 1
         if chk_local.stdout != chk_utc.stdout:
             print("error: TZ-invariance violated — local check output differs from TZ=UTC!", file=sys.stderr)
