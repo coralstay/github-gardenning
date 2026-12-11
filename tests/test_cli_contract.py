@@ -93,7 +93,7 @@ class TestGardenCliContract(unittest.TestCase):
             self.assertNotIn(TRACEBACK_MARKER, res_ver.stdout + res_ver.stderr)
 
         # Every subcommand of garden-cli.py must provide self-describing --help with Examples
-        for subcmd in ("sync", "check", "report", "metrics", "verify", "diff", "new", "build-site"):
+        for subcmd in ("sync", "check", "report", "metrics", "verify", "diff", "new", "build-site", "stack"):
             res = _run_cli(GARDEN_CLI, [subcmd, "--help"], env_override={"NO_COLOR": "1"})
             self.assertEqual(res.returncode, 0, msg=f"{subcmd} --help failed: {res.stderr}")
             self.assertIn("Examples:", res.stdout, msg=f"{subcmd} --help missing Examples")

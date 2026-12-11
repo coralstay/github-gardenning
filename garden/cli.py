@@ -49,6 +49,8 @@ from garden.diff import (
 )
 from garden.markdown_schema import (
     CREATABLE_DOC_TYPES,
+    TECH_STACK_CATEGORIES,
+    TECH_STACK_RADAR_RINGS,
     TODO_PRIORITIES,
     scaffold_markdown_document,
     validate_markdown_document,
@@ -70,6 +72,17 @@ from metrics.cli import build_snapshot, parse_as_of
 from metrics.models import WorkspaceSnapshot
 from metrics.renderer import render_json as render_metrics_json
 from metrics.renderer import render_markdown as render_metrics_markdown
+from stack.adapters import (
+    GitWorkspaceScanner,
+    MarkdownRationaleRepository,
+    OfflineCacheEnricher,
+    OnlineRegistryEnricher,
+    load_enrichment_cache,
+    save_enrichment_cache,
+)
+from stack.core import group_facts_by_canonical_id, join_stack_report, parse_manifests
+from stack.parsers import build_default_registry
+from stack.renderer import CycloneDxRenderer, JsonStackRenderer, MarkdownCatalogRenderer
 
 BUNDLE_SCHEMA_VERSION = "1.0.0"
 TOOL_NAME = "garden"
@@ -394,6 +407,7 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
         f"  {prog} check --strict-upstream --json    Run read-only drift/schema/link/path/badge gate\n"
         f"  {prog} diff --json                       Compare baseline snapshot vs current metrics\n"
         f"  {prog} build-site --from-snapshot snapshots/baseline.json --out _site\n"
+        f"  {prog} stack --sync                      Collect ~/githubs + garden runtimes/libs & update SBOM/catalog\n"
         f"  {prog} verify --with-linters             Run 5-stage sync, idempotency, TZ, tests & lints\n"
         f"  {prog} metrics --json                    Emit 3x3 matrix + 3-pillar + MANIFEST JSON\n"
         f"  {prog} report --format markdown          Print unified workspace observation report\n"
@@ -582,8 +596,90 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
         help="Priority for todo cards (default: medium)",
     )
     p_new.add_argument("--date", type=str, default=None, help="Creation date YYYY-MM-DD (default: today)")
+    p_new.add_argument(
+        "--purl",
+        dest="purls",
+        action="append",
+        default=None,
+        help="Package URL for tech-stack card (repeatable; e.g. pkg:pypi/ruff)",
+    )
+    p_new.add_argument(
+        "--category",
+        choices=sorted(TECH_STACK_CATEGORIES),
+        default="library",
+        help="Component category for tech-stack card (default: library)",
+    )
+    p_new.add_argument(
+        "--radar-ring",
+        choices=sorted(TECH_STACK_RADAR_RINGS),
+        default="adopt",
+        help="Tech Radar ring for tech-stack card (default: adopt)",
+    )
+    p_new.add_argument(
+        "--docs-url",
+        type=str,
+        default="https://example.org/docs",
+        help="Official documentation URL for tech-stack card",
+    )
+    p_new.add_argument(
+        "--github-url",
+        type=str,
+        default="",
+        help="Optional official GitHub repository URL for tech-stack card",
+    )
     p_new.add_argument("--dry-run", action="store_true", help="Preview generated path and content without writing")
     p_new.add_argument("--json", action="store_true", help="Emit canonical JSON summary on stdout")
+
+    p_stack = sub.add_parser(
+        "stack",
+        help="Collect runtimes & libraries across ~/githubs + github-gardenning (SBOM · Catalog · --enrich)",
+        description=(
+            "Hexagonal Protocol-OOP collector scanning committed manifests via git ls-files, "
+            "joining L2 catalog/tech-stack/*.md rationale cards and L3 enrichment cache."
+        ),
+        epilog=(
+            "Examples:\n"
+            f"  {prog} stack --format markdown\n"
+            f"  {prog} stack --sync                          Patch TECH_STACK_CATALOG.md and snapshots/deps-sbom.json\n"
+            f"  {prog} stack --enrich --sync                 Query deps.dev/PyPI cache, then update catalog & SBOM\n"
+            f"  {prog} stack --local-only --format cyclonedx Emit CycloneDX 1.6 SBOM for github-gardenning alone\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    _add_common_args(p_stack)
+    p_stack.add_argument(
+        "--format",
+        choices=("markdown", "json", "cyclonedx"),
+        default="markdown",
+        help="Stack output format (default: markdown)",
+    )
+    p_stack.add_argument("--json", action="store_true", help="Shorthand for --format json")
+    p_stack.add_argument(
+        "--enrich",
+        action="store_true",
+        help="Opt-in online metadata enrichment via Google deps.dev & PyPI APIs",
+    )
+    p_stack.add_argument(
+        "--sync",
+        action="store_true",
+        help="Atomically patch TECH_STACK_CATALOG.md AUTO block and write snapshots/deps-sbom.json",
+    )
+    p_stack.add_argument(
+        "--write-sbom",
+        type=pathlib.Path,
+        default=None,
+        help="Write CycloneDX 1.6 SBOM JSON to explicit path",
+    )
+    p_stack.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Preview --sync/--enrich without writing files",
+    )
+    p_stack.add_argument(
+        "--check-uncurated",
+        action="store_true",
+        help="Return exit code 1 if any detected component lacks a catalog/tech-stack/*.md card",
+    )
 
     p_site = sub.add_parser(
         "build-site",
@@ -668,6 +764,11 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
                 priority=args.priority,
                 created_date=args.date,
                 garden_dir=args.garden_dir,
+                purls=tuple(args.purls) if args.purls else (),
+                category=args.category,
+                radar_ring=args.radar_ring,
+                docs_url=args.docs_url,
+                github_url=args.github_url,
             )
             violations = validate_markdown_document(rel_path, content, strict_since="0000-01-01")
             if violations:
@@ -706,6 +807,73 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
                 sys.stdout.write(json.dumps(new_payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
             else:
                 sys.stdout.write(f"garden new ({mode}): {rel_path} [doc_type={args.doc_type}]\n")
+            return 0
+
+        if args.command == "stack":
+            registry = build_default_registry()
+            ws_dir = None if args.local_only else args.workspace
+            scanner = GitWorkspaceScanner(args.garden_dir, ws_dir, registry, timeout=args.timeout)
+            repos_scanned, manifests = scanner.scan()
+            facts = parse_manifests(manifests, registry)
+            rationales = MarkdownRationaleRepository(args.garden_dir).load_all()
+
+            cache_path = args.garden_dir / "snapshots" / "deps-enrichment.json"
+            existing_cache = load_enrichment_cache(cache_path)
+            grouped_facts = group_facts_by_canonical_id(facts)
+            enricher: OfflineCacheEnricher | OnlineRegistryEnricher = (
+                OnlineRegistryEnricher() if args.enrich else OfflineCacheEnricher()
+            )
+            enrichments = enricher.enrich(grouped_facts, existing_cache)
+            if args.enrich and not args.dry_run and enrichments != existing_cache:
+                save_enrichment_cache(cache_path, enrichments)
+
+            eff_as_of = parse_as_of(args.as_of) if args.as_of else None
+            if eff_as_of is None:
+                eff_as_of = resolve_deterministic_as_of(
+                    workspace_dir=pathlib.Path("/nonexistent-local-only") if args.local_only else args.workspace,
+                    sibling_dirs=[("github-gardenning", args.garden_dir)],
+                    central_docs_dir=None,
+                    timeout=args.timeout,
+                )
+            gen_at = eff_as_of.strftime("%Y-%m-%d %H:%M %z")
+            stack_report = join_stack_report(
+                repos_scanned=repos_scanned,
+                manifests_parsed=len(manifests),
+                facts=facts,
+                rationales=rationales,
+                enrichments=enrichments,
+                generated_at=gen_at,
+            )
+
+            md_renderer = MarkdownCatalogRenderer()
+            sbom_renderer = CycloneDxRenderer()
+            json_renderer = JsonStackRenderer()
+
+            if args.sync and not args.dry_run:
+                catalog_doc = args.garden_dir / "TECH_STACK_CATALOG.md"
+                if catalog_doc.is_file():
+                    cur_text = catalog_doc.read_text(encoding="utf-8")
+                    updated_doc, _ = patch_markers(
+                        cur_text,
+                        {"TECH_STACK_INDEX": md_renderer.render(stack_report)},
+                    )
+                    if updated_doc != cur_text:
+                        atomic_write_text(catalog_doc, updated_doc)
+                sbom_out = args.write_sbom or (args.garden_dir / "snapshots" / "deps-sbom.json")
+                atomic_write_text(sbom_out, sbom_renderer.render(stack_report))
+            elif args.write_sbom is not None and not args.dry_run:
+                atomic_write_text(args.write_sbom, sbom_renderer.render(stack_report))
+
+            out_fmt = "json" if args.json else args.format
+            if out_fmt == "json":
+                sys.stdout.write(json_renderer.render(stack_report))
+            elif out_fmt == "cyclonedx":
+                sys.stdout.write(sbom_renderer.render(stack_report))
+            else:
+                sys.stdout.write(md_renderer.render(stack_report) + "\n")
+
+            if args.check_uncurated and stack_report.uncurated_count > 0:
+                return 1
             return 0
 
         if args.command == "verify":

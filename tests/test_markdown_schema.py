@@ -61,6 +61,8 @@ class TestMarkdownSchemaAndScaffolder(unittest.TestCase):
         self.assertEqual(classify_document("runbooks/ci-operations.md"), "runbook")
         self.assertEqual(classify_document("todo/001-ebpf-pillar-c-snapshot.md"), "todo")
         self.assertEqual(classify_document("ref/PEP_REFERENCE.md"), "reference")
+        self.assertEqual(classify_document("catalog/tech-stack/ruff.md"), "tech-stack")
+        self.assertEqual(classify_document("TECH_STACK_CATALOG.md"), "living")
 
     def test_scaffold_all_seven_creatable_types_pass_strict_validation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

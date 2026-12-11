@@ -1,0 +1,752 @@
+{
+  "records": {
+    "pkg:maven/com.googlecode.libphonenumber/libphonenumber": {
+      "canonical_id": "pkg:maven/com.googlecode.libphonenumber/libphonenumber",
+      "docs_url": "https://github.com/google/libphonenumber/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/google/libphonenumber",
+      "latest_version": "9.0.45",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/com.networknt/json-schema-validator": {
+      "canonical_id": "pkg:maven/com.networknt/json-schema-validator",
+      "docs_url": "https://github.com/networknt/json-schema-validator",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/networknt/json-schema-validator.git",
+      "latest_version": "3.0.9",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/io.swagger.core.v3/swagger-annotations-jakarta": {
+      "canonical_id": "pkg:maven/io.swagger.core.v3/swagger-annotations-jakarta",
+      "docs_url": "https://github.com/swagger-api/swagger-core",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/swagger-api/swagger-core",
+      "latest_version": "2.2.56",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/net.javacrumbs.shedlock/shedlock-provider-jdbc-template": {
+      "canonical_id": "pkg:maven/net.javacrumbs.shedlock/shedlock-provider-jdbc-template",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/lukas-krecan/ShedLock",
+      "latest_version": "7.12.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/net.javacrumbs.shedlock/shedlock-spring": {
+      "canonical_id": "pkg:maven/net.javacrumbs.shedlock/shedlock-spring",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/lukas-krecan/ShedLock",
+      "latest_version": "7.12.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.flywaydb/flyway-database-postgresql": {
+      "canonical_id": "pkg:maven/org.flywaydb/flyway-database-postgresql",
+      "docs_url": "https://flywaydb.org",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/flyway/flyway",
+      "latest_version": "13.14.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.junit.jupiter/junit-jupiter": {
+      "canonical_id": "pkg:maven/org.junit.jupiter/junit-jupiter",
+      "docs_url": "https://junit.org/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/junit-team/junit-framework",
+      "latest_version": "6.2.0-M1",
+      "license_id": "non-standard",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.junit.jupiter/junit-jupiter-params": {
+      "canonical_id": "pkg:maven/org.junit.jupiter/junit-jupiter-params",
+      "docs_url": "https://junit.org/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/junit-team/junit-framework",
+      "latest_version": "6.2.0-M1",
+      "license_id": "non-standard",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.junit.platform/junit-platform-launcher": {
+      "canonical_id": "pkg:maven/org.junit.platform/junit-platform-launcher",
+      "docs_url": "https://junit.org/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/junit-team/junit-framework",
+      "latest_version": "6.2.0-M1",
+      "license_id": "non-standard",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.postgresql/postgresql": {
+      "canonical_id": "pkg:maven/org.postgresql/postgresql",
+      "docs_url": "https://jdbc.postgresql.org",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/pgjdbc/pgjdbc",
+      "latest_version": "42.7.15",
+      "license_id": "BSD-2-Clause",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springdoc/springdoc-openapi-starter-webmvc-api": {
+      "canonical_id": "pkg:maven/org.springdoc/springdoc-openapi-starter-webmvc-api",
+      "docs_url": "https://springdoc.org/",
+      "fetched_at": "2026-12-11",
+      "github_url": null,
+      "latest_version": "3.2.1",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-actuator": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-actuator",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-actuator-test": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-actuator-test",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-data-jpa": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-data-jpa",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-data-jpa-test": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-data-jpa-test",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-flyway": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-flyway",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-flyway-test": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-flyway-test",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-security": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-security",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-security-oauth2-client": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-security-oauth2-client",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-security-oauth2-resource-server": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-security-oauth2-resource-server",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-security-test": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-security-test",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-session-jdbc": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-session-jdbc",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-validation": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-validation",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-validation-test": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-validation-test",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-webmvc": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-webmvc",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-starter-webmvc-test": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-starter-webmvc-test",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.springframework.boot/spring-boot-testcontainers": {
+      "canonical_id": "pkg:maven/org.springframework.boot/spring-boot-testcontainers",
+      "docs_url": "https://spring.io/projects/spring-boot",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/spring-projects/spring-boot",
+      "latest_version": "4.2.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.testcontainers/testcontainers-junit-jupiter": {
+      "canonical_id": "pkg:maven/org.testcontainers/testcontainers-junit-jupiter",
+      "docs_url": "https://java.testcontainers.org",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/testcontainers/testcontainers-java",
+      "latest_version": "2.0.5",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.testcontainers/testcontainers-minio": {
+      "canonical_id": "pkg:maven/org.testcontainers/testcontainers-minio",
+      "docs_url": "https://java.testcontainers.org",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/testcontainers/testcontainers-java",
+      "latest_version": "2.0.5",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.testcontainers/testcontainers-postgresql": {
+      "canonical_id": "pkg:maven/org.testcontainers/testcontainers-postgresql",
+      "docs_url": "https://java.testcontainers.org",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/testcontainers/testcontainers-java",
+      "latest_version": "2.0.5",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:maven/org.wiremock/wiremock-standalone": {
+      "canonical_id": "pkg:maven/org.wiremock/wiremock-standalone",
+      "docs_url": "https://wiremock.org",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/wiremock/wiremock",
+      "latest_version": "4.0.0-beta.44",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/software.amazon.awssdk/pinpointsmsvoicev2": {
+      "canonical_id": "pkg:maven/software.amazon.awssdk/pinpointsmsvoicev2",
+      "docs_url": "https://aws.amazon.com/sdkforjava",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/aws/aws-sdk-java-v2",
+      "latest_version": "2.60.4",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/software.amazon.awssdk/s3": {
+      "canonical_id": "pkg:maven/software.amazon.awssdk/s3",
+      "docs_url": "https://aws.amazon.com/sdkforjava",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/aws/aws-sdk-java-v2",
+      "latest_version": "2.60.4",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:maven/software.amazon.awssdk/url-connection-client": {
+      "canonical_id": "pkg:maven/software.amazon.awssdk/url-connection-client",
+      "docs_url": "https://aws.amazon.com/sdkforjava",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/aws/aws-sdk-java-v2",
+      "latest_version": "2.60.4",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@base-ui/react": {
+      "canonical_id": "pkg:npm/@base-ui/react",
+      "docs_url": "https://base-ui.com",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/mui/base-ui/issues",
+      "latest_version": "1.9.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@playwright/test": {
+      "canonical_id": "pkg:npm/@playwright/test",
+      "docs_url": "https://playwright.dev",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/microsoft/playwright/issues",
+      "latest_version": "1.66.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@stryker-mutator/core": {
+      "canonical_id": "pkg:npm/@stryker-mutator/core",
+      "docs_url": "https://stryker-mutator.io/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/stryker-mutator/stryker-js/issues",
+      "latest_version": "10.1.1",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@stryker-mutator/vitest-runner": {
+      "canonical_id": "pkg:npm/@stryker-mutator/vitest-runner",
+      "docs_url": "https://stryker-mutator.io/docs/stryker-js/vitest-runner",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/stryker-mutator/stryker-js/issues",
+      "latest_version": "10.1.1",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@tailwindcss/turbopack": {
+      "canonical_id": "pkg:npm/@tailwindcss/turbopack",
+      "docs_url": "https://tailwindcss.com",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/tailwindlabs/tailwindcss/issues",
+      "latest_version": "4.3.5",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@tanstack/react-query": {
+      "canonical_id": "pkg:npm/@tanstack/react-query",
+      "docs_url": "https://tanstack.com/query",
+      "fetched_at": "2026-12-11",
+      "github_url": null,
+      "latest_version": "5.108.7",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@testing-library/dom": {
+      "canonical_id": "pkg:npm/@testing-library/dom",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/testing-library/dom-testing-library#readme",
+      "latest_version": "10.4.2",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@testing-library/jest-dom": {
+      "canonical_id": "pkg:npm/@testing-library/jest-dom",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/testing-library/jest-dom#readme",
+      "latest_version": "8.0.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@testing-library/react": {
+      "canonical_id": "pkg:npm/@testing-library/react",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/testing-library/react-testing-library#readme",
+      "latest_version": "16.3.3",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@testing-library/user-event": {
+      "canonical_id": "pkg:npm/@testing-library/user-event",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/testing-library/user-event#readme",
+      "latest_version": "14.6.15",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@types/node": {
+      "canonical_id": "pkg:npm/@types/node",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node",
+      "latest_version": "26.6.12",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@types/react": {
+      "canonical_id": "pkg:npm/@types/react",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react",
+      "latest_version": "19.3.3",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@types/react-dom": {
+      "canonical_id": "pkg:npm/@types/react-dom",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom",
+      "latest_version": "19.3.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@vitejs/plugin-react": {
+      "canonical_id": "pkg:npm/@vitejs/plugin-react",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#readme",
+      "latest_version": "6.3.1",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/@vitest/coverage-v8": {
+      "canonical_id": "pkg:npm/@vitest/coverage-v8",
+      "docs_url": "https://vitest.dev/guide/coverage",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/vitest-dev/vitest/issues",
+      "latest_version": "5.1.2",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/ajv": {
+      "canonical_id": "pkg:npm/ajv",
+      "docs_url": "https://ajv.js.org",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/ajv-validator/ajv/issues",
+      "latest_version": "8.20.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/ajv-formats": {
+      "canonical_id": "pkg:npm/ajv-formats",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/ajv-validator/ajv-formats#readme",
+      "latest_version": "3.0.1",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/axe-core": {
+      "canonical_id": "pkg:npm/axe-core",
+      "docs_url": "https://www.deque.com/axe/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/dequelabs/axe-core.git",
+      "latest_version": "4.14.1",
+      "license_id": "MPL-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:npm/class-variance-authority": {
+      "canonical_id": "pkg:npm/class-variance-authority",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/joe-bell/cva#readme",
+      "latest_version": "0.7.1",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:npm/cn": {
+      "canonical_id": "pkg:npm/cn",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/shadcn-ui/cn#readme",
+      "latest_version": "0.5.2",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/eslint": {
+      "canonical_id": "pkg:npm/eslint",
+      "docs_url": "https://eslint.org",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/eslint/eslint/issues",
+      "latest_version": "10.16.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/eslint-config-next": {
+      "canonical_id": "pkg:npm/eslint-config-next",
+      "docs_url": "https://nextjs.org/docs/app/api-reference/config/eslint",
+      "fetched_at": "2026-12-11",
+      "github_url": null,
+      "latest_version": "16.5.1",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/jsdom": {
+      "canonical_id": "pkg:npm/jsdom",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/jsdom/jsdom#readme",
+      "latest_version": "31.2.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/lucide-react": {
+      "canonical_id": "pkg:npm/lucide-react",
+      "docs_url": "https://lucide.dev",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/lucide-icons/lucide/issues",
+      "latest_version": "1.90.0",
+      "license_id": "ISC",
+      "source": "deps.dev"
+    },
+    "pkg:npm/msw": {
+      "canonical_id": "pkg:npm/msw",
+      "docs_url": "https://mswjs.io",
+      "fetched_at": "2026-12-11",
+      "github_url": null,
+      "latest_version": "3.0.10",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/next": {
+      "canonical_id": "pkg:npm/next",
+      "docs_url": "https://nextjs.org",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/vercel/next.js/issues",
+      "latest_version": "16.5.1",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/openapi-typescript": {
+      "canonical_id": "pkg:npm/openapi-typescript",
+      "docs_url": "https://openapi-ts.dev",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/openapi-ts/openapi-typescript/issues",
+      "latest_version": "7.13.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/react": {
+      "canonical_id": "pkg:npm/react",
+      "docs_url": "https://react.dev/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/react/react/issues",
+      "latest_version": "19.3.1",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/react-dom": {
+      "canonical_id": "pkg:npm/react-dom",
+      "docs_url": "https://react.dev/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/react/react/issues",
+      "latest_version": "19.3.1",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/shadcn": {
+      "canonical_id": "pkg:npm/shadcn",
+      "docs_url": "https://ui.shadcn.com",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/shadcn-ui/ui/issues",
+      "latest_version": "4.24.1",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/tailwindcss": {
+      "canonical_id": "pkg:npm/tailwindcss",
+      "docs_url": "https://tailwindcss.com",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/tailwindlabs/tailwindcss/issues",
+      "latest_version": "4.3.5",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/tw-animate-css": {
+      "canonical_id": "pkg:npm/tw-animate-css",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/Wombosvideo/tw-animate-css#readme",
+      "latest_version": "1.4.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:npm/typescript": {
+      "canonical_id": "pkg:npm/typescript",
+      "docs_url": "https://www.typescriptlang.org/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/microsoft/TypeScript/issues",
+      "latest_version": "7.0.2",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:npm/vitest": {
+      "canonical_id": "pkg:npm/vitest",
+      "docs_url": "https://vitest.dev",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/vitest-dev/vitest/issues",
+      "latest_version": "5.1.2",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/coverage": {
+      "canonical_id": "pkg:pypi/coverage",
+      "docs_url": "https://coverage.readthedocs.io/en/7.18.0",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/coveragepy/coveragepy/issues",
+      "latest_version": "7.18.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/google-api-python-client": {
+      "canonical_id": "pkg:pypi/google-api-python-client",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/googleapis/google-api-python-client",
+      "latest_version": "2.204.1",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/google-auth-httplib2": {
+      "canonical_id": "pkg:pypi/google-auth-httplib2",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/googleapis/google-cloud-python",
+      "latest_version": "0.4.4",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/google-auth-oauthlib": {
+      "canonical_id": "pkg:pypi/google-auth-oauthlib",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/googleapis/google-cloud-python",
+      "latest_version": "1.5.0",
+      "license_id": "Apache-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/mypy": {
+      "canonical_id": "pkg:pypi/mypy",
+      "docs_url": "https://www.mypy-lang.org/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/python/mypy",
+      "latest_version": "2.4.1",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/pytest": {
+      "canonical_id": "pkg:pypi/pytest",
+      "docs_url": "https://docs.pytest.org/en/latest/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/pytest-dev/pytest",
+      "latest_version": "9.2.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/pytest-bdd": {
+      "canonical_id": "pkg:pypi/pytest-bdd",
+      "docs_url": "https://pytest-bdd.readthedocs.io/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/pytest-dev/pytest-bdd",
+      "latest_version": "9.0.1",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/pytest-cov": {
+      "canonical_id": "pkg:pypi/pytest-cov",
+      "docs_url": "https://pytest-cov.readthedocs.io/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/pytest-dev/pytest-cov/issues",
+      "latest_version": "7.1.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/pytest-html": {
+      "canonical_id": "pkg:pypi/pytest-html",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/pytest-dev/pytest-html",
+      "latest_version": "4.2.0",
+      "license_id": "MPL-2.0",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/python-dotenv": {
+      "canonical_id": "pkg:pypi/python-dotenv",
+      "docs_url": null,
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/theskumar/python-dotenv",
+      "latest_version": "1.2.4",
+      "license_id": "BSD-3-Clause",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/pyyaml": {
+      "canonical_id": "pkg:pypi/pyyaml",
+      "docs_url": "https://pyyaml.org/wiki/PyYAMLDocumentation",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/yaml/pyyaml",
+      "latest_version": "6.0.4",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/rich": {
+      "canonical_id": "pkg:pypi/rich",
+      "docs_url": "https://rich.readthedocs.io/en/latest/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/Textualize/rich",
+      "latest_version": "15.0.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/ruff": {
+      "canonical_id": "pkg:pypi/ruff",
+      "docs_url": "https://docs.astral.sh/ruff/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/astral-sh/ruff",
+      "latest_version": "0.17.7",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/setuptools": {
+      "canonical_id": "pkg:pypi/setuptools",
+      "docs_url": "https://setuptools.pypa.io/",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/pypa/setuptools",
+      "latest_version": "84.2.1",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    },
+    "pkg:pypi/vulture": {
+      "canonical_id": "pkg:pypi/vulture",
+      "docs_url": "https://github.com/jendrikseipp/vulture",
+      "fetched_at": "2026-12-11",
+      "github_url": "https://github.com/jendrikseipp/vulture",
+      "latest_version": "2.16.0",
+      "license_id": "MIT",
+      "source": "deps.dev"
+    }
+  },
+  "schema_version": "1.0.0"
+}

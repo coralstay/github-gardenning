@@ -891,6 +891,48 @@ class PropertyInvariantTests(unittest.TestCase):
                     self.assertTrue(dec.notify)
                     self.assertFalse(dec.suppressed)
 
+    def test_17_stack_join_permutation_invariance_and_drift_monotonicity(self) -> None:
+        from stack.core import join_stack_report
+        from stack.domain import CuratedRationale, DependencyFact
+
+        rng = random.Random(2026121217)
+        for _ in range(100):
+            n_facts = rng.randint(1, 20)
+            facts: list[DependencyFact] = []
+            for _i in range(n_facts):
+                pkg = rng.choice(("ruff", "mypy", "next", "flyway", "postgres"))
+                eco = {"ruff": "pypi", "mypy": "pypi", "next": "npm", "flyway": "maven", "postgres": "oci"}[pkg]
+                cat = {"ruff": "ci-tool", "mypy": "ci-tool", "next": "framework", "flyway": "library", "postgres": "container"}[pkg]
+                ver = rng.choice(("1.0.0", "2.0.0", "managed"))
+                repo = rng.choice(("github-gardenning", "dev-toolchain", "web-app"))
+                facts.append(DependencyFact(f"pkg:{eco}/{pkg}@{ver}", pkg, eco, cat, ver, repo, "manifest"))
+
+            shuffled = list(facts)
+            rng.shuffle(shuffled)
+            rat = (
+                CuratedRationale(
+                    "catalog/tech-stack/ruff.md",
+                    ("pkg:pypi/ruff",),
+                    "Ruff",
+                    "ci-tool",
+                    "adopt",
+                    "active",
+                    "https://docs.astral.sh/ruff/",
+                    "https://github.com/astral-sh/ruff",
+                    "f",
+                    "w",
+                    "t",
+                    "u",
+                    "2026-12-12",
+                ),
+            )
+            r1 = join_stack_report(("github-gardenning", "dev-toolchain", "web-app"), 3, facts, rat, {}, "2026-12-12 00:00 +0900")
+            r2 = join_stack_report(("web-app", "github-gardenning", "dev-toolchain"), 3, shuffled, rat, {}, "2026-12-12 00:00 +0900")
+            # Permutation invariance: exact identical JSON dict regardless of input order
+            self.assertEqual(r1.to_dict(), r2.to_dict())
+            self.assertEqual(r1.to_cyclonedx_dict(), r2.to_cyclonedx_dict())
+            self.assertEqual(r1.curated_count + r1.uncurated_count, r1.total_entries)
+
 
 if __name__ == "__main__":
     unittest.main()

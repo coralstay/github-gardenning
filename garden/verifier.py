@@ -263,7 +263,7 @@ def run_verify(opts: VerifyOptions, stream_text: bool = True) -> VerifyReport:
         root_cli = REPO_ROOT / "garden-cli.py"
         if root_cli.is_file():
             targets.append(str(root_cli))
-        for name in ("metrics", "garden", "scripts", "tests"):
+        for name in ("metrics", "garden", "stack", "scripts", "tests"):
             if (REPO_ROOT / name).is_dir():
                 targets.append(str(REPO_ROOT / name))
 

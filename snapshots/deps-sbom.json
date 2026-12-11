@@ -1,0 +1,7191 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.python.org/3/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/python/cpython"
+        }
+      ],
+      "name": "Python (3.9 floor · 3.14.11 SSOT)",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "asdf"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "runtime"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "central-docs-collector,coding-style-refactoring-principles,databases,dev-toolchain,doctree,ebpf-wire-to-code-tracer,engineering-baselines,freeride,github-gardenning,handcrafted-cpp,handcrafted-python,media-orchestrator,omnivim,requirements-engineering,source-header,upkeep"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:asdf/python",
+      "type": "application",
+      "version": "3.14.11, >=3.10, >=3.11, >=3.9"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.astral.sh/uv/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/astral-sh/uv"
+        }
+      ],
+      "name": "uv",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "asdf"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "runtime"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain,doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:asdf/uv@0.12.9",
+      "type": "application",
+      "version": "0.12.9"
+    },
+    {
+      "name": "gradle",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "asdf"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "runtime"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "agent-orchestrator,dev-toolchain,react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:asdf/gradle@9.4.1",
+      "type": "application",
+      "version": "9.4.1"
+    },
+    {
+      "name": "java",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "asdf"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "runtime"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "agent-orchestrator,dev-toolchain,react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:asdf/java@temurin-25.0.2+10.0.LTS",
+      "type": "application",
+      "version": "temurin-25.0.2+10.0.LTS"
+    },
+    {
+      "name": "nodejs",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "asdf"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "runtime"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain,react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:asdf/nodejs@lts",
+      "type": "application",
+      "version": "lts"
+    },
+    {
+      "name": "golang",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "asdf"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "runtime"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:asdf/golang@1.26.1",
+      "type": "application",
+      "version": "1.26.1"
+    },
+    {
+      "name": "pnpm",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "asdf"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "runtime"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:asdf/pnpm@10.33.0",
+      "type": "application",
+      "version": "10.33.0"
+    },
+    {
+      "name": "rust",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "asdf"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "runtime"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:asdf/rust@1.94.0",
+      "type": "application",
+      "version": "1.94.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://nextjs.org"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/vercel/next.js/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "next",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/next@16.4.3",
+      "type": "library",
+      "version": "16.4.3"
+    },
+    {
+      "name": "org.springframework.boot",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/org.springframework.boot@4.1.1",
+      "type": "library",
+      "version": "4.1.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-actuator",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-actuator@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-actuator-test",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-actuator-test@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-data-jpa",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-data-jpa@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-data-jpa-test",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-data-jpa-test@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-flyway",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-flyway@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-flyway-test",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-flyway-test@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-security",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-security@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-security-oauth2-client",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-security-oauth2-client@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-security-oauth2-resource-server@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-security-test",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-security-test@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-session-jdbc",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-session-jdbc@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-validation",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-validation@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-validation-test",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-validation-test@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-webmvc",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-webmvc@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-starter-webmvc-test",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-webmvc-test@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springframework.boot:spring-boot-testcontainers",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-testcontainers@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://react.dev/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/react/react/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "react",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/react@19.3.0",
+      "type": "library",
+      "version": "19.3.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://react.dev/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/react/react/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "react-dom",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "framework"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/react-dom@19.3.0",
+      "type": "library",
+      "version": "19.3.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://setuptools.pypa.io/en/latest/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/pypa/setuptools"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "setuptools",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree,github-gardenning,handcrafted-python"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:pypi/setuptools",
+      "type": "library",
+      "version": ">=61.0, configured"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.pytest.org/en/latest/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/pytest-dev/pytest"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "pytest",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks,doctree,handcrafted-python"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/pytest",
+      "type": "library",
+      "version": ">=7.0.0, >=8.0.0, configured"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://junit.org/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/junit-team/junit-framework"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "non-standard"
+          }
+        }
+      ],
+      "name": "org.junit.platform:junit-platform-launcher",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "agent-orchestrator,react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.junit.platform/junit-platform-launcher@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://base-ui.com"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/mui/base-ui/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@base-ui/react",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@base-ui/react@^1.9.0",
+      "type": "library",
+      "version": "^1.9.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://tanstack.com/query"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@tanstack/react-query",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@tanstack/react-query@^5.104.2",
+      "type": "library",
+      "version": "^5.104.2"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/joe-bell/cva#readme"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "class-variance-authority",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/class-variance-authority@^0.7.1",
+      "type": "library",
+      "version": "^0.7.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/shadcn-ui/cn#readme"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "cn",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/cn@^0.4.0",
+      "type": "library",
+      "version": "^0.4.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://github.com/google/libphonenumber/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/google/libphonenumber"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "com.googlecode.libphonenumber:libphonenumber",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/com.googlecode.libphonenumber/libphonenumber@9.0.41",
+      "type": "library",
+      "version": "9.0.41"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://github.com/networknt/json-schema-validator"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/networknt/json-schema-validator.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "com.networknt:json-schema-validator",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/com.networknt/json-schema-validator@3.0.9",
+      "type": "library",
+      "version": "3.0.9"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://coverage.readthedocs.io/en/7.18.0"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/coveragepy/coveragepy/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "coverage",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/coverage@>=7.0.0",
+      "type": "library",
+      "version": ">=7.0.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/googleapis/google-api-python-client"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "google-api-python-client",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/google-api-python-client@>=2.0.0",
+      "type": "library",
+      "version": ">=2.0.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/googleapis/google-cloud-python"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "google-auth-httplib2",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/google-auth-httplib2@>=0.1.0",
+      "type": "library",
+      "version": ">=0.1.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/googleapis/google-cloud-python"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "google-auth-oauthlib",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/google-auth-oauthlib@>=1.0.0",
+      "type": "library",
+      "version": ">=1.0.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://github.com/swagger-api/swagger-core"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/swagger-api/swagger-core"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "io.swagger.core.v3:swagger-annotations-jakarta",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/io.swagger.core.v3/swagger-annotations-jakarta@2.2.55",
+      "type": "library",
+      "version": "2.2.55"
+    },
+    {
+      "name": "libbpf",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "cpp"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "ebpf-wire-to-code-tracer"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:cpp/libbpf@system",
+      "type": "library",
+      "version": "system"
+    },
+    {
+      "name": "libelf",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "cpp"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "ebpf-wire-to-code-tracer"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:cpp/libelf@system",
+      "type": "library",
+      "version": "system"
+    },
+    {
+      "name": "libpthread",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "cpp"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "ebpf-wire-to-code-tracer"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:cpp/libpthread@system",
+      "type": "library",
+      "version": "system"
+    },
+    {
+      "name": "libz",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "cpp"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "ebpf-wire-to-code-tracer"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:cpp/libz@system",
+      "type": "library",
+      "version": "system"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://lucide.dev"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/lucide-icons/lucide/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "name": "lucide-react",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/lucide-react@^1.55.0",
+      "type": "library",
+      "version": "^1.55.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/lukas-krecan/ShedLock"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "net.javacrumbs.shedlock:shedlock-provider-jdbc-template",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/net.javacrumbs.shedlock/shedlock-provider-jdbc-template@7.10.1",
+      "type": "library",
+      "version": "7.10.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/lukas-krecan/ShedLock"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "net.javacrumbs.shedlock:shedlock-spring",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/net.javacrumbs.shedlock/shedlock-spring@7.10.1",
+      "type": "library",
+      "version": "7.10.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://flywaydb.org"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/flyway/flyway"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.flywaydb:flyway-database-postgresql",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.flywaydb/flyway-database-postgresql@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://junit.org/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/junit-team/junit-framework"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "non-standard"
+          }
+        }
+      ],
+      "name": "org.junit.jupiter:junit-jupiter",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "agent-orchestrator"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.junit.jupiter/junit-jupiter@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://junit.org/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/junit-team/junit-framework"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "non-standard"
+          }
+        }
+      ],
+      "name": "org.junit.jupiter:junit-jupiter-params",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "agent-orchestrator"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.junit.jupiter/junit-jupiter-params@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://jdbc.postgresql.org"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/pgjdbc/pgjdbc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "name": "org.postgresql:postgresql",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.postgresql/postgresql@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://springdoc.org/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.springdoc:springdoc-openapi-starter-webmvc-api",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.springdoc/springdoc-openapi-starter-webmvc-api@3.2.0",
+      "type": "library",
+      "version": "3.2.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://java.testcontainers.org"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/testcontainers/testcontainers-java"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "org.testcontainers:testcontainers-junit-jupiter",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.testcontainers/testcontainers-junit-jupiter@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://java.testcontainers.org"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/testcontainers/testcontainers-java"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "org.testcontainers:testcontainers-minio",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.testcontainers/testcontainers-minio@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://java.testcontainers.org"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/testcontainers/testcontainers-java"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "org.testcontainers:testcontainers-postgresql",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.testcontainers/testcontainers-postgresql@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://wiremock.org"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/wiremock/wiremock"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "org.wiremock:wiremock-standalone",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.wiremock/wiremock-standalone@3.13.2",
+      "type": "library",
+      "version": "3.13.2"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://pytest-bdd.readthedocs.io/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/pytest-dev/pytest-bdd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "pytest-bdd",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/pytest-bdd@>=8.0.0",
+      "type": "library",
+      "version": ">=8.0.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://pytest-cov.readthedocs.io/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/pytest-dev/pytest-cov/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "pytest-cov",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/pytest-cov@>=5.0.0",
+      "type": "library",
+      "version": ">=5.0.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/pytest-dev/pytest-html"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "name": "pytest-html",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/pytest-html@>=4.0.0",
+      "type": "library",
+      "version": ">=4.0.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/theskumar/python-dotenv"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "python-dotenv",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/python-dotenv@>=1.0.0",
+      "type": "library",
+      "version": ">=1.0.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://pyyaml.org/wiki/PyYAMLDocumentation"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/yaml/pyyaml"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "pyyaml",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/pyyaml@>=6.0",
+      "type": "library",
+      "version": ">=6.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://rich.readthedocs.io/en/latest/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/Textualize/rich"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "rich",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/rich@>=13.0.0",
+      "type": "library",
+      "version": ">=13.0.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://ui.shadcn.com"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/shadcn-ui/ui/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "shadcn",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/shadcn@^4.21.4",
+      "type": "library",
+      "version": "^4.21.4"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://aws.amazon.com/sdkforjava"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-java-v2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "software.amazon.awssdk:pinpointsmsvoicev2",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/software.amazon.awssdk/pinpointsmsvoicev2@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://aws.amazon.com/sdkforjava"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-java-v2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "software.amazon.awssdk:s3",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/software.amazon.awssdk/s3@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://aws.amazon.com/sdkforjava"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-java-v2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "software.amazon.awssdk:url-connection-client",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/software.amazon.awssdk/url-connection-client@bom-managed",
+      "type": "library",
+      "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Wombosvideo/tw-animate-css#readme"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "tw-animate-css",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/tw-animate-css@^1.4.0",
+      "type": "library",
+      "version": "^1.4.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://asdf-vm.com/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/asdf-vm/asdf"
+        }
+      ],
+      "name": "asdf",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:brew/asdf@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://asdf-vm.com/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/asdf-vm/asdf"
+        }
+      ],
+      "name": "asdf",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/asdf-vm/asdf@v0.20.0",
+      "type": "application",
+      "version": "v0.20.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/MrLesk/Backlog.md"
+        }
+      ],
+      "name": "Backlog.md",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/mrlesk/backlog.md@v1.55.3",
+      "type": "application",
+      "version": "v1.55.3"
+    },
+    {
+      "name": "Backlog.md",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/backlog.md@v1.55.3",
+      "type": "application",
+      "version": "v1.55.3"
+    },
+    {
+      "name": "bat",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/bat@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/sharkdp/bat"
+        }
+      ],
+      "name": "bat",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/sharkdp/bat@v0.26.1",
+      "type": "application",
+      "version": "v0.26.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/iovisor/bcc"
+        }
+      ],
+      "name": "bcc",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/iovisor/bcc@v0.34.0",
+      "type": "application",
+      "version": "v0.34.0"
+    },
+    {
+      "name": "bcc",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "ebpf-wire-to-code-tracer"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/bcc@v0.34.0",
+      "type": "application",
+      "version": "v0.34.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/libbpf/bpftool"
+        }
+      ],
+      "name": "bpftool",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/libbpf/bpftool@v7.8.1",
+      "type": "application",
+      "version": "v7.8.1"
+    },
+    {
+      "name": "bpftool",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "ebpf-wire-to-code-tracer"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/bpftool@v7.8.1",
+      "type": "application",
+      "version": "v7.8.1"
+    },
+    {
+      "name": "btop",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/btop@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aristocratos/btop"
+        }
+      ],
+      "name": "btop",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/aristocratos/btop@v1.4.7",
+      "type": "application",
+      "version": "v1.4.7"
+    },
+    {
+      "name": "checkov",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/checkov@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "conftest",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/conftest@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "docker-compose",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/docker-compose@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/junegunn/fzf"
+        }
+      ],
+      "name": "fzf",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/junegunn/fzf@v0.74.5",
+      "type": "application",
+      "version": "v0.74.5"
+    },
+    {
+      "name": "gh",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/gh@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/cli/cli"
+        }
+      ],
+      "name": "gh",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/cli/cli@v2.102.0",
+      "type": "application",
+      "version": "v2.102.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/google/googletest"
+        }
+      ],
+      "name": "googletest",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/google/googletest@v1.15.2",
+      "type": "application",
+      "version": "v1.15.2"
+    },
+    {
+      "name": "googletest",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "handcrafted-cpp"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/googletest@v1.15.2",
+      "type": "application",
+      "version": "v1.15.2"
+    },
+    {
+      "name": "hyperfine",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/hyperfine@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/JetBrains/ideavim"
+        }
+      ],
+      "name": "ideavim",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/jetbrains/ideavim@2.21.0",
+      "type": "application",
+      "version": "2.21.0"
+    },
+    {
+      "name": "ideavim",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "omnivim"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/ideavim@2.21.0",
+      "type": "application",
+      "version": "2.21.0"
+    },
+    {
+      "name": "infracost",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/infracost@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/jqlang/jq"
+        }
+      ],
+      "name": "jq",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/jqlang/jq@jq-1.7.1",
+      "type": "application",
+      "version": "jq-1.7.1"
+    },
+    {
+      "name": "jq",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/jq@jq-1.7.1",
+      "type": "application",
+      "version": "jq-1.7.1"
+    },
+    {
+      "name": "k3d",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/k3d@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "k6",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/k6@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "kubeconform",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/kubeconform@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/libbpf/libbpf"
+        }
+      ],
+      "name": "libbpf",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/libbpf/libbpf@v1.8.0",
+      "type": "application",
+      "version": "v1.8.0"
+    },
+    {
+      "name": "libbpf",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "ebpf-wire-to-code-tracer"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/libbpf@v1.8.0",
+      "type": "application",
+      "version": "v1.8.0"
+    },
+    {
+      "name": "neovim",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/neovim@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/neovim/neovim"
+        }
+      ],
+      "name": "neovim",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/neovim/neovim@v0.12.5",
+      "type": "application",
+      "version": "v0.12.5"
+    },
+    {
+      "name": "neovim",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "omnivim"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/neovim@v0.12.5",
+      "type": "application",
+      "version": "v0.12.5"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ohmyzsh/ohmyzsh"
+        }
+      ],
+      "name": "ohmyzsh",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/ohmyzsh/ohmyzsh@master",
+      "type": "application",
+      "version": "master"
+    },
+    {
+      "name": "podman",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/podman@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "ripgrep",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/ripgrep@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/BurntSushi/ripgrep"
+        }
+      ],
+      "name": "ripgrep",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/burntsushi/ripgrep@15.2.0",
+      "type": "application",
+      "version": "15.2.0"
+    },
+    {
+      "name": "shellcheck",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/shellcheck@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "shfmt",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/shfmt@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "sqlfluff",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/sqlfluff@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "terraform",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/terraform@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "terraform-docs",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/terraform-docs@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "tflint",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "cask"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:cask/tflint@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "tig",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/tig@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/jonas/tig"
+        }
+      ],
+      "name": "tig",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/jonas/tig@tig-2.6.1",
+      "type": "application",
+      "version": "tig-2.6.1"
+    },
+    {
+      "name": "tlrc",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/tlrc@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tldr-pages/tlrc"
+        }
+      ],
+      "name": "tlrc",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/tldr-pages/tlrc@v1.13.1",
+      "type": "application",
+      "version": "v1.13.1"
+    },
+    {
+      "name": "tmux",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/tmux@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tmux/tmux"
+        }
+      ],
+      "name": "tmux",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/tmux/tmux@3.7c",
+      "type": "application",
+      "version": "3.7c"
+    },
+    {
+      "name": "tmuxinator",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/tmuxinator@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tmuxinator/tmuxinator"
+        }
+      ],
+      "name": "tmuxinator",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/tmuxinator/tmuxinator@v3.4.1",
+      "type": "application",
+      "version": "v3.4.1"
+    },
+    {
+      "name": "tokei",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/tokei@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/XAMPPRocky/tokei"
+        }
+      ],
+      "name": "tokei",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/xampprocky/tokei@v14.0.0",
+      "type": "application",
+      "version": "v14.0.0"
+    },
+    {
+      "name": "trivy",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/trivy@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "name": "vim",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:brew/vim@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/vim/vim"
+        }
+      ],
+      "name": "vim",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/vim/vim@v9.2.1000",
+      "type": "application",
+      "version": "v9.2.1000"
+    },
+    {
+      "name": "vim",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "omnivim"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/vim@v9.2.1000",
+      "type": "application",
+      "version": "v9.2.1000"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mikefarah/yq"
+        }
+      ],
+      "name": "yq",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/mikefarah/yq@v4.54.1",
+      "type": "application",
+      "version": "v4.54.1"
+    },
+    {
+      "name": "yq",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/yq@v4.54.1",
+      "type": "application",
+      "version": "v4.54.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/zsh-users/zsh-autosuggestions"
+        }
+      ],
+      "name": "zsh-autosuggestions",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/zsh-users/zsh-autosuggestions@v0.7.1",
+      "type": "application",
+      "version": "v0.7.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/zsh-users/zsh-syntax-highlighting"
+        }
+      ],
+      "name": "zsh-syntax-highlighting",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "cli"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/zsh-users/zsh-syntax-highlighting@0.8.0",
+      "type": "application",
+      "version": "0.8.0"
+    },
+    {
+      "name": "docker-compose",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "databases,react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/docker-compose@v5.6.1",
+      "type": "library",
+      "version": "v5.6.1"
+    },
+    {
+      "name": "podman",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "databases,react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/podman@v6.1.4",
+      "type": "library",
+      "version": "v6.1.4"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/bridgecrewio/checkov"
+        }
+      ],
+      "name": "checkov",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/bridgecrewio/checkov@3.3.10",
+      "type": "library",
+      "version": "3.3.10"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/open-policy-agent/conftest"
+        }
+      ],
+      "name": "conftest",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/open-policy-agent/conftest@v0.69.0",
+      "type": "library",
+      "version": "v0.69.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/docker/compose"
+        }
+      ],
+      "name": "docker-compose",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/docker/compose@v5.6.1",
+      "type": "library",
+      "version": "v5.6.1"
+    },
+    {
+      "name": "hashicorp/aws",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "terraform"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:terraform/hashicorp/aws@unspecified",
+      "type": "library",
+      "version": "unspecified"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/infracost/infracost"
+        }
+      ],
+      "name": "infracost",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/infracost/infracost@v0.10.47",
+      "type": "library",
+      "version": "v0.10.47"
+    },
+    {
+      "name": "infracost",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/infracost@v0.10.47",
+      "type": "library",
+      "version": "v0.10.47"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/k3d-io/k3d"
+        }
+      ],
+      "name": "k3d",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/k3d-io/k3d@v5.9.0",
+      "type": "library",
+      "version": "v5.9.0"
+    },
+    {
+      "name": "k3s",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/k3s@v1.36.4+k3s1",
+      "type": "library",
+      "version": "v1.36.4+k3s1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/grafana/k6"
+        }
+      ],
+      "name": "k6",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/grafana/k6@v2.2.0",
+      "type": "library",
+      "version": "v2.2.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/yannh/kubeconform"
+        }
+      ],
+      "name": "kubeconform",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/yannh/kubeconform@v0.8.0",
+      "type": "library",
+      "version": "v0.8.0"
+    },
+    {
+      "name": "kubeconform",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/kubeconform@v0.8.0",
+      "type": "library",
+      "version": "v0.8.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/containers/podman"
+        }
+      ],
+      "name": "podman",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/containers/podman@v6.1.4",
+      "type": "library",
+      "version": "v6.1.4"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hashicorp/terraform"
+        }
+      ],
+      "name": "terraform",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/hashicorp/terraform@v1.16.0",
+      "type": "library",
+      "version": "v1.16.0"
+    },
+    {
+      "name": "terraform",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/terraform@v1.16.0",
+      "type": "library",
+      "version": "v1.16.0"
+    },
+    {
+      "name": "terraform",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "terraform"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:terraform/hashicorp/terraform@>= 1.10",
+      "type": "library",
+      "version": ">= 1.10"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/terraform-docs/terraform-docs"
+        }
+      ],
+      "name": "terraform-docs",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/terraform-docs/terraform-docs@v0.24.0",
+      "type": "library",
+      "version": "v0.24.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/terraform-linters/tflint"
+        }
+      ],
+      "name": "tflint",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/terraform-linters/tflint@v0.64.0",
+      "type": "library",
+      "version": "v0.64.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aquasecurity/trivy"
+        }
+      ],
+      "name": "trivy",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "infra"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/aquasecurity/trivy@v0.74.0",
+      "type": "library",
+      "version": "v0.74.0"
+    },
+    {
+      "name": "cgr.dev/chainguard/minio@sha256",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oci"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "container"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oci/cgr.dev/chainguard/minio@sha256@7df55d002b698e4494a131b848dd553361bbe58b7e19f62d9623c29af1ba9ccf",
+      "type": "container",
+      "version": "7df55d002b698e4494a131b848dd553361bbe58b7e19f62d9623c29af1ba9ccf"
+    },
+    {
+      "name": "docker.io/library/postgres",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oci"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "container"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oci/docker.io/library/postgres@18-alpine@18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5",
+      "type": "container",
+      "version": "18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5"
+    },
+    {
+      "name": "docker.io/library/sonarqube",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oci"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "container"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oci/docker.io/library/sonarqube@26.10.0.133078-community@26.10.0.133078-community@sha256:aa0d41212704d1ed35f7ae3b49886b39f639590baf8020cdb191c2a2eb8f9eae",
+      "type": "container",
+      "version": "26.10.0.133078-community@sha256:aa0d41212704d1ed35f7ae3b49886b39f639590baf8020cdb191c2a2eb8f9eae"
+    },
+    {
+      "name": "eclipse-temurin",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oci"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "container"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oci/eclipse-temurin",
+      "type": "container",
+      "version": "25-jdk, 25-jre"
+    },
+    {
+      "name": "postgres",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oci"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "container"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oci/postgres@18-alpine",
+      "type": "container",
+      "version": "18-alpine"
+    },
+    {
+      "name": "rockylinux",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oci"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "container"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "ebpf-wire-to-code-tracer"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oci/rockylinux@9",
+      "type": "container",
+      "version": "9"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.github.com/en/actions"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/actions/checkout"
+        }
+      ],
+      "name": "actions/checkout",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks,coding-agent-git-commit-tool,dev-toolchain,github-gardenning,omnivim,react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/actions/checkout",
+      "type": "application",
+      "version": "v4, v4 (11d5960), v7"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.astral.sh/ruff/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/astral-sh/ruff"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ruff",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "coding-agent-git-commit-tool,doctree,github-gardenning,handcrafted-python"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:pypi/ruff",
+      "type": "application",
+      "version": ">=0.1.0, >=0.8.0, ci-latest, configured"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.github.com/en/actions"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/actions/setup-python"
+        }
+      ],
+      "name": "actions/setup-python",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks,github-gardenning,omnivim"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/actions/setup-python",
+      "type": "application",
+      "version": "v5, v5 (a26af69), v7"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://github.com/jendrikseipp/vulture#readme"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/jendrikseipp/vulture"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "vulture",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain,doctree,github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:pypi/vulture",
+      "type": "application",
+      "version": ">=2.14, ci-latest, configured, managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://github.com/rhysd/actionlint/blob/main/docs/usage.md"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/rhysd/actionlint"
+        }
+      ],
+      "name": "actionlint",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:brew/actionlint@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://github.com/rhysd/actionlint/blob/main/docs/usage.md"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/rhysd/actionlint"
+        }
+      ],
+      "name": "actionlint",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/rhysd/actionlint@v1.7.12",
+      "type": "application",
+      "version": "v1.7.12"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.github.com/en/actions"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/actions/configure-pages"
+        }
+      ],
+      "name": "actions/configure-pages",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/actions/configure-pages@v5 (983d773)",
+      "type": "application",
+      "version": "v5 (983d773)"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.github.com/en/actions"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/actions/deploy-pages"
+        }
+      ],
+      "name": "actions/deploy-pages",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/actions/deploy-pages@v4 (d6db901)",
+      "type": "application",
+      "version": "v4 (d6db901)"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.github.com/en/actions"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/actions/upload-artifact"
+        }
+      ],
+      "name": "actions/upload-artifact",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/actions/upload-artifact@v4 (ea165f8)",
+      "type": "application",
+      "version": "v4 (ea165f8)"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.github.com/en/actions"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/actions/upload-pages-artifact"
+        }
+      ],
+      "name": "actions/upload-pages-artifact",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/actions/upload-pages-artifact@v3 (56afc60)",
+      "type": "application",
+      "version": "v3 (56afc60)"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://gitleaks.io/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/gitleaks/gitleaks"
+        }
+      ],
+      "name": "gitleaks",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:brew/gitleaks@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://gitleaks.io/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/gitleaks/gitleaks"
+        }
+      ],
+      "name": "gitleaks",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/gitleaks/gitleaks@v8.30.1",
+      "type": "application",
+      "version": "v8.30.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://gitleaks.io/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/gitleaks/gitleaks-action"
+        }
+      ],
+      "name": "gitleaks/gitleaks-action",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/gitleaks/gitleaks-action@v2 (ff98106)",
+      "type": "application",
+      "version": "v2 (ff98106)"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://mypy.readthedocs.io/en/stable/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/python/mypy"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "mypy",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "github-gardenning"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:pypi/mypy",
+      "type": "application",
+      "version": "ci-latest, configured"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.astral.sh/ruff/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/astral-sh/ruff"
+        }
+      ],
+      "name": "ruff",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "brew"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:brew/ruff@managed",
+      "type": "application",
+      "version": "managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.astral.sh/ruff/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/astral-sh/ruff"
+        }
+      ],
+      "name": "ruff",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/astral-sh/ruff@0.16.5",
+      "type": "application",
+      "version": "0.16.5"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://github.com/jendrikseipp/vulture#readme"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/jendrikseipp/vulture"
+        }
+      ],
+      "name": "vulture",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "true"
+        },
+        {
+          "name": "coralstay:radar_ring",
+          "value": "adopt"
+        }
+      ],
+      "purl": "pkg:github/jendrikseipp/vulture@v2.16",
+      "type": "application",
+      "version": "v2.16"
+    },
+    {
+      "name": "ruff",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "central-docs-collector,doctree,source-header"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/ruff@0.16.5",
+      "type": "application",
+      "version": "0.16.5"
+    },
+    {
+      "name": "shellcheck",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks,react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/shellcheck@v0.11.0",
+      "type": "application",
+      "version": "v0.11.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://playwright.dev"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/playwright/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "@playwright/test",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@playwright/test@^1.64.0",
+      "type": "application",
+      "version": "^1.64.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://stryker-mutator.io/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/stryker-mutator/stryker-js/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "@stryker-mutator/core",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@stryker-mutator/core@10.1.1",
+      "type": "application",
+      "version": "10.1.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://stryker-mutator.io/docs/stryker-js/vitest-runner"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/stryker-mutator/stryker-js/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "@stryker-mutator/vitest-runner",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@stryker-mutator/vitest-runner@10.1.1",
+      "type": "application",
+      "version": "10.1.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://tailwindcss.com"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/tailwindlabs/tailwindcss/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@tailwindcss/turbopack",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@tailwindcss/turbopack@^4",
+      "type": "application",
+      "version": "^4"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/testing-library/dom-testing-library#readme"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@testing-library/dom",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@testing-library/dom@^10.4.2",
+      "type": "application",
+      "version": "^10.4.2"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/testing-library/jest-dom#readme"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@testing-library/jest-dom",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@testing-library/jest-dom@^7.0.1",
+      "type": "application",
+      "version": "^7.0.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/testing-library/react-testing-library#readme"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@testing-library/react",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@testing-library/react@^16.3.3",
+      "type": "application",
+      "version": "^16.3.3"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/testing-library/user-event#readme"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@testing-library/user-event",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@testing-library/user-event@^14.6.7",
+      "type": "application",
+      "version": "^14.6.7"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@types/node",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@types/node@^24.19.2",
+      "type": "application",
+      "version": "^24.19.2"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@types/react",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@types/react@^19",
+      "type": "application",
+      "version": "^19"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@types/react-dom",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@types/react-dom@^19",
+      "type": "application",
+      "version": "^19"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#readme"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@vitejs/plugin-react",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@vitejs/plugin-react@^6.1.2",
+      "type": "application",
+      "version": "^6.1.2"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://vitest.dev/guide/coverage"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/vitest-dev/vitest/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "@vitest/coverage-v8",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/@vitest/coverage-v8@^5.0.3",
+      "type": "application",
+      "version": "^5.0.3"
+    },
+    {
+      "name": "actionlint",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/actionlint@v1.7.12",
+      "type": "application",
+      "version": "v1.7.12"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/actions/setup-java"
+        }
+      ],
+      "name": "actions/setup-java",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/actions/setup-java@v6",
+      "type": "application",
+      "version": "v6"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/actions/setup-node"
+        }
+      ],
+      "name": "actions/setup-node",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/actions/setup-node@v7",
+      "type": "application",
+      "version": "v7"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://ajv.js.org"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ajv-validator/ajv/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ajv",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/ajv@8.20.0",
+      "type": "application",
+      "version": "8.20.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ajv-validator/ajv-formats#readme"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "ajv-formats",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/ajv-formats@3.0.1",
+      "type": "application",
+      "version": "3.0.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/astral-sh/setup-uv"
+        }
+      ],
+      "name": "astral-sh/setup-uv",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/astral-sh/setup-uv@v10.2.0",
+      "type": "application",
+      "version": "v10.2.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws-actions/configure-aws-credentials"
+        }
+      ],
+      "name": "aws-actions/configure-aws-credentials",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/aws-actions/configure-aws-credentials@v6",
+      "type": "application",
+      "version": "v6"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://www.deque.com/axe/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/dequelabs/axe-core.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "name": "axe-core",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/axe-core@4.14.1",
+      "type": "application",
+      "version": "4.14.1"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/bats-core/bats-core"
+        }
+      ],
+      "name": "bats-core",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/bats-core/bats-core@v1.14.0",
+      "type": "application",
+      "version": "v1.14.0"
+    },
+    {
+      "name": "bats-core",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/bats-core@v1.14.0",
+      "type": "application",
+      "version": "v1.14.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/docker/setup-buildx-action"
+        }
+      ],
+      "name": "docker/setup-buildx-action",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/docker/setup-buildx-action@v4",
+      "type": "application",
+      "version": "v4"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://eslint.org"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/eslint/eslint/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "eslint",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/eslint@^9",
+      "type": "application",
+      "version": "^9"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://nextjs.org/docs/app/api-reference/config/eslint"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "eslint-config-next",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/eslint-config-next@16.4.3",
+      "type": "application",
+      "version": "16.4.3"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hashicorp/setup-terraform"
+        }
+      ],
+      "name": "hashicorp/setup-terraform",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/hashicorp/setup-terraform@v4",
+      "type": "application",
+      "version": "v4"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/sharkdp/hyperfine"
+        }
+      ],
+      "name": "hyperfine",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/sharkdp/hyperfine@v1.20.0",
+      "type": "application",
+      "version": "v1.20.0"
+    },
+    {
+      "name": "hyperfine",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/hyperfine@v1.20.0",
+      "type": "application",
+      "version": "v1.20.0"
+    },
+    {
+      "name": "info.solidsoft.pitest",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/info.solidsoft.pitest/info.solidsoft.pitest@1.19.0",
+      "type": "application",
+      "version": "1.19.0"
+    },
+    {
+      "name": "io.spring.dependency-management",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/io.spring.dependency-management/io.spring.dependency-management@1.1.7",
+      "type": "application",
+      "version": "1.1.7"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/jsdom/jsdom#readme"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "jsdom",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/jsdom@^30.1.2",
+      "type": "application",
+      "version": "^30.1.2"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://mswjs.io"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "msw",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/msw@^2.15.0",
+      "type": "application",
+      "version": "^2.15.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://openapi-ts.dev"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/openapi-ts/openapi-typescript/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "openapi-typescript",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/openapi-typescript@7.13.0",
+      "type": "application",
+      "version": "7.13.0"
+    },
+    {
+      "name": "org.sonarqube",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:maven/org.sonarqube/org.sonarqube@7.5.0.8588",
+      "type": "application",
+      "version": "7.5.0.8588"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/koalaman/shellcheck"
+        }
+      ],
+      "name": "shellcheck",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/koalaman/shellcheck@v0.11.0",
+      "type": "application",
+      "version": "v0.11.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/shellspec/shellspec"
+        }
+      ],
+      "name": "shellspec",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/shellspec/shellspec@0.29.0-dev",
+      "type": "application",
+      "version": "0.29.0-dev"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mvdan/sh"
+        }
+      ],
+      "name": "shfmt",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/mvdan/sh@v3.14.0",
+      "type": "application",
+      "version": "v3.14.0"
+    },
+    {
+      "name": "shfmt",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/shfmt@v3.14.0",
+      "type": "application",
+      "version": "v3.14.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/sqlfluff/sqlfluff"
+        }
+      ],
+      "name": "sqlfluff",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "github"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "dev-toolchain"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:github/sqlfluff/sqlfluff@4.3.0",
+      "type": "application",
+      "version": "4.3.0"
+    },
+    {
+      "name": "sqlfluff",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "databases"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/sqlfluff@4.3.0",
+      "type": "application",
+      "version": "4.3.0"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://tailwindcss.com"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/tailwindlabs/tailwindcss/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "tailwindcss",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/tailwindcss@^4",
+      "type": "application",
+      "version": "^4"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://www.typescriptlang.org/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/TypeScript/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "typescript",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/typescript@^5",
+      "type": "application",
+      "version": "^5"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://vitest.dev"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/vitest-dev/vitest/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "vitest",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "react-next-spring-postgresql-terraform-aws"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:npm/vitest@^5.0.3",
+      "type": "application",
+      "version": "^5.0.3"
+    },
+    {
+      "name": "vulture",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "oss"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:oss/vulture@v2.16",
+      "type": "application",
+      "version": "v2.16"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "name": "coralstay-workspace",
+      "type": "application",
+      "version": "1.0.0"
+    },
+    "timestamp": "2026-12-12 03:03 +0900",
+    "tools": [
+      {
+        "name": "garden-stack",
+        "vendor": "coralstay",
+        "version": "1.0.0"
+      }
+    ]
+  },
+  "specVersion": "1.6",
+  "version": 1
+}

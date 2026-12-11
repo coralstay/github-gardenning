@@ -19,7 +19,7 @@ garden = "garden.cli:main"
 garden-metrics = "metrics.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["garden*", "metrics*"]
+include = ["garden*", "metrics*", "stack*"]
 
 [tool.ruff]
 # Keep target-version compatible with system Python 3.9+ while allowing PEP 585/604 via PEP 563 (`from __future__ import annotations`).
@@ -62,6 +62,11 @@ convention = "pep257"
 "garden/diff.py" = ["E501"]
 "garden/markdown_schema.py" = ["E501"]
 "garden/pages.py" = ["E501"]
+"stack/parsers.py" = ["E501"]
+"stack/core.py" = ["E501"]
+"stack/adapters.py" = ["E501"]
+"stack/renderer.py" = ["E501"]
+"stack/domain.py" = ["E501"]
 "scripts/garden-reconcile.py" = ["E501"]
 
 [tool.mypy]

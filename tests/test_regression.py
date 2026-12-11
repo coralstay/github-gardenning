@@ -520,7 +520,7 @@ class TestDeterminismRegressions(unittest.TestCase):
         py_files: list[pathlib.Path] = sorted(
             fp for fp in REPO_ROOT.glob("*.py") if fp.is_file()
         )
-        for folder in ("metrics", "garden", "scripts", "tests"):
+        for folder in ("metrics", "garden", "stack", "scripts", "tests"):
             for fp in sorted((REPO_ROOT / folder).rglob("*.py")):
                 if "__pycache__" not in fp.parts:
                     py_files.append(fp)

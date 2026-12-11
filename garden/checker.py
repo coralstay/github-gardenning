@@ -61,6 +61,7 @@ LIVE_LINT_FILES: tuple[str, ...] = (
     "PROJECT_LIMITS_AND_IDEAS.md",
     "GITHUB_PROFILE_README.md",
     "CLAUDE_HANDOFF.md",
+    "TECH_STACK_CATALOG.md",
     "ref/README.md",
     "ref/PEP_REFERENCE.md",
 )
@@ -124,7 +125,7 @@ def _collect_lint_files(garden_dir: pathlib.Path, base_files: Sequence[str] = LI
         if m and m.group(1) >= LINT_DATED_NOTES_SINCE and p.name not in seen:
             files.append(p.name)
             seen.add(p.name)
-    for sub in ("todo", "runbooks"):
+    for sub in ("todo", "runbooks", "catalog/tech-stack"):
         sub_dir = garden_dir / sub
         if sub_dir.is_dir():
             for p in sorted(sub_dir.iterdir(), key=lambda x: x.name):
@@ -475,7 +476,7 @@ def _check_markdown_schema(garden_dir: pathlib.Path) -> CheckResult:
         check_id="lint.markdown_schema",
         status="PASS",
         summary=(
-            f"{len(report.checked_files)} governed Markdown docs pass 9-type schema "
+            f"{len(report.checked_files)} governed Markdown docs pass 10-type schema "
             f"(preserved {len(report.skipped_legacy)} legacy snapshots)"
         ),
     )

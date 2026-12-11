@@ -72,11 +72,13 @@
 | 상시 정본 | [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md) | 30개 저장소 통합 할 일 · 아키텍처 분기점 · 3×3 매트릭스 · 실측 Record (SSOT) |
 | 상시 정본 | [`GITHUB_PROFILE_README.md`](./GITHUB_PROFILE_README.md) | `github.com/coralstay` 프로필 대문 미러 원고 |
 | 상시 정본 | [`CLAUDE_HANDOFF.md`](./CLAUDE_HANDOFF.md) | `owner: claude` / `claude-other` 저장소 인계서 및 커밋 기준 상태 표 |
+| 상시 정본 | [`TECH_STACK_CATALOG.md`](./TECH_STACK_CATALOG.md) | 워크스페이스 · `github-gardenning` 런타임·라이브러리 통합 카탈로그 (`PURL` · CycloneDX · 선택 이유) |
 | 상시 정본 | [`WORKSPACE_TREE_MAP.md`](./WORKSPACE_TREE_MAP.md) | `maps/00~06` 단일 통합 지도 (시점 고정 스냅샷 합본) |
 | Python 패키지 | [`metrics/`](./metrics/) | Python 표준 라이브러리 모듈 `11개` |
 | Python 패키지 | [`garden/`](./garden/) | Python 표준 라이브러리 모듈 `11개` |
+| Python 패키지 | [`stack/`](./stack/) | Python 표준 라이브러리 모듈 `7개` |
 | Python 패키지 | [`scripts/`](./scripts/) | Python 표준 라이브러리 모듈 `2개` |
-| Python 패키지 | [`tests/`](./tests/) | Python 표준 라이브러리 모듈 `7개` |
+| Python 패키지 | [`tests/`](./tests/) | Python 표준 라이브러리 모듈 `8개` |
 | 가드닝 할 일 큐 | [`todo/README.md`](./todo/README.md) | 총 `2건` (`open 2건` · `requirements-engineering`/`Backlog.md` 분리 운영) |
 | 운영 런북 | [`runbooks/`](./runbooks/) | 총 `1건` ([`ci-operations.md`](./runbooks/ci-operations.md)) |
 | 학술 근거 색인 | [`ref/README.md`](./ref/README.md) | `3×3` 매트릭스 · DORA · 에이전트 하네스 근거 문헌 색인 *(PDF는 `.gitignore` 격리)* |
@@ -103,8 +105,8 @@
 
 ### 파일 네이밍
 - **분석·사유·결정 마크다운 (9종 스키마 강제)**: `garden new <decision|note|prompt|retrospective|runbook|todo|reference> <slug>`로 표준 프론트매터·필수 섹션 생성 (`2026-12-12` 이전 노트 6편·`maps/`·`prompt-methods/`는 `L1` 보존)
-- **상시 갱신 정본 (`AUTO` 마커 관리)**: [`README.md`](./README.md), [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md), [`CLAUDE_HANDOFF.md`](./CLAUDE_HANDOFF.md), [`todo/README.md`](./todo/README.md)
-- **운영 런북 · 가드닝 할 일 큐**: [`runbooks/ci-operations.md`](./runbooks/ci-operations.md) (`runbooks/<slug>.md`) · [`todo/`](./todo/README.md) (`todo/NNN-<slug>.md`)
+- **상시 갱신 정본 (`AUTO` 마커 관리)**: [`README.md`](./README.md), [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md), [`CLAUDE_HANDOFF.md`](./CLAUDE_HANDOFF.md), [`TECH_STACK_CATALOG.md`](./TECH_STACK_CATALOG.md), [`todo/README.md`](./todo/README.md)
+- **운영 런북 · 기술 스택 카드 · 할 일 큐**: [`runbooks/ci-operations.md`](./runbooks/ci-operations.md) (`runbooks/<slug>.md`) · [`catalog/tech-stack/`](./TECH_STACK_CATALOG.md) (`doc_type: tech-stack` · CycloneDX `1.6` SBOM) · [`todo/`](./todo/README.md) (`todo/NNN-<slug>.md`)
 - **프로필 미러 원고 (`SHA-256` 일치 검증)**: [`GITHUB_PROFILE_README.md`](./GITHUB_PROFILE_README.md) ↔ `~/githubs/.github-profile/README.md`
 - **자동 생성 SVG 배지 (`badges.drift` 검증)**: [`badges/repos.svg`](./badges/repos.svg), [`badges/archive.svg`](./badges/archive.svg) *(수동 배지 `runtime.svg`·`languages.svg`는 고정)*
 - **기준 스냅샷 · CI/CD · 거버넌스**: `snapshots/baseline.json` · [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) · [`.github/workflows/pages.yml`](./.github/workflows/pages.yml) · [`.github/dependabot.yml`](./.github/dependabot.yml) · [`2026-12-12-ci-cd-and-markdown-governance-decision.md`](./2026-12-12-ci-cd-and-markdown-governance-decision.md)
@@ -131,7 +133,8 @@
 
 ### 통합 `garden` CLI 명령어 (권장)
 ```sh
-garden new decision my-adr --title "제목"  # 9종 마크다운 스키마 템플릿 생성 (decision/note/prompt/retrospective/runbook/todo/reference)
+garden new decision my-adr --title "제목"  # 10종 마크다운 스키마 템플릿 생성 (decision/note/prompt/retrospective/runbook/todo/reference/tech-stack)
+garden stack --enrich --sync              # 29개 저장소(github-gardenning 포함) 런타임·라이브러리 수집 + deps.dev 보강 + CycloneDX 1.6 SBOM·카탈로그 갱신
 garden verify --with-linters              # 프로필 미러 + SVG 배지 + AUTO 2회 멱등 → 로컬/UTC check(8종) → 테스트 → ruff/source-header/cli-audit/vulture/gitleaks/actionlint
 garden verify --check-only --json         # 파일 수정 없이 검증만 수행하고 순수 JSON 리포트 출력
 garden sync --dry-run --json              # 디스크 변경 없이 갱신 대상 미리보기 (--no-profile-mirror · --no-badges · --update-baseline 지원)

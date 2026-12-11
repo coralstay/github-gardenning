@@ -26,9 +26,11 @@ on:
       - "garden-cli.py"
       - "garden/**"
       - "metrics/**"
+      - "stack/**"
       - "scripts/**"
       - "tests/**"
       - "snapshots/baseline.json"
+      - "snapshots/deps-*.json"
       - "badges/**"
       - "pyproject.toml"
       - ".tool-versions"
@@ -37,7 +39,9 @@ on:
       - "README.md"
       - "PROJECT_LIMITS_AND_IDEAS.md"
       - "CLAUDE_HANDOFF.md"
+      - "TECH_STACK_CATALOG.md"
       - "GITHUB_PROFILE_README.md"
+      - "catalog/**"
       - "ref/**"
       - "runbooks/**"
       - "todo/**"
@@ -48,9 +52,11 @@ on:
       - "garden-cli.py"
       - "garden/**"
       - "metrics/**"
+      - "stack/**"
       - "scripts/**"
       - "tests/**"
       - "snapshots/baseline.json"
+      - "snapshots/deps-*.json"
       - "badges/**"
       - "pyproject.toml"
       - ".tool-versions"
@@ -59,7 +65,9 @@ on:
       - "README.md"
       - "PROJECT_LIMITS_AND_IDEAS.md"
       - "CLAUDE_HANDOFF.md"
+      - "TECH_STACK_CATALOG.md"
       - "GITHUB_PROFILE_README.md"
+      - "catalog/**"
       - "ref/**"
       - "runbooks/**"
       - "todo/**"
@@ -92,13 +100,13 @@ jobs:
         run: python3 -m pip install --quiet ruff mypy vulture
 
       - name: Run ruff PEP 8/257/585/604 check
-        run: ruff check garden-cli.py metrics garden scripts tests
+        run: ruff check garden-cli.py metrics garden stack scripts tests
 
       - name: Run mypy static type check (PEP 484)
-        run: mypy garden-cli.py metrics garden scripts tests
+        run: mypy garden-cli.py metrics garden stack scripts tests
 
       - name: Run vulture dead-code check
-        run: vulture --min-confidence 80 garden-cli.py metrics garden scripts tests
+        run: vulture --min-confidence 80 garden-cli.py metrics garden stack scripts tests
 
       - name: Agent reward-hacking and quarantine guardrail
         run: |
@@ -119,7 +127,7 @@ jobs:
           noqa_count = 0
           type_ignore_count = 0
           py_files = [root / "garden-cli.py"]
-          for d in ("metrics", "garden", "scripts", "tests"):
+          for d in ("metrics", "garden", "stack", "scripts", "tests"):
               py_files.extend(sorted((root / d).rglob("*.py")))
           for p in py_files:
               txt = p.read_text(encoding="utf-8")
@@ -175,7 +183,7 @@ jobs:
       - name: Report Python runtime and compile check
         run: |
           python3 --version
-          python3 -m py_compile garden-cli.py metrics/*.py metrics/collectors/*.py garden/*.py scripts/*.py tests/*.py
+          python3 -m py_compile garden-cli.py metrics/*.py metrics/collectors/*.py garden/*.py stack/*.py scripts/*.py tests/*.py
 
       - name: Offline replay, Markdown schema, TZ invariance & Pages dry-build
         env:
@@ -191,12 +199,13 @@ jobs:
           diff -u /tmp/ci-artifacts/check-local.json /tmp/ci-artifacts/check-utc.json
           ./garden-cli.py diff --base snapshots/baseline.json --target snapshots/baseline.json --json --fail-on-regression > /tmp/ci-artifacts/diff.json
           ./garden-cli.py build-site --from-snapshot snapshots/baseline.json --out /tmp/ci-site --json > /tmp/ci-artifacts/site.json
+          ./garden-cli.py stack --local-only --format cyclonedx > /tmp/ci-artifacts/sbom-local.json
 
-      - name: Run fast unit, Markdown schema, CLI contract & reconciler tests
+      - name: Run fast unit, Markdown schema, stack, CLI contract & reconciler tests
         env:
           NO_COLOR: "1"
         run: |
-          python3 -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_cli_contract tests.test_reconcile -v
+          python3 -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile -v
 
       - name: Publish Step Summary for humans and agents
         if: always()

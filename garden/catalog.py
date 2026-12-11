@@ -595,6 +595,7 @@ def collect_garden_catalog(
         "PROJECT_LIMITS_AND_IDEAS.md",
         "GITHUB_PROFILE_README.md",
         "CLAUDE_HANDOFF.md",
+        "TECH_STACK_CATALOG.md",
         "WORKSPACE_TREE_MAP.md",
     )
     living_docs: list[tuple[str, int]] = []
@@ -615,7 +616,7 @@ def collect_garden_catalog(
     )
 
     pkg_counts: list[tuple[str, int]] = []
-    for pkg_name in ("metrics", "garden", "scripts", "tests"):
+    for pkg_name in ("metrics", "garden", "stack", "scripts", "tests"):
         pdir = garden_dir / pkg_name
         if pdir.is_dir():
             py_cnt = sum(

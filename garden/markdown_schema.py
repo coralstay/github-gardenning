@@ -35,6 +35,7 @@ CREATABLE_DOC_TYPES: tuple[str, ...] = (
     "runbook",
     "todo",
     "reference",
+    "tech-stack",
 )
 
 ALL_DOC_TYPES: tuple[str, ...] = (
@@ -48,6 +49,7 @@ LIVING_DOC_PATHS: frozenset[str] = frozenset(
         "README.md",
         "PROJECT_LIMITS_AND_IDEAS.md",
         "CLAUDE_HANDOFF.md",
+        "TECH_STACK_CATALOG.md",
         "todo/README.md",
     }
 )
@@ -60,9 +62,14 @@ STATUS_ENUMS: dict[str, frozenset[str]] = {
     "runbook": frozenset({"draft", "active", "deprecated"}),
     "todo": frozenset({"open", "in_progress", "done", "dropped"}),
     "reference": frozenset({"draft", "active", "archived"}),
+    "tech-stack": frozenset({"active", "deprecated", "retired"}),
 }
 
 TODO_PRIORITIES: frozenset[str] = frozenset({"high", "medium", "low"})
+TECH_STACK_RADAR_RINGS: frozenset[str] = frozenset({"adopt", "trial", "assess", "hold"})
+TECH_STACK_CATEGORIES: frozenset[str] = frozenset(
+    {"runtime", "language", "framework", "library", "cli", "infra", "container", "ci-tool"}
+)
 
 REQUIRED_H2_PATTERNS: dict[str, tuple[tuple[str, re.Pattern[str]], ...]] = {
     "decision": (
@@ -102,12 +109,19 @@ REQUIRED_H2_PATTERNS: dict[str, tuple[tuple[str, re.Pattern[str]], ...]] = {
         ("Limit (경계 및 한계)", re.compile(r"한계|경계|limit", re.IGNORECASE)),
     ),
     "reference": (),
+    "tech-stack": (
+        ("핵심 기능 및 특징 (Features)", re.compile(r"핵심\s*기능|특징|features", re.IGNORECASE)),
+        ("선택 이유 및 대안 (Why)", re.compile(r"선택\s*이유|대안|why", re.IGNORECASE)),
+        ("트레이드오프 및 한계 (Trade-offs & Limits)", re.compile(r"트레이드오프|한계|trade-?off|limit", re.IGNORECASE)),
+        ("업데이트·버전 정책 (Update Policy)", re.compile(r"업데이트|버전\s*정책|update", re.IGNORECASE)),
+    ),
 }
 
 _DATED_ROOT_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-([a-z0-9][a-z0-9-]*)\.md$")
 _TODO_CARD_RE = re.compile(r"^todo/(\d{3})-([a-z0-9][a-z0-9-]*)\.md$")
 _RUNBOOK_RE = re.compile(r"^runbooks/([a-z0-9][a-z0-9-]*)\.md$")
 _REFERENCE_RE = re.compile(r"^ref/([A-Za-z0-9][A-Za-z0-9._-]*)\.md$")
+_TECH_STACK_RE = re.compile(r"^catalog/tech-stack/([a-z0-9][a-z0-9-]*)\.md$")
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 _INLINE_CODE_RE = re.compile(r"(`+)(?:(?!\1).)*?\1")
@@ -243,6 +257,8 @@ def classify_document(
         return "todo"
     if _RUNBOOK_RE.match(norm):
         return "runbook"
+    if _TECH_STACK_RE.match(norm):
+        return "tech-stack"
     if _REFERENCE_RE.match(norm):
         return "reference"
     m_dated = _DATED_ROOT_RE.match(norm)
@@ -521,6 +537,33 @@ def validate_markdown_document(
     elif doc_type == "runbook":
         if not _meta_non_empty(meta, "owner"):
             violations.append(SchemaViolation(norm, 1, "fm.required", "missing required frontmatter key `owner`"))
+    elif doc_type == "tech-stack":
+        if not (_meta_non_empty(meta, "purls") or _meta_non_empty(meta, "purl")):
+            violations.append(
+                SchemaViolation(norm, 1, "fm.required", "missing required frontmatter key `purls` (or `purl`)")
+            )
+        for req_key in ("name", "category", "radar_ring", "docs_url"):
+            if not _meta_non_empty(meta, req_key):
+                violations.append(
+                    SchemaViolation(norm, 1, "fm.required", f"missing required frontmatter key `{req_key}`")
+                )
+        ring = meta.get("radar_ring")
+        if isinstance(ring, str) and ring and ring not in TECH_STACK_RADAR_RINGS:
+            violations.append(
+                SchemaViolation(norm, 1, "fm.radar_ring", f"invalid radar_ring `{ring}` (allowed: adopt, trial, assess, hold)")
+            )
+        cat = meta.get("category")
+        if isinstance(cat, str) and cat and cat not in TECH_STACK_CATEGORIES:
+            allowed_cats = ", ".join(sorted(TECH_STACK_CATEGORIES))
+            violations.append(
+                SchemaViolation(norm, 1, "fm.category", f"invalid category `{cat}` (allowed: {allowed_cats})")
+            )
+        for url_key in ("docs_url", "github_url"):
+            uval = meta.get(url_key)
+            if isinstance(uval, str) and uval and not uval.startswith(("http://", "https://")):
+                violations.append(
+                    SchemaViolation(norm, 1, "fm.url", f"`{url_key}` must start with https:// (got {uval!r})")
+                )
     elif doc_type == "todo":
         for req_key in ("id", "priority", "owner", "target_repo"):
             if not _meta_non_empty(meta, req_key):
@@ -590,7 +633,7 @@ def validate_repository_markdown(
             candidates.append(p.name)
 
     # Governed subdirectories
-    for sub in ("todo", "runbooks", "ref", "prompt-methods"):
+    for sub in ("todo", "runbooks", "ref", "prompt-methods", "catalog/tech-stack"):
         sdir = garden_dir / sub
         if not sdir.is_dir():
             continue
@@ -641,6 +684,11 @@ def scaffold_markdown_document(
     priority: str = "medium",
     created_date: str | None = None,
     garden_dir: pathlib.Path | None = None,
+    purls: tuple[str, ...] = (),
+    category: str = "library",
+    radar_ring: str = "adopt",
+    docs_url: str = "https://example.org/docs",
+    github_url: str = "",
 ) -> tuple[str, str]:
     """Generate a schema-compliant `(rel_path, content)` pair for `garden new <type> <slug>`."""
     if doc_type not in CREATABLE_DOC_TYPES:
@@ -812,6 +860,44 @@ def scaffold_markdown_document(
             "- 완료 판정 테스트와 검증 명령을 기록합니다.\n\n"
             "## 4. 경계 및 한계 (`Limit`)\n\n"
             "- 의도적 비목표와 감수하는 한계를 기록합니다.\n"
+        )
+        return rel_path, content
+
+    if doc_type == "tech-stack":
+        if category not in TECH_STACK_CATEGORIES:
+            allowed_cats = ", ".join(sorted(TECH_STACK_CATEGORIES))
+            raise ValueError(f"invalid category `{category}` (allowed: {allowed_cats})")
+        if radar_ring not in TECH_STACK_RADAR_RINGS:
+            raise ValueError(f"invalid radar_ring `{radar_ring}` (allowed: adopt, trial, assess, hold)")
+        eff_purls = purls or (f"pkg:pypi/{norm_slug}",)
+        purls_yaml = "[" + ", ".join(eff_purls) + "]"
+        rel_path = f"catalog/tech-stack/{norm_slug}.md"
+        gh_line = f"github_url: {github_url}\n" if github_url else ""
+        links_md = f"[공식 문서]({docs_url})" + (f" · [GitHub 원본]({github_url})" if github_url else "")
+        content = (
+            "---\n"
+            "doc_type: tech-stack\n"
+            f"purls: {purls_yaml}\n"
+            f"name: {eff_title}\n"
+            f"title: {eff_title}\n"
+            f"category: {category}\n"
+            f"radar_ring: {radar_ring}\n"
+            "status: active\n"
+            f"docs_url: {docs_url}\n"
+            f"{gh_line}"
+            f"created_date: '{date_str}'\n"
+            f"updated_date: '{date_str}'\n"
+            "---\n\n"
+            f"# {eff_title}\n\n"
+            f"- **카테고리**: `{category}` · **레이더**: `{radar_ring}` · **공식 링크**: {links_md}\n\n"
+            "## 1. 핵심 기능 및 특징 (Features)\n\n"
+            "- 이 런타임/라이브러리가 제공하는 핵심 기능과 기술적 특징을 요약합니다.\n\n"
+            "## 2. 선택 이유 및 대안 비교 (Why)\n\n"
+            "- 어떤 대안과 비교했고 왜 이 도구를 채택했는지 기록합니다.\n\n"
+            "## 3. 트레이드오프 및 한계 (Trade-offs & Limits)\n\n"
+            "- 도입으로 감수하는 제약·복잡도·한계를 명시합니다.\n\n"
+            "## 4. 업데이트 · 버전 정책 (Update Policy)\n\n"
+            "- 버전 고정 위치(`.tool-versions` / `pyproject.toml` / `Dependabot`)와 갱신 주기를 기록합니다.\n"
         )
         return rel_path, content
 
