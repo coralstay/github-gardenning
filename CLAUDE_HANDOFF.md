@@ -21,7 +21,7 @@
 ## 실시간 비-`antigravity` 담당 저장소 현황 (자동 수집)
 
 <!-- AUTO:BEGIN HANDOFF_LIVE_STATUS -->
-> **실시간 읽기 전용 상태 (`2026-12-11 15:39 +0900`)** — `repos.tsv`에서 `owner != antigravity` 저장소의 브랜치·워킹트리·`backlog/drafts/`를 자동 수집합니다.
+> **실시간 읽기 전용 상태 (`2026-12-11 16:05 +0900`)** — `repos.tsv`에서 `owner != antigravity` 저장소의 브랜치·워킹트리·`backlog/drafts/`를 자동 수집합니다.
 
 | 담당 | 저장소 | 현재 브랜치 | 미커밋 변경 | 대기 `backlog/drafts/` |
 | :---: | :--- | :--- | :---: | :--- |
