@@ -836,10 +836,11 @@ class TestGardenPipeline(unittest.TestCase):
         sec_policy = repo_root / ".github" / "SECURITY.md"
         codeowners = repo_root / ".github" / "CODEOWNERS"
         pr_tpl = repo_root / ".github" / "PULL_REQUEST_TEMPLATE.md"
+        gate_ref = repo_root / "ref" / "CI_CD_GATE_REFERENCE.md"
         decision_doc = repo_root / "2026-12-12-ci-cd-and-markdown-governance-decision.md"
         runbook_doc = repo_root / "runbooks" / "ci-operations.md"
 
-        for p in (ci_path, pages_path, sec_path, dep_path, sec_policy, codeowners, pr_tpl, decision_doc, runbook_doc):
+        for p in (ci_path, pages_path, sec_path, dep_path, sec_policy, codeowners, pr_tpl, gate_ref, decision_doc, runbook_doc):
             self.assertTrue(p.is_file(), f"missing required governance file: {p}")
 
         ci_text = ci_path.read_text(encoding="utf-8")

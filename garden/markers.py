@@ -24,7 +24,7 @@ from metrics.renderer import render_markdown as render_metrics_markdown
 
 BEGIN_RE = re.compile(r"^\s*<!--\s*AUTO:BEGIN\s+([A-Z0-9_:-]+)\s*-->\s*$")
 END_RE = re.compile(r"^\s*<!--\s*AUTO:END\s+([A-Z0-9_:-]+)\s*-->\s*$")
-_FENCE_OPEN_RE = re.compile(r"^(?:\s*>\s*)*\s*(`{3,}|~{3,})(.*)$")
+_FENCE_OPEN_RE = re.compile(r"^[ \t>]*(`{3,}|~{3,})(.*)$")
 
 LIVING_DOC_ROLES: dict[str, str] = {
     "README.md": "운영 헌장 · 통합 인덱스 · 자동 동기화 게이트 안내",

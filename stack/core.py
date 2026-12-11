@@ -53,6 +53,13 @@ def canonical_package_id(purl: str) -> str:
     return base.lower()
 
 
+def _is_github_http_url(url: str) -> bool:
+    lower = url.strip().lower()
+    return lower.startswith(
+        ("https://github.com/", "http://github.com/", "https://www.github.com/", "http://www.github.com/")
+    )
+
+
 def _derive_github_url(canonical_id: str) -> str | None:
     if canonical_id.startswith("pkg:github/"):
         parts = canonical_id[len("pkg:github/") :].split("/")
@@ -146,7 +153,7 @@ def join_stack_report(
             github_url = (
                 (rationale.github_url if (rationale and rationale.github_url) else None)
                 or (enrich.github_url if (enrich and enrich.github_url) else None)
-                or (fact_url if (fact_url and "github.com/" in fact_url) else None)
+                or (fact_url if (fact_url and _is_github_http_url(fact_url)) else None)
                 or derived_gh
             )
 

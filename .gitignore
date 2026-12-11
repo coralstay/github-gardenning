@@ -15,5 +15,6 @@ _site/
 ref/*
 !ref/README.md
 !ref/PEP_REFERENCE.md
+!ref/CI_CD_GATE_REFERENCE.md
 *.pdf
 *.epub

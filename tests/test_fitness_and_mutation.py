@@ -38,6 +38,7 @@ STRICT_PURE_MODULES = (
     "metrics/models.py",
     "garden/markers.py",
     "garden/badges.py",
+    "garden/gate_audit_core.py",
 )
 
 # Pure parsers, renderers, validators, and diff engines: ZERO subprocess or network imports.

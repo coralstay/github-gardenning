@@ -66,6 +66,16 @@ garden build-site --from-snapshot snapshots/baseline.json --out _site --json
 launchctl load ~/Library/LaunchAgents/com.coralstay.github-gardenning.reconcile.plist
 ```
 
+### 2.5 CI/CD 게이트 태세(`G1`~`G12`) 및 누출(`E1`~`E8`) 정량 계측
+
+```sh
+# 1) 오프라인 결정론 감사 (CI fast-gate와 동일, 네트워크 0)
+garden gate-audit --from-snapshot snapshots/baseline.json --fail-on-posture-breach
+
+# 2) 원격 GitHub 텔레메트리(MTTR·Flaky·CodeQL·Scorecard·Pages HTTP 200) + 로컬 도구 통합 실측
+garden gate-audit --online --with-tools --format markdown
+```
+
 ## 3. 성공 판정 기준 (Verify)
 
 - `garden verify --check-only --with-linters` 종료 코드 `0` (`8/8` 체크 `PASS`, `ALL STAGES PASSED`)

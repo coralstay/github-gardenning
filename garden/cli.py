@@ -47,6 +47,8 @@ from garden.diff import (
     render_diff_json,
     render_diff_markdown,
 )
+from garden.gate_audit import run_gate_audit
+from garden.gate_audit_core import render_gate_audit_json, render_gate_audit_markdown
 from garden.markdown_schema import (
     CREATABLE_DOC_TYPES,
     TECH_STACK_CATEGORIES,
@@ -416,6 +418,7 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
         f"  {prog} diff --json                       Compare baseline snapshot vs current metrics\n"
         f"  {prog} build-site --from-snapshot snapshots/baseline.json --out _site\n"
         f"  {prog} stack --sync                      Collect ~/githubs + garden runtimes/libs & update SBOM/catalog\n"
+        f"  {prog} gate-audit --online               Measure G1-G12 posture & E1-E8 escape/MTTR/CodeQL telemetry\n"
         f"  {prog} verify --with-linters             Run 5-stage sync, idempotency, TZ, tests & lints\n"
         f"  {prog} metrics --json                    Emit 3x3 matrix + 3-pillar + MANIFEST JSON\n"
         f"  {prog} report --format markdown          Print unified workspace observation report\n"
@@ -713,6 +716,57 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
     p_site.add_argument("--dry-run", action="store_true", help="List planned output files without writing")
     p_site.add_argument("--json", action="store_true", help="Emit canonical JSON summary on stdout")
 
+    p_gate = sub.add_parser(
+        "gate-audit",
+        help="Measure G1-G12 CI/CD defense posture and E1-E8 gate escape telemetry",
+        description=(
+            "Quantitatively score CI/CD defense gates (G1-G12) and breach/escape signals "
+            "(Q_fix, closed-loop fix %, unsigned commits, optional gh MTTR/Flaky/CodeQL & local tools)."
+        ),
+        epilog=(
+            "Examples:\n"
+            f"  {prog} gate-audit --from-snapshot snapshots/baseline.json --fail-on-posture-breach\n"
+            f"  {prog} gate-audit --online --with-tools --format markdown\n"
+            f"  {prog} gate-audit --json\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    _add_common_args(p_gate)
+    p_gate.add_argument("--days", type=int, default=30, help="Git history escape lookback window in days (default: 30)")
+    p_gate.add_argument(
+        "--coverage-json",
+        type=pathlib.Path,
+        default=None,
+        help="Optional coverage.py JSON report path to verify measured >= 80%% coverage",
+    )
+    p_gate.add_argument(
+        "--online",
+        action="store_true",
+        help="Opt-in remote telemetry via gh CLI (MTTR, Flaky, CodeQL, Scorecard) and live Pages HTTPS probe",
+    )
+    p_gate.add_argument(
+        "--with-tools",
+        action="store_true",
+        help="Also execute available local static/security tools (ruff, mypy, vulture, zizmor, actionlint, gitleaks)",
+    )
+    p_gate.add_argument(
+        "--format",
+        choices=("markdown", "json"),
+        default="markdown",
+        help="Output format (default: markdown)",
+    )
+    p_gate.add_argument("--json", action="store_true", help="Shorthand for --format json")
+    p_gate.add_argument(
+        "--fail-on-posture-breach",
+        action="store_true",
+        help="Return exit code 1 if any G1-G12 defense posture gate or orchestrated tool probe fails",
+    )
+    p_gate.add_argument(
+        "--fail-on-escape",
+        action="store_true",
+        help="Return exit code 1 if overall verdict is BREACH (including Q_fix>25%%, flaky, high CodeQL, unsigned)",
+    )
+
     return parser
 
 
@@ -743,7 +797,37 @@ def _validate_args(args: argparse.Namespace) -> str | None:
                 target=args.as_of,
                 fix="Use ISO-8601 with timezone, e.g. `--as-of 2026-12-11T15:30:00+09:00`.",
             )
+    if args.command == "gate-audit" and args.days <= 0:
+        return format_actionable_error(
+            f"--days must be a positive integer (got {args.days!r})",
+            fix="Pass a positive day window such as `--days 30`.",
+        )
     return None
+
+
+def _cmd_gate_audit(args: argparse.Namespace) -> int:
+    as_of = parse_as_of(args.as_of) if args.as_of else None
+    report = run_gate_audit(
+        garden_dir=args.garden_dir,
+        workspace_dir=args.workspace,
+        from_snapshot=args.from_snapshot,
+        coverage_json=args.coverage_json,
+        window_days=args.days,
+        as_of=as_of,
+        online=args.online,
+        with_tools=args.with_tools,
+        timeout=args.timeout,
+    )
+    use_json = args.json or args.format == "json"
+    sys.stdout.write(render_gate_audit_json(report) if use_json else render_gate_audit_markdown(report))
+    if args.fail_on_escape and report.verdict == "BREACH":
+        return 1
+    if args.fail_on_posture_breach:
+        posture_failed = any(c.status == "FAIL" for c in report.checks)
+        tools_failed = any(p.status == "FAIL" for p in report.tool_probes)
+        if posture_failed or tools_failed:
+            return 1
+    return 0
 
 
 def _cmd_new(args: argparse.Namespace) -> int:
@@ -1200,6 +1284,7 @@ def main(argv: Sequence[str] | None = None, prog: str = TOOL_NAME) -> int:
     direct_handlers = {
         "new": _cmd_new,
         "stack": _cmd_stack,
+        "gate-audit": _cmd_gate_audit,
         "verify": _cmd_verify,
         "metrics": _cmd_metrics,
         "diff": _cmd_diff,

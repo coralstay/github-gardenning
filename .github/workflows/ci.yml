@@ -233,16 +233,18 @@ jobs:
         env:
           NO_COLOR: "1"
         run: |
-          coverage run --source=garden,metrics,stack -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile tests.test_fitness_and_mutation -v
+          coverage run --source=garden,metrics,stack -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile tests.test_fitness_and_mutation tests.test_gate_audit -v
           coverage report -m --fail-under=80
           coverage json -o /tmp/ci-artifacts/coverage.json
+          ./garden-cli.py gate-audit --from-snapshot snapshots/baseline.json --coverage-json /tmp/ci-artifacts/coverage.json --fail-on-posture-breach --json > /tmp/ci-artifacts/gate-audit.json
 
       - name: Run fast unit, fitness, mutation, schema, stack, CLI & reconciler tests (pure stdlib on 3.9)
         if: matrix.slug != 'py-pinned'
         env:
           NO_COLOR: "1"
         run: |
-          python3 -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile tests.test_fitness_and_mutation -v
+          python3 -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile tests.test_fitness_and_mutation tests.test_gate_audit -v
+          ./garden-cli.py gate-audit --from-snapshot snapshots/baseline.json --fail-on-posture-breach --json > /tmp/ci-artifacts/gate-audit.json
 
       - name: Publish Step Summary for humans and agents
         if: always()
@@ -293,6 +295,21 @@ jobs:
               )
               with open(summary_path, "a", encoding="utf-8") as fh:
                   fh.write("\n".join(clines) + "\n")
+
+          ga_file = pathlib.Path("/tmp/ci-artifacts/gate-audit.json")
+          if summary_path and ga_file.is_file():
+              ga = json.loads(ga_file.read_text(encoding="utf-8"))
+              esc = ga.get("escape", {})
+              glines = [
+                  "",
+                  f"### Gate Audit Scorecard (`{ga.get('verdict', 'UNKNOWN')}` · Posture `{ga.get('posture_passed')}/{ga.get('posture_total')}`)",
+                  "",
+                  f"- **Q_fix (30d)**: `{esc.get('q_fix_pct')}%` (`{esc.get('fix_commits')}/{esc.get('work_commits')}`, `{esc.get('quality_status')}`)",
+                  f"- **Closed-Loop Fix Rate**: `{esc.get('closed_loop_fix_rate_pct')}%` (`{esc.get('closed_loop_fixes')}/{esc.get('fix_commits')}` paired w/ `tests/` or `.github/`)",
+                  f"- **Unsigned Commits**: `{esc.get('unsigned_commits')}` · **Gate Config Touches**: `{len(esc.get('gate_change_commits', []))}`",
+              ]
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(glines) + "\n")
           PY
 
       - name: Upload structured JSON report artifact (Agent Self-Annealing)

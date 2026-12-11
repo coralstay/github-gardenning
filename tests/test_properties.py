@@ -933,6 +933,78 @@ class PropertyInvariantTests(unittest.TestCase):
             self.assertEqual(r1.to_cyclonedx_dict(), r2.to_cyclonedx_dict())
             self.assertEqual(r1.curated_count + r1.uncurated_count, r1.total_entries)
 
+    def test_18_gate_audit_escape_and_mttr_order_invariance_and_bounds(self) -> None:
+        from garden.gate_audit_core import (
+            CommitEvent,
+            WorkflowRunRecord,
+            compute_escape_metrics,
+            compute_remote_run_metrics,
+        )
+
+        rng = random.Random(2026121218)
+        subjects = (
+            "feat(ci): add check",
+            "fix(cli): fix bug",
+            "revert: undo broken patch",
+            "docs(sync): refresh baseline",
+            "Merge pull request #9 from main",
+            "refactor(core): simplify",
+        )
+        file_pools = (
+            ("garden/cli.py",),
+            ("garden/cli.py", "tests/test_cli_contract.py"),
+            (".github/workflows/ci.yml",),
+            ("README.md",),
+        )
+        for _ in range(100):
+            n = rng.randint(1, 20)
+            events = [
+                CommitEvent(
+                    sha=f"{i:07x}",
+                    timestamp_iso=f"2026-12-12T{i % 24:02d}:00:00Z",
+                    subject=rng.choice(subjects),
+                    sig_status=rng.choice(("G", "G", "G", "N")),
+                    changed_files=rng.choice(file_pools),
+                )
+                for i in range(n)
+            ]
+            shuffled = list(events)
+            rng.shuffle(shuffled)
+            e1 = compute_escape_metrics(events)
+            e2 = compute_escape_metrics(shuffled)
+            self.assertEqual(e1.work_commits, e2.work_commits)
+            self.assertEqual(e1.fix_commits, e2.fix_commits)
+            self.assertEqual(e1.q_fix_pct, e2.q_fix_pct)
+            self.assertEqual(e1.closed_loop_fixes, e2.closed_loop_fixes)
+            self.assertEqual(e1.closed_loop_fix_rate_pct, e2.closed_loop_fix_rate_pct)
+            self.assertEqual(e1.unsigned_commits, e2.unsigned_commits)
+            self.assertLessEqual(e1.fix_commits, e1.work_commits)
+            self.assertLessEqual(e1.closed_loop_fixes, e1.fix_commits)
+            if e1.q_fix_pct is not None:
+                self.assertGreaterEqual(e1.q_fix_pct, 0.0)
+                self.assertLessEqual(e1.q_fix_pct, 100.0)
+
+            runs = [
+                WorkflowRunRecord(
+                    run_id=k + 1,
+                    workflow_name=rng.choice(("CI", "Pages")),
+                    status="completed",
+                    conclusion=rng.choice(("success", "failure")),
+                    attempt=rng.choice((1, 1, 2)),
+                    created_at=f"2026-12-12T00:{k:02d}:00Z",
+                    updated_at=f"2026-12-12T00:{k:02d}:30Z",
+                    head_sha=f"sha{k}",
+                )
+                for k in range(rng.randint(1, 12))
+            ]
+            runs_shuf = list(runs)
+            rng.shuffle(runs_shuf)
+            m1 = compute_remote_run_metrics(runs)
+            m2 = compute_remote_run_metrics(runs_shuf)
+            self.assertEqual(m1, m2)
+            if m1[4] is not None:
+                self.assertGreaterEqual(m1[4], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

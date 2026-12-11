@@ -44,3 +44,9 @@ updated_date: '2026-12-12'
 `github-gardenning`의 Python 3.9+ 표준 라이브러리 패키지·CLI가 준수하는 공식 PEP 14종 원문(`.rst`, 출처 [`python/peps`](https://github.com/python/peps))을 로컬 `ref/peps/`에 확보했고, 상세 규칙과 [`pyproject.toml`](../pyproject.toml) 강제 매핑은 **[`ref/PEP_REFERENCE.md`](./PEP_REFERENCE.md)** 에 정리했습니다.
 
 - **로컬 확보 목록**: `PEP 8` · `PEP 20` · `PEP 257` · `PEP 440` · `PEP 484` · `PEP 517` · `PEP 518` · `PEP 557` · `PEP 563` · `PEP 585` · `PEP 604` · `PEP 621` · `PEP 649` · `PEP 723` (전수 `SHA-256` 검증 완료, `.gitignore`의 `ref/*` 규칙으로 원문 `.rst`는 로컬 격리하고 [`ref/PEP_REFERENCE.md`](./PEP_REFERENCE.md)만 Git 추적)
+
+---
+
+## 4. CI/CD 게이트(`G1`~`G12`) · 누출 계측(`E1`~`E8`) 출처 및 측정 기준서
+
+`github-gardenning`의 `G1`~`G12` 방어 게이트와 "게이트가 언제 뚫렸는가?"를 정량 측정하는 `E1`~`E8` 누출·돌파 지표의 전체 출처(보유 도서 · 국제 표준 · 외부 핵심 서적 · Udacity/Udemy 커리큘럼 · GitHub/OWASP/OpenSSF/SLSA 공식 문서)와 `garden gate-audit` 측정 매핑은 **[`ref/CI_CD_GATE_REFERENCE.md`](./CI_CD_GATE_REFERENCE.md)** 에 통합 기록했습니다.

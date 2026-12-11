@@ -352,6 +352,11 @@ def _extract_default_version(versions: object) -> str | None:
     return None
 
 
+def _is_github_url(url: str) -> bool:
+    parsed = urllib.parse.urlsplit(url)
+    return parsed.scheme in ("http", "https") and parsed.hostname in ("github.com", "www.github.com")
+
+
 def _extract_version_links(ver_data: dict[str, object]) -> tuple[str | None, str | None, str | None]:
     docs_url: str | None = None
     github_url: str | None = None
@@ -368,7 +373,7 @@ def _extract_version_links(ver_data: dict[str, object]) -> tuple[str | None, str
             url = str(lnk.get("url", "")).strip()
             if not url.startswith(("http://", "https://")):
                 continue
-            if "github.com/" in url and github_url is None:
+            if _is_github_url(url) and github_url is None:
                 github_url = url.rstrip("/")
             elif label in ("DOCUMENTATION", "HOMEPAGE") and docs_url is None:
                 docs_url = url
@@ -426,7 +431,7 @@ def _pypi_fallback_lookup(pkg_name: str, timeout: float) -> EnrichmentRecord | N
             if not isinstance(v, str) or not v.startswith(("http://", "https://")):
                 continue
             kl = k.lower()
-            if "github.com/" in v and github_url is None:
+            if _is_github_url(v) and github_url is None:
                 github_url = v.rstrip("/")
             if any(tok in kl for tok in ("doc", "home")) and docs_url is None:
                 docs_url = v
