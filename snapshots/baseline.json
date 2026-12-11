@@ -14,15 +14,15 @@
       ],
       [
         "garden/",
-        9
+        11
       ],
       [
         "scripts/",
-        1
+        2
       ],
       [
         "tests/",
-        5
+        7
       ]
     ],
     "dated_notes": [
@@ -61,6 +61,12 @@
         "line_count": 47,
         "rel_path": "2026-12-10-ebpf-tracer-track-c-decision-and-sla-roadmap.md",
         "title": "eBPF Wire-to-Code Tracer 차기 아키텍처 설계 결정: 트랙 C 채택 및 국제 표준 기반 SLA 아젠다"
+      },
+      {
+        "date": "2026-12-12",
+        "line_count": 90,
+        "rel_path": "2026-12-12-ci-cd-and-markdown-governance-decision.md",
+        "title": "CI/CD 아키텍처 · 마크다운 9종 포맷 강제 · AI 에이전트 가드레일 설계 결정"
       }
     ],
     "handoff_states": [
@@ -227,7 +233,7 @@
     "root_living_docs": [
       [
         "README.md",
-        162
+        167
       ],
       [
         "PROJECT_LIMITS_AND_IDEAS.md",
@@ -245,6 +251,14 @@
         "WORKSPACE_TREE_MAP.md",
         7073
       ]
+    ],
+    "runbooks": [
+      {
+        "owner": "antigravity",
+        "rel_path": "runbooks/ci-operations.md",
+        "status": "active",
+        "title": "github-gardenning CI/CD · 마크다운 거버넌스 · G2-c 리컨실러 운영 런북"
+      }
     ],
     "todo_items": [
       {
@@ -912,7 +926,7 @@
       "traced_requests": 0,
       "verdict_fault_rate_pct": null
     },
-    "generated_at": "2026-12-12 01:49 +0900",
+    "generated_at": "2026-12-12 02:59 +0900",
     "hook_metrics": {
       "config_watch_records": 98,
       "context_hogs_records": 1616,
@@ -969,18 +983,18 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 51,
-        "commits_short": 50,
+        "commits_long": 52,
+        "commits_short": 51,
         "fix_long": 4,
         "last_commit_date": "2026-12-12",
         "name": "github-gardenning",
         "process_long": 0,
         "process_overhead_pct": 0.0,
-        "quality_fix_pct": 7.8,
+        "quality_fix_pct": 7.7,
         "scope": "global",
-        "total_commits": 51,
-        "work_long": 51,
-        "work_short": 50
+        "total_commits": 52,
+        "work_long": 52,
+        "work_short": 51
       },
       {
         "active_dates_long": [
