@@ -83,12 +83,12 @@ flowchart TD
 아래 표는 `garden sync`가 로컬 저장소와 로그에서 수집해 자동으로 채운 요약입니다.
 
 <!-- AUTO:BEGIN README_LIVE_SNAPSHOT -->
-> **자동 집계 스냅샷 (`2026-12-12 20:19 +0900`)** — `python3 -m garden sync` · 검증 `python3 -m garden check --strict-upstream`
+> **자동 집계 스냅샷 (`2026-12-12 21:18 +0900`)** — `python3 -m garden sync` · 검증 `python3 -m garden check --strict-upstream`
 
 | 관측 입력원 | 상태 | 핵심 실측 요약 |
 | :--- | :---: | :--- |
 | **워크스페이스 SSOT (`repos.tsv` · `bin/`)** | `live` | 총 **`30개` 저장소** (`~/githubs` 28 + 형제 2; 담당: `antigravity` 22 · `claude` 5 · `claude-other` 1) · `~/githubs/bin/` **`51종`** (자체 `12` · 외부 `39`) |
-| **기둥 A · `git log` (`metrics`)** | `live` | `30개` 저장소 · `30d` `929건` (실질 `423` · 절차 `54.5%` · 전역 `Q_fix=9.5%`) · `3×3` 경보 `4건` · 재작업 주의 `3건` |
+| **기둥 A · `git log` (`metrics`)** | `live` | `30개` 저장소 · `30d` `900건` (실질 `416` · 절차 `53.8%` · 전역 `Q_fix=9.6%`) · `3×3` 경보 `4건` · 재작업 주의 `3건` |
 | **기둥 B · Claude 훅 (`~/.claude/hooks-logs`)** | `partial` | 도구 실패율 `E_tool=2.26%` · 계획 위반 `V_plan=35.00%` · 초안 승격 `P_draft=72.38%` · 물리 차단 `B_hook=측정 불가` |
 | **기둥 C · eBPF 런타임 (`krayctl`)** | `not_connected` | `R_net=측정 불가` · `R_tail=측정 불가` · `R_verdict=측정 불가` (`traced=0`) |
 | **중앙 아카이브 (`~/central-docs/MANIFEST.json`)** | `live` | 수집 `1,933건` (비-혼입 `1,933` · `.md 1,644`) · 프롬프트 **`5,217건`** · L4 궤적 `63세션` · 민감정보 정화 `49,419건` |
@@ -180,8 +180,8 @@ garden check --from-snapshot snapshots/baseline.json --json
 | 상시 Record | [`TECH_STACK_CATALOG.md`](./TECH_STACK_CATALOG.md) | 29개 저장소의 런타임·라이브러리 기술 스택 Record (`PURL` · CycloneDX · 선택 이유) |
 | 상시 Record | [`WORKSPACE_TREE_MAP.md`](./WORKSPACE_TREE_MAP.md) | 워크스페이스 전체 지도 통합본 (`maps/00~06` 시점 고정 합본) |
 | Python 패키지 | [`metrics/`](./metrics/) | Python 표준 라이브러리 모듈 `11개` |
-| Python 패키지 | [`garden/`](./garden/) | Python 표준 라이브러리 모듈 `21개` |
-| Python 패키지 | [`stack/`](./stack/) | Python 표준 라이브러리 모듈 `7개` |
+| Python 패키지 | [`garden/`](./garden/) | Python 표준 라이브러리 모듈 `47개` |
+| Python 패키지 | [`stack/`](./stack/) | Python 표준 라이브러리 모듈 `13개` |
 | Python 패키지 | [`scripts/`](./scripts/) | Python 표준 라이브러리 모듈 `2개` |
 | Python 패키지 | [`tests/`](./tests/) | Python 표준 라이브러리 모듈 `11개` |
 | 가드닝 할 일 큐 | [`todo/README.md`](./todo/README.md) | 총 `3건` (`open 3건` · `requirements-engineering`/`Backlog.md` 분리 운영) |
@@ -202,6 +202,7 @@ garden check --from-snapshot snapshots/baseline.json --json
 | `2026-11-30` | [`2026-11-30-intentional-prompting-methods-and-evidence-map.md`](./2026-11-30-intentional-prompting-methods-and-evidence-map.md) | 전수 프롬프트(`4,552건`) 기반 LLM 활용 방법론 및 실물 증거 매핑표 | 70 |
 | `2026-12-10` | [`2026-12-10-ebpf-tracer-track-c-decision-and-sla-roadmap.md`](./2026-12-10-ebpf-tracer-track-c-decision-and-sla-roadmap.md) | eBPF Wire-to-Code Tracer 차기 아키텍처 설계 결정: 트랙 C 채택 및 국제 표준 기반 SLA 아젠다 | 47 |
 | `2026-12-12` | [`2026-12-12-ci-cd-and-markdown-governance-decision.md`](./2026-12-12-ci-cd-and-markdown-governance-decision.md) | CI/CD 아키텍처 · 마크다운 9종 포맷 강제 · AI 에이전트 가드레일 설계 결정 | 92 |
+| `2026-12-12` | [`2026-12-12-fcis-subpackages-and-code-size-hard-gates-decision.md`](./2026-12-12-fcis-subpackages-and-code-size-hard-gates-decision.md) | FCIS · 도메인 서브패키지 아키텍처 및 코드 크기·복잡도 5대 하드 게이트 결정 | 79 |
 <!-- AUTO:END README_GARDEN_INVENTORY -->
 
 </details>

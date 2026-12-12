@@ -14,11 +14,11 @@
       ],
       [
         "garden/",
-        21
+        47
       ],
       [
         "stack/",
-        7
+        13
       ],
       [
         "scripts/",
@@ -71,6 +71,12 @@
         "line_count": 92,
         "rel_path": "2026-12-12-ci-cd-and-markdown-governance-decision.md",
         "title": "CI/CD 아키텍처 · 마크다운 9종 포맷 강제 · AI 에이전트 가드레일 설계 결정"
+      },
+      {
+        "date": "2026-12-12",
+        "line_count": 79,
+        "rel_path": "2026-12-12-fcis-subpackages-and-code-size-hard-gates-decision.md",
+        "title": "FCIS · 도메인 서브패키지 아키텍처 및 코드 크기·복잡도 5대 하드 게이트 결정"
       }
     ],
     "handoff_states": [
@@ -237,7 +243,7 @@
     "root_living_docs": [
       [
         "README.md",
-        236
+        240
       ],
       [
         "METRICS_DESIGN.md",
@@ -672,7 +678,7 @@
         "cell_label": "성숙 · 보관 (안정)",
         "frequency_band": "slow",
         "is_warning": false,
-        "quality_status": "watch",
+        "quality_status": "low_sample",
         "repo_name": "coding-style-refactoring-principles",
         "scope": "vertical"
       },
@@ -947,7 +953,7 @@
       "traced_requests": 0,
       "verdict_fault_rate_pct": null
     },
-    "generated_at": "2026-12-12 20:19 +0900",
+    "generated_at": "2026-12-12 21:18 +0900",
     "hook_metrics": {
       "config_watch_records": 98,
       "context_hogs_records": 1616,
@@ -1004,18 +1010,18 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 68,
-        "commits_short": 67,
+        "commits_long": 69,
+        "commits_short": 68,
         "fix_long": 8,
         "last_commit_date": "2026-12-12",
         "name": "github-gardenning",
         "process_long": 0,
         "process_overhead_pct": 0.0,
-        "quality_fix_pct": 11.8,
+        "quality_fix_pct": 11.6,
         "scope": "global",
-        "total_commits": 68,
-        "work_long": 68,
-        "work_short": 67
+        "total_commits": 69,
+        "work_long": 69,
+        "work_short": 68
       },
       {
         "active_dates_long": [
@@ -1364,45 +1370,43 @@
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-17",
           "2026-11-26",
           "2026-11-29",
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 8,
+        "commits_long": 6,
         "commits_short": 3,
         "fix_long": 2,
         "last_commit_date": "2026-12-12",
         "name": "databases",
-        "process_long": 1,
-        "process_overhead_pct": 12.5,
-        "quality_fix_pct": 28.6,
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 33.3,
         "scope": "vertical",
         "total_commits": 13,
-        "work_long": 7,
+        "work_long": 6,
         "work_short": 3
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-17",
           "2026-11-26",
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 9,
+        "commits_long": 5,
         "commits_short": 3,
         "fix_long": 2,
         "last_commit_date": "2026-12-12",
         "name": "handcrafted-cpp",
-        "process_long": 2,
-        "process_overhead_pct": 22.2,
-        "quality_fix_pct": 28.6,
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 40.0,
         "scope": "vertical",
         "total_commits": 14,
-        "work_long": 7,
+        "work_long": 5,
         "work_short": 3
       },
       {
@@ -1435,38 +1439,37 @@
           "2026-12-09",
           "2026-12-11"
         ],
-        "commits_long": 93,
+        "commits_long": 74,
         "commits_short": 4,
         "fix_long": 1,
         "last_commit_date": "2026-12-11",
         "name": "source-header",
-        "process_long": 80,
-        "process_overhead_pct": 86.0,
-        "quality_fix_pct": 7.7,
+        "process_long": 64,
+        "process_overhead_pct": 86.5,
+        "quality_fix_pct": 10.0,
         "scope": "global",
         "total_commits": 244,
-        "work_long": 13,
+        "work_long": 10,
         "work_short": 2
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-26",
           "2026-11-29",
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 9,
+        "commits_long": 4,
         "commits_short": 2,
         "fix_long": 1,
         "last_commit_date": "2026-12-12",
         "name": "coding-style-refactoring-principles",
-        "process_long": 3,
-        "process_overhead_pct": 33.3,
-        "quality_fix_pct": 16.7,
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 25.0,
         "scope": "vertical",
         "total_commits": 14,
-        "work_long": 6,
+        "work_long": 4,
         "work_short": 2
       },
       {
