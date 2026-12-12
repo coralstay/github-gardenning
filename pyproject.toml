@@ -24,7 +24,7 @@ include = ["garden", "garden.*", "metrics", "metrics.*", "stack", "stack.*"]
 [tool.ruff]
 # Keep target-version compatible with system Python 3.9+ while allowing PEP 585/604 via PEP 563 (`from __future__ import annotations`).
 target-version = "py39"
-line-length = 120
+line-length = 99
 
 [tool.ruff.lint]
 # PEP 8 (E, W, I, N), Pyflakes (F), PEP 585/604 (UP), Bugbear (B), PEP 257 (D), Ruff (RUF),
@@ -59,29 +59,15 @@ ignore = [
 ]
 
 [tool.ruff.lint.mccabe]
-max-complexity = 20
+max-complexity = 10
 
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*.py" = ["D100", "D101", "D102", "D103", "D104", "E501", "S101", "S311", "S314"]
-"garden/checker.py" = ["S314"]  # Guarded by explicit <!DOCTYPE/<!ENTITY XXE rejection on self-generated SVG badges
-"metrics/renderer.py" = ["E501"]
-"garden/markers.py" = ["E501"]
-"garden/diff.py" = ["E501"]
-"garden/doc_commands.py" = ["E501"]
-"garden/gate_audit.py" = ["E501"]
-"garden/gate_audit_core.py" = ["E501"]
-"garden/gate_audit_selftest.py" = ["E501"]
-"garden/markdown_schema.py" = ["E501"]
-"garden/pages.py" = ["E501", "S314"]  # Guarded by explicit <!DOCTYPE/<!ENTITY/<script rejection before ElementTree.fromstring
-"stack/parsers.py" = ["E501"]
-"stack/core.py" = ["E501"]
-"stack/adapters.py" = ["E501"]
-"stack/renderer.py" = ["E501"]
-"stack/domain.py" = ["E501"]
-"scripts/garden-reconcile.py" = ["E501"]
+"garden/check/integrity.py" = ["S314"]  # Guarded by explicit <!DOCTYPE/<!ENTITY XXE rejection on self-generated SVG badges
+"garden/pages.py" = ["S314"]  # Guarded by explicit <!DOCTYPE/<!ENTITY/<script rejection before ElementTree.fromstring
 
 [tool.mypy]
 python_version = "3.10"

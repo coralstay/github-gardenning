@@ -1,27 +1,26 @@
 # ---
-# title: garden-markdown-lint
-# description: 마크다운 표·펜스·헤딩·GitHub GFM 수식·CJK 볼드 렌더링 안전성 순수 함수 린터
+# title: garden-markdown-lint-hygiene
+# description: 마크다운 표·펜스·헤딩·GitHub GFM 수식·CJK 볼드 렌더링 안전성 순수 린터
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
 # updated_date: '2026-12-12'
 # ---
-# [왜] 10종 마크다운 스키마 검증기(garden/markdown_schema.py)에서 순수 문자열 기반 GFM 렌더링·위생 린터를 분리해
+# [왜] 10종 마크다운 스키마 검증기에서 순수 문자열 기반 GFM 렌더링·위생 린터를 분리해
 #   파일 크기와 결합도를 낮추고 I/O 없는 순수 코어 경계를 명확히 유지한다.
-# [동작] 입력: 상대 경로·마크다운 본문·본문 시작 줄 번호 → 처리: LF/EOF·펜스 언어·헤딩 계층·H1 단일성·
-#   GFM 파이프 표 열 수·GitHub MathJax 수식(md.math_gfm)·CommonMark CJK 볼드(md.cjk_bold) 검사 →
-#   출력: SchemaViolation 목록 및 H2/표 메타데이터.
-# [확인] tests/test_markdown_schema.py·test_fitness_and_mutation.py·garden check 통과로 확인.
-# [한계] 정규식·라인 상태기계 기반 정적 린터이며 실제 GitHub 서버 HTML 렌더링 전체를 대체하지 않는다.
+# [동작] 입력: 상대 경로·마크다운 본문·본문 시작 줄 번호 → 처리: LF/EOF·펜스 언어·헤딩 계층·
+#   H1 단일성·GFM 파이프 표 열 수·GitHub MathJax·CommonMark CJK 볼드 검사 → 출력: 위반 목록.
+# [확인] tests/test_markdown_schema.py·ruff C901<=10/E501<=99 통과로 확인.
+# [한계] 정규식·라인 상태기계 기반 정적 린터이며 실제 GitHub HTML 렌더링 전체를 대체하지 않는다.
 """Pure functional Markdown hygiene and GitHub GFM rendering safety linters."""
 
 from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass
 
+from garden.markdown.frontmatter import SchemaViolation
 from garden.markers import _FENCE_OPEN_RE, iter_lines_with_fence_state
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
@@ -33,22 +32,8 @@ _BACKTICK_DOLLAR_RE = re.compile(r"\$`[^`\n]+`\$")
 _ASCII_PUNCT_SET = frozenset(r"""!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~""")
 
 
-@dataclass(frozen=True)
-class SchemaViolation:
-    """Single deterministic Markdown schema or hygiene violation."""
-
-    path: str
-    line: int
-    rule: str
-    message: str
-
-    def format_line(self) -> str:
-        """Render concise `path:line [rule] message` diagnostic string."""
-        return f"{self.path}:{self.line} [{self.rule}] {self.message}"
-
-
 def _split_table_cells(line: str) -> list[str]:
-    """Split a Markdown pipe-table row per GFM §4.10 (unescaped `|` splits even inside backticks/math)."""
+    """Split a pipe-table row per GFM §4.10 (unescaped `|` splits inside code/math too)."""
     cleaned = line.strip()
     if cleaned.startswith("|"):
         cleaned = cleaned[1:]
@@ -78,7 +63,6 @@ def _is_table_separator(cells: list[str]) -> bool:
 
 
 def _has_unclosed_fence(text: str) -> bool:
-    """Return True if a fenced code block remains open past the final line of text."""
     sentinel_in_fence = False
     for _, _, _, in_fence in iter_lines_with_fence_state(text + "\n__EOF__\n"):
         sentinel_in_fence = in_fence
@@ -95,14 +79,8 @@ def _validate_single_table(
     ln_sep, txt_sep = lines_outside[start_idx + 1]
     sep_cells = _split_table_cells(txt_sep.strip())
     if len(sep_cells) != expected_cols:
-        violations.append(
-            SchemaViolation(
-                rel_path,
-                ln_sep,
-                "md.table_cols",
-                f"table separator has {len(sep_cells)} columns, header has {expected_cols}",
-            )
-        )
+        msg = f"table separator has {len(sep_cells)} columns, header has {expected_cols}"
+        violations.append(SchemaViolation(rel_path, ln_sep, "md.table_cols", msg))
     j = start_idx + 2
     prev_ln = ln_sep
     while j < len(lines_outside):
@@ -111,14 +89,8 @@ def _validate_single_table(
             break
         row_cells = _split_table_cells(txt_row.strip())
         if len(row_cells) != expected_cols:
-            violations.append(
-                SchemaViolation(
-                    rel_path,
-                    ln_row,
-                    "md.table_cols",
-                    f"table row has {len(row_cells)} columns, expected {expected_cols}",
-                )
-            )
+            msg = f"table row has {len(row_cells)} columns, expected {expected_cols}"
+            violations.append(SchemaViolation(rel_path, ln_row, "md.table_cols", msg))
         prev_ln = ln_row
         j += 1
     return violations, j
@@ -136,16 +108,14 @@ def validate_pipe_tables(
     while idx + 1 < n:
         ln_hdr, txt_hdr = lines_outside[idx]
         ln_sep, txt_sep = lines_outside[idx + 1]
-        s_hdr = txt_hdr.strip()
-        s_sep = txt_sep.strip()
+        s_hdr, s_sep = txt_hdr.strip(), txt_sep.strip()
         if s_hdr.startswith("|") and s_sep.startswith("|") and ln_sep == ln_hdr + 1:
             sep_cells = _split_table_cells(s_sep)
             if _is_table_separator(sep_cells):
                 has_table = True
-                hdr_cells = _split_table_cells(s_hdr)
-                tbl_v, next_idx = _validate_single_table(rel_path, lines_outside, idx, len(hdr_cells))
+                hdr_cols = len(_split_table_cells(s_hdr))
+                tbl_v, idx = _validate_single_table(rel_path, lines_outside, idx, hdr_cols)
                 violations.extend(tbl_v)
-                idx = next_idx
                 continue
         idx += 1
     return violations, has_table
@@ -159,36 +129,37 @@ def _is_cm_punct(ch: str) -> bool:
     return unicodedata.category(ch).startswith(("P", "S"))
 
 
+def _match_inline_atom_end(line: str, idx: int) -> int:
+    n = len(line)
+    if line[idx] == "$" and idx + 1 < n and line[idx + 1] == "`":
+        end = line.find("`$", idx + 2)
+        return (end + 2) if end != -1 else -1
+    if line[idx] == "`":
+        j = idx
+        while j < n and line[j] == "`":
+            j += 1
+        ticks = line[idx:j]
+        end = line.find(ticks, j)
+        return (end + len(ticks)) if end != -1 else -1
+    return -1
+
+
 def _mask_inline_atoms(line: str) -> list[bool]:
-    """Return a per-character mask marking inline `$`...`$` math and backtick code spans."""
     n = len(line)
     in_atom = [False] * n
     i = 0
     while i < n:
-        if line[i] == "$" and i + 1 < n and line[i + 1] == "`":
-            end = line.find("`$", i + 2)
-            if end != -1:
-                for k in range(i, end + 2):
-                    in_atom[k] = True
-                i = end + 2
-                continue
-        if line[i] == "`":
-            j = i
-            while j < n and line[j] == "`":
-                j += 1
-            ticks = line[i:j]
-            end = line.find(ticks, j)
-            if end != -1:
-                for k in range(i, end + len(ticks)):
-                    in_atom[k] = True
-                i = end + len(ticks)
-                continue
+        atom_end = _match_inline_atom_end(line, i)
+        if atom_end != -1:
+            for k in range(i, atom_end):
+                in_atom[k] = True
+            i = atom_end
+            continue
         i += 1
     return in_atom
 
 
 def _find_bold_delimiters(line: str) -> list[int]:
-    """Locate `**` delimiter positions outside inline code/math spans (ignoring `***+`)."""
     in_atom = _mask_inline_atoms(line)
     stars: list[int] = []
     idx = 0
@@ -207,14 +178,23 @@ def _find_bold_delimiters(line: str) -> list[int]:
 
 
 def _pair_fails_commonmark_flanking(line: str, open_p: int, close_p: int) -> bool:
-    """Return True if a `**...**` pair violates CommonMark §6.2 flanking rules (e.g. `**foo(bar)**은`)."""
     inner = line[open_p + 2 : close_p]
     if not inner or inner[0].isspace() or inner[-1].isspace():
         return False
     before_ch = line[open_p - 1] if open_p > 0 else ""
     after_ch = line[close_p + 2] if close_p + 2 < len(line) else ""
-    open_ok = (not _is_cm_punct(inner[0])) or (not before_ch) or before_ch.isspace() or _is_cm_punct(before_ch)
-    close_ok = (not _is_cm_punct(inner[-1])) or (not after_ch) or after_ch.isspace() or _is_cm_punct(after_ch)
+    open_ok = (
+        not _is_cm_punct(inner[0])
+        or not before_ch
+        or before_ch.isspace()
+        or _is_cm_punct(before_ch)
+    )
+    close_ok = (
+        not _is_cm_punct(inner[-1])
+        or not after_ch
+        or after_ch.isspace()
+        or _is_cm_punct(after_ch)
+    )
     return not (open_ok and close_ok)
 
 
@@ -224,6 +204,10 @@ def validate_cjk_bold(
 ) -> list[SchemaViolation]:
     """Detect CommonMark §6.2 punctuation-flanking bold spans that leak raw `**` on GitHub."""
     violations: list[SchemaViolation] = []
+    cjk_msg = (
+        "punctuation-flanking `**...**` adjacent to non-space text leaks literal `**` on GitHub; "
+        "use `<strong>...</strong>` or move quotes outside"
+    )
     for lineno, line in lines_outside:
         if "**" not in line:
             continue
@@ -236,65 +220,42 @@ def validate_cjk_bold(
                 si += 1
                 continue
             if _pair_fails_commonmark_flanking(line, open_p, close_p):
-                violations.append(
-                    SchemaViolation(
-                        rel_path,
-                        lineno,
-                        "md.cjk_bold",
-                        "punctuation-flanking `**...**` adjacent to non-space text leaks literal `**` on GitHub; "
-                        "use `<strong>...</strong>` or move quotes outside",
-                    )
-                )
+                violations.append(SchemaViolation(rel_path, lineno, "md.cjk_bold", cjk_msg))
                 break
             si += 2
     return violations
+
+
+def _check_math_line(rel_path: str, lineno: int, line: str) -> SchemaViolation | None:
+    if "$" not in line:
+        return None
+    masked = _INLINE_CODE_RE.sub("", _BACKTICK_DOLLAR_RE.sub("", line))
+    if "$" not in masked:
+        return None
+    if "$$" in masked and masked.strip() != "$$":
+        msg = "single-line `$$...$$` breaks GitHub MathJax rendering; use fenced ```math block"
+        return SchemaViolation(rel_path, lineno, "md.math_gfm", msg)
+    if _ITALIC_SINGLE_DOLLAR_RE.search(masked):
+        msg = "italic `*...$...$...*` breaks GitHub MathJax; use $`...`$ syntax inside emphasis"
+        return SchemaViolation(rel_path, lineno, "md.math_gfm", msg)
+    for match in _SINGLE_DOLLAR_MATH_RE.finditer(masked):
+        expr = match.group(1)
+        if "\\" in expr or "_" in expr or "^" in expr or "{" in expr:
+            msg = f"fragile single-dollar math `${expr}$` breaks on GitHub; use $`{expr}`$"
+            return SchemaViolation(rel_path, lineno, "md.math_gfm", msg)
+    return None
 
 
 def validate_github_math(
     rel_path: str,
     lines_outside: list[tuple[int, str]],
 ) -> list[SchemaViolation]:
-    r"""Detect GitHub GFM MathJax render-breakers (single-line $$, \$ in math, italic $, fragile single-$)."""
+    r"""Detect GitHub GFM MathJax render-breakers (single-line $$, italic $, fragile single-$)."""
     violations: list[SchemaViolation] = []
     for lineno, line in lines_outside:
-        if "$" not in line:
-            continue
-        masked = _INLINE_CODE_RE.sub("", _BACKTICK_DOLLAR_RE.sub("", line))
-        if "$" not in masked:
-            continue
-        stripped = masked.strip()
-        if "$$" in masked and stripped != "$$":
-            violations.append(
-                SchemaViolation(
-                    rel_path,
-                    lineno,
-                    "md.math_gfm",
-                    "single-line `$$...$$` breaks GitHub MathJax rendering; use fenced ```math block instead",
-                )
-            )
-            continue
-        if _ITALIC_SINGLE_DOLLAR_RE.search(masked):
-            violations.append(
-                SchemaViolation(
-                    rel_path,
-                    lineno,
-                    "md.math_gfm",
-                    "italic `*...$...$...*` breaks GitHub MathJax; use $`...`$ syntax inside emphasis",
-                )
-            )
-            continue
-        for match in _SINGLE_DOLLAR_MATH_RE.finditer(masked):
-            expr = match.group(1)
-            if "\\" in expr or "_" in expr or "^" in expr or "{" in expr:
-                violations.append(
-                    SchemaViolation(
-                        rel_path,
-                        lineno,
-                        "md.math_gfm",
-                        f"fragile single-dollar math `${expr}$` breaks on GitHub GFM; use $`{expr}`$ instead",
-                    )
-                )
-                break
+        violation = _check_math_line(rel_path, lineno, line)
+        if violation is not None:
+            violations.append(violation)
     return violations
 
 
@@ -310,43 +271,52 @@ def _check_fence_opening(
         return None
     info = m_open.group(2).strip()
     if require_lang and not info:
-        return SchemaViolation(
-            rel_path,
-            lineno,
-            "md.fence_lang",
-            "fenced code block must declare a language info string (e.g. ```sh, ```text, ```python)",
-        )
+        msg = "fenced code block must declare a language info string (e.g. ```sh, ```text)"
+        return SchemaViolation(rel_path, lineno, "md.fence_lang", msg)
     if info.lower() == "math" and line.startswith((" ", "\t")):
-        return SchemaViolation(
-            rel_path,
-            lineno,
-            "md.math_gfm",
-            "indented ```math block inside a list degrades to raw <pre lang='math'> on GitHub; place at column 0",
+        msg = (
+            "indented ```math block inside a list degrades to raw <pre lang='math'> on GitHub; "
+            "place at column 0"
         )
+        return SchemaViolation(rel_path, lineno, "md.math_gfm", msg)
     return None
 
 
-def validate_hygiene(
+def _record_heading(
+    rel_path: str,
+    lineno: int,
+    line: str,
+    h1_lines: list[int],
+    h2_headings: list[str],
+    prev_level: int,
+) -> tuple[int, SchemaViolation | None]:
+    m_h = _HEADING_RE.match(line)
+    if not m_h:
+        return prev_level, None
+    level = len(m_h.group(1))
+    title = m_h.group(2).strip()
+    if level == 1:
+        h1_lines.append(lineno)
+    elif level == 2:
+        h2_headings.append(title)
+    violation: SchemaViolation | None = None
+    if prev_level > 0 and level > prev_level + 1:
+        msg = f"heading level skipped from H{prev_level} to H{level} (`{title}`)"
+        violation = SchemaViolation(rel_path, lineno, "md.heading_jump", msg)
+    return level, violation
+
+
+def _scan_body_lines(
     rel_path: str,
     text: str,
     body_start_line: int,
-) -> tuple[list[SchemaViolation], list[str], bool]:
-    """Validate common Markdown hygiene rules and return (violations, h2_headings, has_table)."""
+) -> tuple[list[SchemaViolation], list[int], list[str], list[tuple[int, str]]]:
     violations: list[SchemaViolation] = []
     h1_lines: list[int] = []
     h2_headings: list[str] = []
-
-    if "\r\n" in text:
-        violations.append(SchemaViolation(rel_path, 1, "md.eol", "CRLF line endings forbidden; use LF (`\\n`)"))
-    if text and not text.endswith("\n"):
-        violations.append(
-            SchemaViolation(rel_path, len(text.splitlines()), "md.eof", "file must end with a trailing newline")
-        )
-
-    prev_in_fence = False
-    prev_heading_level = 0
     lines_outside: list[tuple[int, str]] = []
-
+    prev_in_fence = False
+    prev_level = 0
     for lineno, line, _, in_fence in iter_lines_with_fence_state(text):
         if lineno < body_start_line:
             continue
@@ -357,41 +327,44 @@ def validate_hygiene(
         prev_in_fence = in_fence
         if in_fence:
             continue
-
         lines_outside.append((lineno, line))
-        m_h = _HEADING_RE.match(line)
-        if m_h:
-            level = len(m_h.group(1))
-            title = m_h.group(2).strip()
-            if level == 1:
-                h1_lines.append(lineno)
-            elif level == 2:
-                h2_headings.append(title)
-            if prev_heading_level > 0 and level > prev_heading_level + 1:
-                violations.append(
-                    SchemaViolation(
-                        rel_path,
-                        lineno,
-                        "md.heading_jump",
-                        f"heading level skipped from H{prev_heading_level} to H{level} (`{title}`)",
-                    )
-                )
-            prev_heading_level = level
+        prev_level, hv = _record_heading(
+            rel_path, lineno, line, h1_lines, h2_headings, prev_level
+        )
+        if hv is not None:
+            violations.append(hv)
+    return violations, h1_lines, h2_headings, lines_outside
 
+
+def validate_hygiene(
+    rel_path: str,
+    text: str,
+    body_start_line: int,
+) -> tuple[list[SchemaViolation], list[str], bool]:
+    """Validate common Markdown hygiene rules and return (violations, h2_headings, has_table)."""
+    violations: list[SchemaViolation] = []
+    if "\r\n" in text:
+        msg = "CRLF line endings forbidden; use LF (`\\n`)"
+        violations.append(SchemaViolation(rel_path, 1, "md.eol", msg))
+    if text and not text.endswith("\n"):
+        eof_line = len(text.splitlines())
+        violations.append(
+            SchemaViolation(rel_path, eof_line, "md.eof", "file must end with a trailing newline")
+        )
+
+    scan_v, h1_lines, h2_headings, lines_outside = _scan_body_lines(
+        rel_path, text, body_start_line
+    )
+    violations.extend(scan_v)
     if _has_unclosed_fence(text):
+        eof_line = len(text.splitlines())
         violations.append(
-            SchemaViolation(rel_path, len(text.splitlines()), "md.fence_unclosed", "unclosed fenced code block at EOF")
+            SchemaViolation(rel_path, eof_line, "md.fence_unclosed", "unclosed code fence at EOF")
         )
-
     if len(h1_lines) != 1:
-        violations.append(
-            SchemaViolation(
-                rel_path,
-                h1_lines[1] if len(h1_lines) > 1 else body_start_line,
-                "md.h1_count",
-                f"expected exactly 1 H1 heading, found {len(h1_lines)}",
-            )
-        )
+        h1_ln = h1_lines[1] if len(h1_lines) > 1 else body_start_line
+        msg = f"expected exactly 1 H1 heading, found {len(h1_lines)}"
+        violations.append(SchemaViolation(rel_path, h1_ln, "md.h1_count", msg))
 
     table_violations, has_table = validate_pipe_tables(rel_path, lines_outside)
     violations.extend(table_violations)
@@ -401,7 +374,7 @@ def validate_hygiene(
 
 
 def validate_github_rendering_only(rel_path: str, text: str) -> list[SchemaViolation]:
-    """Validate GitHub GFM rendering safety (math, table pipes, CJK bold) on snapshot/legacy docs."""
+    """Validate GitHub GFM rendering safety (math, pipes, CJK bold) on snapshot/legacy docs."""
     violations: list[SchemaViolation] = []
     lines_outside: list[tuple[int, str]] = []
     prev_in_fence = False

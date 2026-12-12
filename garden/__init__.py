@@ -1,6 +1,6 @@
 # ---
 # title: garden-package
-# description: github-gardenning 결정론적 문서 동기화(sync)·무결성 게이트(check)·통합 리포트(report) 패키지
+# description: github-gardenning 결정론적 문서 동기화·무결성 게이트·통합 리포트 패키지
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
@@ -11,7 +11,7 @@
 # [동작] 입력: metrics·MANIFEST·repos.tsv·로컬 문서 → 처리: 마커 패치 및 게이트 검사 →
 #   출력: 갱신 문서 또는 exit 0/1 리포트.
 # [확인] tests/test_garden.py 단위·멱등성 테스트 및 실환경 check 실행으로 확인.
-# [한계] Python 3.9+ 표준 라이브러리만 사용하며 ~/githubs와 ~/central-docs는 항상 읽기 전용으로만 접근한다.
+# [한계] Python 3.9+ 표준 라이브러리만 쓰며 ~/githubs와 ~/central-docs는 읽기 전용으로만 접근한다.
 """Deterministic sync, integrity check, and unified reporting package for github-gardenning."""
 
 from __future__ import annotations

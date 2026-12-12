@@ -24,7 +24,7 @@ updated_date: '2026-12-12'
 | **1. 왜 필요한가 (`Why`)** | Python 코드가 여러 세션·에이전트에서 작성될 때 네이밍(`PEP 8`), 독스트링(`PEP 257`), 타입 힌트(`PEP 484`·`563`·`585`·`604`), 패키징 메타데이터(`PEP 517`·`518`·`621`) 기준이 구두 지시에만 머물면 스타일과 Python 3.9/3.14 호환성이 쉽게 흔들립니다. |
 | **2. 어떻게 동작하는가 (`How`)** | ① 공식 PEP 14종 원문(`.rst`)을 로컬 `ref/peps/`에 확보해 오프라인 근거로 참조하고,<br>② [`pyproject.toml`](../pyproject.toml)에 `PEP 517/518/621` 프로젝트 메타데이터·엔트리포인트(`garden`, `garden-metrics`)와 `[tool.ruff]` PEP 강제 규칙(`E`·`W`·`F`·`I`·`N`·`UP`·`B`·`D`·`RUF`·`TRY004`)을 선언해 `ruff check`가 매 실행마다 기계적으로 위반을 차단합니다. |
 | **3. 무엇으로 확인하는가 (`Verify`)** | • `~/githubs/bin/ruff check garden-cli.py metrics garden scripts tests` (`0 errors`)<br>• `/usr/bin/python3 -m py_compile` + `/usr/bin/python3 -m unittest discover -s tests -v` (Python 3.9.6 호환)<br>• `garden verify --check-only --with-linters` (Python 3.14.11 + `ruff` + `source-header --strict` + `cli-audit --strict` + `actionlint`) |
-| **4. 경계 및 한계 (`Limit`)** | • 외부 런타임 의존성 0개(표준 라이브러리 전용) 원칙을 유지하므로 정적 타입 체커(`mypy`/`pyright`) 대신 `ruff` + Python 3.9/3.14 양쪽 실실행 테스트로 검증합니다.<br>• `PEP 8` 최대 줄 길이는 한글 주석·마크다운 템플릿 가독성을 고려해 `PEP 8`의 팀 합의 상향 조항에 따라 `120자`로 고정합니다. |
+| **4. 경계 및 한계 (`Limit`)** | • 외부 런타임 의존성 0개(표준 라이브러리 전용) 원칙을 유지하면서 `ruff` + `mypy` + Python 3.9/3.14 양쪽 실실행 테스트로 검증합니다.<br>• `PEP 8` 최대 줄 길이는 `ref/peps/pep-0008.rst#L229`의 팀 합의 상향 상한에 맞춰 **`99자`** 로 고정하며(프로덕션 `E501` 면제 `0건`), 순환 복잡도(`C901`)는 NIST/Ruff 표준 **`≤ 10`** 으로 강제합니다([`2026-12-12-fcis-subpackages-and-code-size-hard-gates-decision.md`](../2026-12-12-fcis-subpackages-and-code-size-hard-gates-decision.md)). |
 
 ---
 
@@ -32,7 +32,7 @@ updated_date: '2026-12-12'
 
 | PEP | 상태 | 공식 제목 | 로컬 원문 (`ref/peps/`) · 크기 | `SHA-256` (앞 16자) | `github-gardenning` 강제 적용 및 검증 수단 |
 | :---: | :---: | :--- | :---: | :---: | :--- |
-| **[PEP 8](https://peps.python.org/pep-0008/)** | `Active` | *Style Guide for Python Code* | `pep-0008.rst` · `50.8 KB` | `6028935c6cb2c674` | `ruff` (`E`, `W`, `I`, `N`) — 4칸 들여쓰기, `snake_case`/`PascalCase`/`UPPER_CASE`, 임포트 3그룹 정렬, `is None` 관용구, 최대 120자 |
+| **[PEP 8](https://peps.python.org/pep-0008/)** | `Active` | *Style Guide for Python Code* | `pep-0008.rst` · `50.8 KB` | `6028935c6cb2c674` | `ruff` (`E`, `W`, `I`, `N`) — 4칸 들여쓰기, `snake_case`/`PascalCase`/`UPPER_CASE`, 임포트 3그룹 정렬, `is None` 관용구, 최대 99자 (`E501` 면제 0건) |
 | **[PEP 20](https://peps.python.org/pep-0020/)** | `Active` | *The Zen of Python* | `pep-0020.rst` · `1.6 KB` | `742999637cc96eef` | 명시적 오류(`AE-04`, `fail-closed`), 평탄한 모듈 분리(`metrics/`·`garden/`), 무음 실패 금지 |
 | **[PEP 257](https://peps.python.org/pep-0257/)** | `Active` | *Docstring Conventions* | `pep-0257.rst` · `10.6 KB` | `7db41c5aaea3bfde` | `ruff` (`D`, `convention = "pep257"`) — 공개 모듈·클래스·함수 명령형 1줄 요약 + 마침표·다중 줄 공백 규약 |
 | **[PEP 440](https://peps.python.org/pep-0440/)** | `Final` | *Version Identification and Dependency Specification* | `pep-0440.rst` · `66.8 KB` | `73e66234348131cc` | `pyproject.toml` `version = "0.1.0"`, `requires-python = ">=3.9"`, `garden/__init__.py`·`metrics/__init__.py` `__version__` 일치 |

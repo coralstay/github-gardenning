@@ -1,17 +1,18 @@
 # ---
 # title: stack-renderer
-# description: StackReport를 TECH_STACK_CATALOG.md(AUTO 블록)·JSON·CycloneDX 1.6 SBOM으로 렌더링하는 어댑터
+# description: StackReport를 Markdown 카탈로그·JSON·CycloneDX 1.6 SBOM으로 렌더링하는 어댑터
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
 # updated_date: '2026-12-12'
 # ---
-# [왜] L1(기계 수집)·L2(선택 이유·트레이드오프 카드)·L3(공식문서·GitHub·최신버전) 조인 결과를
-#   사람용 마크다운 카탈로그, 에이전트용 JSON, 국제 표준 CycloneDX 1.6 SBOM 3종으로 일관 출력한다.
-# [동작] 입력: StackReport → 처리: 카테고리별 그룹화·링크/파이프 이스케이프·키 정렬 직렬화 → 출력: UTF-8 문자열.
-# [확인] tests/test_stack.py 마크다운 표 열 일관성·CycloneDX 1.6 필드·JSON 라운드트립 테스트로 확인.
-# [한계] 마크다운 요약 셀은 가독성을 위해 각 카드의 첫 핵심 문장만 발췌하며 전체 맥락은 카드 링크로 연결한다.
+# [왜] L1(기계 수집)·L2(선택 이유·트레이드오프)·L3(외부 메타) 조인 결과를 사람용 마크다운,
+#   에이전트용 JSON, 국제 표준 CycloneDX 1.6 SBOM 3종으로 일관 출력한다.
+# [동작] 입력: StackReport → 처리: 카테고리별 그룹화·링크/파이프 이스케이프·키 정렬 직렬화 →
+#   출력: UTF-8 문자열.
+# [확인] tests/test_stack.py 마크다운 표 열 일관성·CycloneDX 1.6·JSON 라운드트립으로 확인.
+# [한계] 요약 셀은 가독성을 위해 카드의 첫 핵심 문장만 발췌하고 전체 맥락은 링크로 연결한다.
 """Deterministic Markdown, JSON, and CycloneDX 1.6 SBOM renderers for StackReport."""
 
 from __future__ import annotations
@@ -33,7 +34,14 @@ _CATEGORY_LABELS: dict[str, str] = {
 
 
 def _esc(text: object) -> str:
-    return str(text).replace("\r\n", " ").replace("\n", " ").replace("\r", " ").replace("|", "\\|").strip()
+    return (
+        str(text)
+        .replace("\r\n", " ")
+        .replace("\n", " ")
+        .replace("\r", " ")
+        .replace("|", "\\|")
+        .strip()
+    )
 
 
 def _safe_truncate(text: str, limit: int = 130) -> str:
@@ -65,80 +73,105 @@ def _format_repos(repos: tuple[str, ...], limit: int = 4) -> str:
     return f"{head} 외 `{len(repos) - limit}`"
 
 
+def _render_summary_banner(report: StackReport) -> list[str]:
+    return [
+        f"> **자동 수집 기술 스택 스냅샷 (`{_esc(report.generated_at)}`)** — "
+        f"스캔 `{len(report.repos_scanned)}개` 저장소 (`github-gardenning` 포함) · "
+        f"매니페스트 `{report.manifests_parsed}건` · "
+        f"고유 컴포넌트 **`{report.total_entries}종`** "
+        f"(큐레이션 완료 `{report.curated_count}` · 미작성 `{report.uncurated_count}` · "
+        f"버전 편차 `{report.drift_count}`)",
+    ]
+
+
+def _render_garden_section(report: StackReport) -> list[str]:
+    garden_entries = [e for e in report.entries if "github-gardenning" in e.repos]
+    lines = [
+        "",
+        "### `github-gardenning` 자체 사용 런타임 · 도구 요약",
+        "",
+        "| 구분 | 이름 | 고정/선언 버전 | 최신(캐시) | 레이더 | 링크 |",
+        "| :---: | :--- | :--- | :---: | :---: | :--- |",
+    ]
+    if not garden_entries:
+        lines.append("| — | *(감지된 항목 없음)* | — | — | — | — |")
+        return lines
+    for e in garden_entries:
+        ver_str = ", ".join(f"`{_esc(v)}`" for v in e.versions[:3]) or "—"
+        latest_str = f"`{_esc(e.latest_version)}`" if e.latest_version else "—"
+        ring_str = f"`{_esc(e.radar_ring)}`" if e.radar_ring else "`uncurated`"
+        lines.append(
+            f"| `{_esc(e.category)}` | **{_esc(e.name)}** | {ver_str} | {latest_str} | "
+            f"{ring_str} | {_format_links(e)} |"
+        )
+    return lines
+
+
+def _render_curated_section(report: StackReport) -> list[str]:
+    curated = [e for e in report.entries if e.curated]
+    lines = [
+        "",
+        "### 큐레이션 완료 컴포넌트 "
+        "(`catalog/tech-stack/*.md` · 선택 이유 · 트레이드오프)",
+        "",
+        "| 레이더 | 이름 | 버전 (최신) | 사용 저장소 | "
+        "선택 이유 · 트레이드오프 요약 | 링크 |",
+        "| :---: | :--- | :--- | :--- | :--- | :--- |",
+    ]
+    if not curated:
+        lines.append(
+            "| — | *(아직 작성된 카드 없음 — `garden new tech-stack <slug>`)* "
+            "| — | — | — | — |"
+        )
+        return lines
+    for e in curated:
+        ver_s = ", ".join(f"`{_esc(v)}`" for v in e.versions[:2])
+        if e.latest_version:
+            ver_s = f"{ver_s} *(최신 `{_esc(e.latest_version)}`)*"
+        drift_mark = " ⚠️" if e.version_drift else ""
+        note_parts = [p for p in (e.summary_why, e.summary_tradeoffs) if p]
+        note = _safe_truncate(" / ".join(note_parts), 130) if note_parts else "—"
+        lines.append(
+            f"| `{_esc(e.radar_ring)}` | **{_esc(e.name)}**{drift_mark} | {ver_s} | "
+            f"{_format_repos(e.repos)} | {note} | {_format_links(e)} |"
+        )
+    return lines
+
+
+def _render_category_section(cat: str, entries: list[StackEntry]) -> list[str]:
+    lines = [
+        "",
+        f"### {_CATEGORY_LABELS.get(cat, cat)} (`{len(entries)}종`)",
+        "",
+        "| PURL (정규화 키) | 이름 | 버전 | 사용 저장소 | 상태 | 링크 |",
+        "| :--- | :--- | :--- | :--- | :---: | :--- |",
+    ]
+    for e in entries:
+        ver_s = ", ".join(f"`{_esc(v)}`" for v in e.versions[:3])
+        if len(e.versions) > 3:
+            ver_s += f" 외 `{len(e.versions) - 3}`"
+        state = f"`{_esc(e.radar_ring)}`" if e.curated else "`uncurated`"
+        if e.version_drift:
+            state += " · `drift`"
+        lines.append(
+            f"| `{_esc(e.canonical_id)}` | {_esc(e.name)} | {ver_s} | "
+            f"{_format_repos(e.repos)} | {state} | {_format_links(e)} |"
+        )
+    return lines
+
+
 class MarkdownCatalogRenderer:
     """Render StackReport into the `AUTO:TECH_STACK_INDEX` Markdown block."""
 
     def render(self, report: StackReport) -> str:
         """Render deterministic grouped Markdown tables with rationale, docs, and GitHub links."""
-        lines: list[str] = []
-        garden_entries = [e for e in report.entries if "github-gardenning" in e.repos]
-        lines.append(
-            f"> **자동 수집 기술 스택 스냅샷 (`{_esc(report.generated_at)}`)** — "
-            f"스캔 `{len(report.repos_scanned)}개` 저장소 (`github-gardenning` 포함) · "
-            f"매니페스트 `{report.manifests_parsed}건` · "
-            f"고유 컴포넌트 **`{report.total_entries}종`** "
-            f"(큐레이션 완료 `{report.curated_count}` · 미작성 `{report.uncurated_count}` · "
-            f"버전 편차 `{report.drift_count}`)"
-        )
-        lines.append("")
-        lines.append("### `github-gardenning` 자체 사용 런타임 · 도구 요약")
-        lines.append("")
-        lines.append("| 구분 | 이름 | 고정/선언 버전 | 최신(캐시) | 레이더 | 링크 |")
-        lines.append("| :---: | :--- | :--- | :---: | :---: | :--- |")
-        if garden_entries:
-            for e in garden_entries:
-                ver_str = ", ".join(f"`{_esc(v)}`" for v in e.versions[:3]) or "—"
-                latest_str = f"`{_esc(e.latest_version)}`" if e.latest_version else "—"
-                ring_str = f"`{_esc(e.radar_ring)}`" if e.radar_ring else "`uncurated`"
-                lines.append(
-                    f"| `{_esc(e.category)}` | **{_esc(e.name)}** | {ver_str} | {latest_str} | "
-                    f"{ring_str} | {_format_links(e)} |"
-                )
-        else:
-            lines.append("| — | *(감지된 항목 없음)* | — | — | — | — |")
-
-        lines.append("")
-        lines.append("### 큐레이션 완료 컴포넌트 (`catalog/tech-stack/*.md` · 선택 이유 · 트레이드오프)")
-        lines.append("")
-        curated = [e for e in report.entries if e.curated]
-        lines.append("| 레이더 | 이름 | 버전 (최신) | 사용 저장소 | 선택 이유 · 트레이드오프 요약 | 링크 |")
-        lines.append("| :---: | :--- | :--- | :--- | :--- | :--- |")
-        if curated:
-            for e in curated:
-                ver_s = ", ".join(f"`{_esc(v)}`" for v in e.versions[:2])
-                if e.latest_version:
-                    ver_s = f"{ver_s} *(최신 `{_esc(e.latest_version)}`)*"
-                drift_mark = " ⚠️" if e.version_drift else ""
-                note_parts = [p for p in (e.summary_why, e.summary_tradeoffs) if p]
-                note = _safe_truncate(" / ".join(note_parts), 130) if note_parts else "—"
-                lines.append(
-                    f"| `{_esc(e.radar_ring)}` | **{_esc(e.name)}**{drift_mark} | {ver_s} | "
-                    f"{_format_repos(e.repos)} | {note} | {_format_links(e)} |"
-                )
-        else:
-            lines.append("| — | *(아직 작성된 카드 없음 — `garden new tech-stack <slug>`)* | — | — | — | — |")
-
+        lines = _render_summary_banner(report)
+        lines.extend(_render_garden_section(report))
+        lines.extend(_render_curated_section(report))
         for cat in STACK_CATEGORIES:
             cat_entries = [e for e in report.entries if e.category == cat]
-            if not cat_entries:
-                continue
-            lines.append("")
-            lines.append(f"### {_CATEGORY_LABELS.get(cat, cat)} (`{len(cat_entries)}종`)")
-            lines.append("")
-            lines.append("| PURL (정규화 키) | 이름 | 버전 | 사용 저장소 | 상태 | 링크 |")
-            lines.append("| :--- | :--- | :--- | :--- | :---: | :--- |")
-            for e in cat_entries:
-                ver_s = ", ".join(f"`{_esc(v)}`" for v in e.versions[:3])
-                if len(e.versions) > 3:
-                    ver_s += f" 외 `{len(e.versions) - 3}`"
-                state = f"`{_esc(e.radar_ring)}`" if e.curated else "`uncurated`"
-                if e.version_drift:
-                    state += " · `drift`"
-                lines.append(
-                    f"| `{_esc(e.canonical_id)}` | {_esc(e.name)} | {ver_s} | "
-                    f"{_format_repos(e.repos)} | {state} | {_format_links(e)} |"
-                )
-
+            if cat_entries:
+                lines.extend(_render_category_section(cat, cat_entries))
         return "\n".join(lines)
 
 
@@ -155,4 +188,5 @@ class CycloneDxRenderer:
 
     def render(self, report: StackReport) -> str:
         """Return pretty canonical CycloneDX 1.6 JSON string."""
-        return json.dumps(report.to_cyclonedx_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+        text = json.dumps(report.to_cyclonedx_dict(), ensure_ascii=False, indent=2, sort_keys=True)
+        return text + "\n"

@@ -98,26 +98,29 @@ flowchart TD
 
 ## 2. 코드 구조와 `garden` CLI
 
-코드는 4개 계층으로 나뉘며, 하위 계층이 상위 계층을 참조하지 않도록 `tests/test_fitness_and_mutation.py`가 의존성 경계를 검사합니다.
+코드는 4개 계층과 도메인 서브패키지(FCIS: 순수 코어 · I/O 셸)로 구성됩니다. `tests/test_fitness_and_mutation.py`와 `pyproject.toml`이 의존성 경계와 코드 크기·복잡도 5대 하드 게이트(파일 `≤ 400줄`, 함수 `≤ 50줄`, 복잡도 `≤ 10`, 가로 `≤ 99자`, 순수 코어 무-I/O)를 강제합니다([설계 결정서](./2026-12-12-fcis-subpackages-and-code-size-hard-gates-decision.md)).
 
 ```text
-[1계층 — 지표 계산 · 외부 의존성 0]
-  metrics/   Git 이력 · Claude 훅 · eBPF · 중앙 아카이브를 읽기 전용으로 집계하고
-             3×3 매트릭스를 계산합니다. (순수 코어는 파일·네트워크 I/O 없음)
+[1계층 — 지표 계산 · FCIS · 외부 의존성 0]
+  metrics/   순수 코어(models · matrix)와 읽기 전용 수집기(collectors/)로 Git 이력 ·
+             Claude 훅 · eBPF · 중앙 아카이브를 집계하고 3×3 매트릭스를 계산합니다.
 
 [2계층 — 기술 스택 분석 · 헥사고날 구조]
-  stack/     29개 저장소의 의존성 선언 파일(10종)을 파싱하고, 선택 이유 카드(L2)를
-             결합해 카탈로그 Record와 CycloneDX SBOM을 생성합니다.
+  stack/     도메인(domain · ports · core), 파서(parsers/), 렌더러(renderer),
+             어댑터(adapters/)로 29개 저장소 의존성 Record와 CycloneDX SBOM을 생성합니다.
 
-[3계층 — 문서 동기화 · 스키마 검사 · 게이트 감사]
-  garden/    CLI 명령(cli · cli_parser · cli_io), AUTO 구역 동기화(markers · badges),
-             10종 문서 검사(markdown_schema · markdown_lint · markdown_scaffold),
-             9종 정합 체크(checker · doc_commands · diff · pages),
-             방어 게이트 감사와 28종 자가검증(gate_audit*)을 담당합니다.
+[3계층 — 문서 동기화 · 스키마 검사 · 게이트 감사 · 도메인 서브패키지]
+  garden/
+  ├── cli/        파서(parser_*) · 핸들러(cmd_*) · 동기화 I/O(io)
+  ├── catalog/    워크스페이스·문서 모델(models) · 스캐너(scanner) · Git 메타(git_meta)
+  ├── markdown/   10종 프론트매터 · 린터(lint_*) · 생성기(scaffold) · 저장소 검사
+  ├── check/      9종 무결성 체크(models · links · integrity) · CLI 문서 검증(doc_commands)
+  ├── gate_audit/ G1~G12 · E1~E8 · 코리코프 · 28종 카나리아(models · scoring · checks_* · selftest_*)
+  └── reconcile/  G2-c 리컨실러 순수 상태 전이(core) · worktree/PR 실행(shell)
 
 [4계층 — 진입점과 회귀 테스트]
-  garden-cli.py · scripts/   단일 실행 CLI와 동기화·PR 정리 보조 스크립트
-  tests/                     단위 · 계약 · 회귀 · 프로퍼티 · 구조 경계(AST) · 변이 테스트
+  garden-cli.py · scripts/   단일 실행 CLI와 얇은 보조 래퍼(garden-sync · garden-reconcile)
+  tests/                     단위 · 계약 · 회귀 · 프로퍼티 · AST 피트니스 · 변이 테스트
 ```
 
 <details>

@@ -1,18 +1,18 @@
 # ---
 # title: stack-domain
-# description: 런타임·라이브러리 인벤토리(Facts)·큐레이션(Rationale)·외부 보강(Enrichment)·CycloneDX 1.6 불변 도메인 모델
+# description: 런타임·라이브러리 Facts·Rationale·Enrichment·CycloneDX 1.6 불변 도메인 모델
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
 # updated_date: '2026-12-12'
 # ---
-# [왜] L1(기계 수집 사실)·L2(인간/에이전트 선택 이유·트레이드오프)·L3(공식문서·GitHub·최신버전 캐시)를
-#   불변 값 객체로 분리해야 덮어쓰기 충돌과 비결정 상태 변이를 원천 차단할 수 있다.
-# [동작] 입력: 파서·레포지토리·보강기 산출 값 → 처리: frozen dataclass 캡슐화 및 JSON/CycloneDX 1.6 직렬화 →
-#   출력: 결정론적 불변 도메인 모델.
+# [왜] L1(기계 수집 사실)·L2(선택 이유·트레이드오프)·L3(외부 메타 캐시)를 불변 값 객체로
+#   분리해야 덮어쓰기 충돌과 비결정 상태 변이를 원천 차단할 수 있다.
+# [동작] 입력: 파서·레포지토리·보강기 산출 값 → 처리: frozen dataclass 캡슐화 및
+#   JSON/CycloneDX 1.6 직렬화 → 출력: 결정론적 불변 도메인 모델.
 # [확인] tests/test_stack.py 직렬화 라운드트립 및 CycloneDX 스키마 검증 테스트로 확인.
-# [한계] CycloneDX 출력은 직계 선언 컴포넌트(components)와 메타데이터 중심이며 VEX/취약점 피드는 별도 스캐너(trivy)에 위임한다.
+# [한계] CycloneDX 출력은 직계 선언 컴포넌트 중심이며 VEX/취약점은 trivy에 위임한다.
 """Immutable domain value objects for the hexagonal tech-stack catalog and CycloneDX SBOM."""
 
 from __future__ import annotations
@@ -80,6 +80,10 @@ class CuratedRationale:
     updated_date: str
 
 
+def _opt_str(value: object) -> str | None:
+    return None if value is None else str(value)
+
+
 @dataclass(frozen=True)
 class EnrichmentRecord:
     """Cached upstream ecosystem metadata fetched via explicit --enrich (L3)."""
@@ -101,10 +105,10 @@ class EnrichmentRecord:
         """Reconstruct immutable EnrichmentRecord from cached JSON dictionary."""
         return cls(
             canonical_id=str(data["canonical_id"]),
-            latest_version=None if data.get("latest_version") is None else str(data["latest_version"]),
-            docs_url=None if data.get("docs_url") is None else str(data["docs_url"]),
-            github_url=None if data.get("github_url") is None else str(data["github_url"]),
-            license_id=None if data.get("license_id") is None else str(data["license_id"]),
+            latest_version=_opt_str(data.get("latest_version")),
+            docs_url=_opt_str(data.get("docs_url")),
+            github_url=_opt_str(data.get("github_url")),
+            license_id=_opt_str(data.get("license_id")),
             source=str(data.get("source", "cache")),
             fetched_at=str(data.get("fetched_at", "")),
         )
@@ -137,6 +141,43 @@ class StackEntry:
     def to_dict(self) -> dict[str, Any]:
         """Serialize StackEntry to plain dictionary."""
         return asdict(self)
+
+
+def _entry_to_cyclonedx_component(entry: StackEntry) -> dict[str, Any]:
+    ext_refs: list[dict[str, str]] = []
+    if entry.docs_url:
+        ext_refs.append({"type": "documentation", "url": entry.docs_url})
+    if entry.github_url:
+        ext_refs.append({"type": "vcs", "url": entry.github_url})
+    if entry.category in ("runtime", "cli", "ci-tool"):
+        comp_type = "application"
+    elif entry.category == "container":
+        comp_type = "container"
+    else:
+        comp_type = "library"
+    single_ver = entry.versions[0] if len(entry.versions) == 1 else ""
+    ver = single_ver if single_ver else ", ".join(entry.versions)
+    purl = f"{entry.canonical_id}@{single_ver}" if single_ver else entry.canonical_id
+    props: list[dict[str, str]] = [
+        {"name": "coralstay:ecosystem", "value": entry.ecosystem},
+        {"name": "coralstay:category", "value": entry.category},
+        {"name": "coralstay:repos", "value": ",".join(entry.repos)},
+        {"name": "coralstay:curated", "value": "true" if entry.curated else "false"},
+    ]
+    if entry.radar_ring:
+        props.append({"name": "coralstay:radar_ring", "value": entry.radar_ring})
+    comp: dict[str, Any] = {
+        "type": comp_type,
+        "name": entry.name,
+        "version": ver or "unspecified",
+        "purl": purl,
+        "properties": props,
+    }
+    if entry.license_id:
+        comp["licenses"] = [{"license": {"id": entry.license_id}}]
+    if ext_refs:
+        comp["externalReferences"] = ext_refs
+    return comp
 
 
 @dataclass(frozen=True)
@@ -176,52 +217,24 @@ class StackReport:
 
     def to_cyclonedx_dict(self) -> dict[str, Any]:
         """Serialize report into a CycloneDX 1.6 JSON SBOM structure."""
-        components: list[dict[str, Any]] = []
-        for entry in self.entries:
-            ext_refs: list[dict[str, str]] = []
-            if entry.docs_url:
-                ext_refs.append({"type": "documentation", "url": entry.docs_url})
-            if entry.github_url:
-                ext_refs.append({"type": "vcs", "url": entry.github_url})
-            comp_type = (
-                "application"
-                if entry.category in ("runtime", "cli", "ci-tool")
-                else ("container" if entry.category == "container" else "library")
-            )
-            ver = entry.versions[0] if len(entry.versions) == 1 else ", ".join(entry.versions)
-            purl = f"{entry.canonical_id}@{entry.versions[0]}" if len(entry.versions) == 1 and entry.versions[0] else entry.canonical_id
-            comp: dict[str, Any] = {
-                "type": comp_type,
-                "name": entry.name,
-                "version": ver or "unspecified",
-                "purl": purl,
-                "properties": [
-                    {"name": "coralstay:ecosystem", "value": entry.ecosystem},
-                    {"name": "coralstay:category", "value": entry.category},
-                    {"name": "coralstay:repos", "value": ",".join(entry.repos)},
-                    {"name": "coralstay:curated", "value": "true" if entry.curated else "false"},
-                ],
-            }
-            if entry.radar_ring:
-                comp["properties"].append({"name": "coralstay:radar_ring", "value": entry.radar_ring})
-            if entry.license_id:
-                comp["licenses"] = [{"license": {"id": entry.license_id}}]
-            if ext_refs:
-                comp["externalReferences"] = ext_refs
-            components.append(comp)
-
         return {
             "bomFormat": "CycloneDX",
             "specVersion": "1.6",
             "version": 1,
             "metadata": {
                 "timestamp": self.generated_at,
-                "tools": [{"vendor": "coralstay", "name": "garden-stack", "version": self.schema_version}],
+                "tools": [
+                    {
+                        "vendor": "coralstay",
+                        "name": "garden-stack",
+                        "version": self.schema_version,
+                    }
+                ],
                 "component": {
                     "type": "application",
                     "name": "coralstay-workspace",
                     "version": self.schema_version,
                 },
             },
-            "components": components,
+            "components": [_entry_to_cyclonedx_component(e) for e in self.entries],
         }

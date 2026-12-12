@@ -1,23 +1,24 @@
 # ---
 # title: garden-cli-io
-# description: garden CLI의 GardenBundle 직렬화·원자적 쓰기·프로필 미러·배지·AUTO 마커 동기화 I/O 계층
+# description: garden CLI의 GardenBundle 직렬화·원자적 쓰기·미러·배지·AUTO 마커 동기화 I/O 계층
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
 # updated_date: '2026-12-12'
 # ---
-# [왜] 1,343줄 단일 CLI 모듈(garden/cli.py)에서 번들 조립·원자적 파일 쓰기·동기화 I/O 책임을 분리해
-#   파서·명령 디스패치와 독립적으로 관리하고 지연 import로 --help/--version 시작 지연을 최소화한다.
-# [동작] 입력: CLI 인자·경로·스냅샷·AUTO 블록 맵 → 처리: os.replace 원자 쓰기·GardenBundle 수집/로드·
-#   미러/배지/관리 문서 멱등 패치 → 출력: GardenBundle 또는 변경 파일 튜플.
-# [확인] tests/test_garden.py·test_cli_contract.py·test_regression.py·test_fitness_and_mutation.py 통과로 확인.
-# [한계] ~/githubs·~/central-docs·~/.claude/hooks-logs는 읽기 전용으로만 접근하며 git 쓰기 작업은 하지 않는다.
+# [왜] 번들 조립·원자적 파일 쓰기·동기화 I/O 책임을 파서·명령 디스패치와 독립적으로 분리하고
+#   지연 import로 --help/--version 시작 지연을 최소화한다.
+# [동작] 입력: CLI 인자·경로·스냅샷·AUTO 블록 맵 → 처리: os.replace 원자 쓰기·
+#   GardenBundle 수집/로드·미러/배지/관리 문서 멱등 패치 → 출력: GardenBundle 또는 변경 튜플.
+# [확인] tests/test_garden.py·test_cli_contract.py·test_regression.py 통과로 확인.
+# [한계] ~/githubs·~/central-docs·~/.claude/hooks-logs는 읽기 전용으로만 접근한다.
 """Bundle lifecycle, atomic file I/O, and idempotent sync primitives for garden CLI."""
 
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import pathlib
@@ -69,7 +70,7 @@ class GardenBundle:
 
 
 def should_use_color(json_mode: bool = False) -> bool:
-    """Return True iff ANSI colors are safe and permitted (strictly respecting NO_COLOR and --json)."""
+    """Return True iff ANSI colors are safe and permitted (honoring NO_COLOR and --json)."""
     if json_mode:
         return False
     if os.environ.get("NO_COLOR"):
@@ -128,7 +129,7 @@ def normalize_central_docs_paths(
     central_docs_dir: pathlib.Path | None,
     local_only: bool,
 ) -> tuple[pathlib.Path | None, pathlib.Path | None]:
-    """Return (manifest_input_path, central_docs_repo_dir) handling both directory and MANIFEST.json inputs."""
+    """Return (manifest_input_path, central_docs_repo_dir) for dir or MANIFEST.json inputs."""
     if local_only:
         return None, None
     raw = (
@@ -138,6 +139,38 @@ def normalize_central_docs_paths(
     )
     repo_dir = raw.parent if raw.name == "MANIFEST.json" else raw
     return raw, repo_dir
+
+
+def _resolve_bundle_siblings(
+    garden_dir: pathlib.Path,
+    central_repo_dir: pathlib.Path | None,
+    local_only: bool,
+) -> list[tuple[str, pathlib.Path]]:
+    if local_only or central_repo_dir is None:
+        return [("github-gardenning", garden_dir)]
+    return [("central-docs", central_repo_dir), ("github-gardenning", garden_dir)]
+
+
+def _resolve_bundle_as_of(
+    as_of_raw: str | None,
+    eff_ws: pathlib.Path,
+    siblings: list[tuple[str, pathlib.Path]],
+    eff_central_input: pathlib.Path | None,
+    timeout: float,
+) -> datetime.datetime:
+    from garden.catalog import resolve_deterministic_as_of
+    from metrics.cli import parse_as_of
+
+    if as_of_raw:
+        parsed = parse_as_of(as_of_raw)
+        if parsed is not None:
+            return parsed
+    return resolve_deterministic_as_of(
+        workspace_dir=eff_ws,
+        sibling_dirs=siblings,
+        central_docs_dir=eff_central_input,
+        timeout=timeout,
+    )
 
 
 def load_or_build_bundle(
@@ -158,44 +191,20 @@ def load_or_build_bundle(
         raw = json.loads(from_snapshot.read_text(encoding="utf-8"))
         return GardenBundle.from_dict(raw)
 
-    from garden.catalog import collect_garden_catalog, resolve_deterministic_as_of
-    from metrics.cli import build_snapshot, parse_as_of
+    from garden.catalog import collect_garden_catalog
+    from metrics.cli import build_snapshot
 
-    eff_central_input, eff_central_repo_dir = normalize_central_docs_paths(
+    eff_central_input, eff_central_repo = normalize_central_docs_paths(
         workspace_dir=workspace_dir,
         central_docs_dir=central_docs_dir,
         local_only=local_only,
     )
-
-    siblings: list[tuple[str, pathlib.Path]] = (
-        [("github-gardenning", garden_dir)]
-        if local_only
-        else [
-            *(
-                [("central-docs", eff_central_repo_dir)]
-                if eff_central_repo_dir is not None
-                else []
-            ),
-            ("github-gardenning", garden_dir),
-        ]
-    )
-
-    eff_workspace = pathlib.Path("/nonexistent-local-only") if local_only else workspace_dir
+    siblings = _resolve_bundle_siblings(garden_dir, eff_central_repo, local_only)
+    eff_ws = pathlib.Path("/nonexistent-local-only") if local_only else workspace_dir
     eff_hooks = pathlib.Path("/nonexistent-local-only") if local_only else hooks_logs_dir
-
-    as_of = (
-        parse_as_of(as_of_raw)
-        if as_of_raw
-        else resolve_deterministic_as_of(
-            workspace_dir=eff_workspace,
-            sibling_dirs=siblings,
-            central_docs_dir=eff_central_input,
-            timeout=timeout,
-        )
-    )
-
+    as_of = _resolve_bundle_as_of(as_of_raw, eff_ws, siblings, eff_central_input, timeout)
     snapshot = build_snapshot(
-        workspace_dir=eff_workspace,
+        workspace_dir=eff_ws,
         sibling_dirs=siblings,
         hooks_logs_dir=eff_hooks,
         ebpf_snapshot=ebpf_snapshot,
@@ -207,7 +216,7 @@ def load_or_build_bundle(
     )
     catalog = collect_garden_catalog(
         garden_dir=garden_dir,
-        workspace_dir=eff_workspace,
+        workspace_dir=eff_ws,
         sibling_dirs=siblings,
         as_of=as_of,
         timeout=timeout,
@@ -249,7 +258,7 @@ def sync_profile_mirror(
     workspace_dir: pathlib.Path | None,
     dry_run: bool = False,
 ) -> bool:
-    """Idempotently mirror ~/githubs/.github-profile/README.md into GITHUB_PROFILE_README.md (atomic write)."""
+    """Idempotently mirror ~/githubs/.github-profile/README.md into GITHUB_PROFILE_README.md."""
     if workspace_dir is None:
         return False
     upstream = workspace_dir / ".github-profile" / "README.md"
@@ -272,7 +281,7 @@ def sync_managed_badges(
     badges: dict[str, str],
     dry_run: bool = False,
 ) -> tuple[tuple[str, bool], ...]:
-    """Atomically write managed SVG badges; return tuple of (rel_path, was_newly_created) for changes."""
+    """Atomically write managed SVG badges and return (rel_path, was_newly_created) tuples."""
     changed: list[tuple[str, bool]] = []
     for rel, svg in sorted(badges.items()):
         path = garden_dir / rel
@@ -291,11 +300,13 @@ def sync_managed_files(
     dry_run: bool = False,
     managed_files: Sequence[str] | None = None,
 ) -> tuple[tuple[str, tuple[str, ...]], ...]:
-    """Atomically patch all managed files idempotently and return list of (rel_path, patched_ids) that changed."""
+    """Atomically patch managed files idempotently and return changed (rel_path, ids) tuples."""
     from garden.checker import resolve_managed_files
     from garden.markers import patch_markers
 
-    targets = tuple(managed_files) if managed_files is not None else resolve_managed_files(garden_dir)
+    targets = (
+        tuple(managed_files) if managed_files is not None else resolve_managed_files(garden_dir)
+    )
     changed: list[tuple[str, tuple[str, ...]]] = []
     for rel in targets:
         path = garden_dir / rel

@@ -10,8 +10,8 @@
 # [왜] 동기화·멱등성·크로스 타임존 게이트·테스트·린트·CLI 감사를 개별 실행하면 누락·회귀가 숨는다.
 # [동작] 입력: VerifyOptions → 처리: ① sync 1차 ② sync 2차(0변경) ③ 로컬/UTC check ④ unittest →
 #   ⑤ ruff·source-header --strict·cli-audit --strict·actionlint → 출력: VerifyReport(exit 0/1).
-# [확인] tests/test_regression.py·test_cli_contract.py 및 `garden verify --with-linters` 실행으로 확인.
-# [한계] ~/githubs 및 ~/central-docs는 읽기 전용으로만 조회하며, git commit·push는 자동 실행하지 않는다.
+# [확인] tests/test_regression.py·test_cli_contract.py 및 `garden verify --with-linters`로 확인.
+# [한계] ~/githubs 및 ~/central-docs는 읽기 전용으로만 조회하며 git commit·push는 실행하지 않는다.
 """Multi-stage idempotent sync, cross-TZ invariance, test, and linter verification engine."""
 
 from __future__ import annotations
@@ -50,9 +50,6 @@ class VerifyReport:
 
     def to_dict(self) -> dict[str, object]:
         """Serialize VerifyReport with stage summary counts and verdict."""
-        passed = sum(1 for s in self.stages if s.status == "PASS")
-        failed = sum(1 for s in self.stages if s.status == "FAIL")
-        skipped = sum(1 for s in self.stages if s.status == "SKIP")
         return {
             "schema_version": "1.0.0",
             "tool": "garden",
@@ -60,19 +57,11 @@ class VerifyReport:
             "verdict": self.verdict,
             "exit_code": self.exit_code,
             "summary": {
-                "passed": passed,
-                "failed": failed,
-                "skipped": skipped,
+                "passed": sum(1 for s in self.stages if s.status == "PASS"),
+                "failed": sum(1 for s in self.stages if s.status == "FAIL"),
+                "skipped": sum(1 for s in self.stages if s.status == "SKIP"),
             },
-            "stages": [
-                {
-                    "stage": s.stage,
-                    "status": s.status,
-                    "exit_code": s.exit_code,
-                    "detail": s.detail,
-                }
-                for s in self.stages
-            ],
+            "stages": [format_verify_stage_summary(s) for s in self.stages],
         }
 
 
@@ -132,16 +121,11 @@ def _run_subprocess(
 
 def _common_flags(opts: VerifyOptions) -> list[str]:
     flags = [
-        "--garden-dir",
-        str(opts.garden_dir),
-        "--workspace",
-        str(opts.workspace_dir),
-        "--hooks-dir",
-        str(opts.hooks_logs_dir),
-        "--short-days",
-        str(opts.short_days),
-        "--long-days",
-        str(opts.long_days),
+        "--garden-dir", str(opts.garden_dir),
+        "--workspace", str(opts.workspace_dir),
+        "--hooks-dir", str(opts.hooks_logs_dir),
+        "--short-days", str(opts.short_days),
+        "--long-days", str(opts.long_days),
     ]
     if opts.central_docs_dir is not None:
         flags.extend(["--central-docs", str(opts.central_docs_dir)])
@@ -162,6 +146,35 @@ def _emit_out(stream_text: bool, text: str) -> None:
 def _emit_err(stream_text: bool, text: str) -> None:
     if stream_text and text:
         sys.stderr.write(text)
+
+
+def _run_sync_pass2(
+    py: str,
+    common: list[str],
+    opts: VerifyOptions,
+    stages: list[VerifyStage],
+    stream_text: bool,
+) -> VerifyReport | None:
+    if opts.dry_run:
+        _emit_out(stream_text, "[2/5 idempotency pass-2] skipped (--dry-run)\n")
+        stages.append(VerifyStage("sync.idempotency", "SKIP", 0, "skipped (--dry-run)"))
+        return None
+    rc2, out2, err2 = _run_subprocess([py, "-m", "garden", "sync", *common], timeout=opts.timeout)
+    _emit_out(stream_text, f"[2/5 idempotency pass-2] exit={rc2}\n{out2}")
+    if rc2 != 0:
+        _emit_err(stream_text, err2)
+        detail = err2.strip() or out2.strip()
+        stages.append(VerifyStage("sync.idempotency", "FAIL", rc2, detail, out2, err2))
+        return VerifyReport("FAIL", 1, tuple(stages))
+    if "0 files changed" not in out2:
+        msg = "idempotency violated — 2nd sync still modified files"
+        _emit_err(stream_text, f"error: {msg}\n")
+        stages.append(VerifyStage("sync.idempotency", "FAIL", 1, msg, out2, err2))
+        return VerifyReport("FAIL", 1, tuple(stages))
+    stages.append(
+        VerifyStage("sync.idempotency", "PASS", 0, "0 files changed on 2nd pass", out2, err2)
+    )
+    return None
 
 
 def _stage_sync(
@@ -187,29 +200,12 @@ def _stage_sync(
     _emit_out(stream_text, f"[1/5 sync pass-1] exit={rc1}\n{out1}")
     if rc1 != 0:
         _emit_err(stream_text, err1)
-        stages.append(VerifyStage("sync.pass1", "FAIL", rc1, err1.strip() or out1.strip(), out1, err1))
+        detail = err1.strip() or out1.strip()
+        stages.append(VerifyStage("sync.pass1", "FAIL", rc1, detail, out1, err1))
         return VerifyReport("FAIL", rc1 if rc1 in (1, 2) else 1, tuple(stages))
     pass1_summary = out1.strip().splitlines()[-1] if out1.strip() else "ok"
     stages.append(VerifyStage("sync.pass1", "PASS", 0, pass1_summary, out1, err1))
-
-    if opts.dry_run:
-        _emit_out(stream_text, "[2/5 idempotency pass-2] skipped (--dry-run)\n")
-        stages.append(VerifyStage("sync.idempotency", "SKIP", 0, "skipped (--dry-run)"))
-        return None
-
-    rc2, out2, err2 = _run_subprocess([py, "-m", "garden", "sync", *common], timeout=opts.timeout)
-    _emit_out(stream_text, f"[2/5 idempotency pass-2] exit={rc2}\n{out2}")
-    if rc2 != 0:
-        _emit_err(stream_text, err2)
-        stages.append(VerifyStage("sync.idempotency", "FAIL", rc2, err2.strip() or out2.strip(), out2, err2))
-        return VerifyReport("FAIL", 1, tuple(stages))
-    if "0 files changed" not in out2:
-        msg = "idempotency violated — 2nd sync still modified files"
-        _emit_err(stream_text, f"error: {msg}\n")
-        stages.append(VerifyStage("sync.idempotency", "FAIL", 1, msg, out2, err2))
-        return VerifyReport("FAIL", 1, tuple(stages))
-    stages.append(VerifyStage("sync.idempotency", "PASS", 0, "0 files changed on 2nd pass", out2, err2))
-    return None
+    return _run_sync_pass2(py, common, opts, stages, stream_text)
 
 
 def _stage_cross_tz(
@@ -229,26 +225,38 @@ def _stage_cross_tz(
         check_cmd.append("--strict-upstream")
 
     rc_loc, out_loc, err_loc = _run_subprocess(check_cmd, timeout=opts.timeout)
-    rc_utc, out_utc, err_utc = _run_subprocess(check_cmd, timeout=opts.timeout, env_extra={"TZ": "UTC"})
-    _emit_out(stream_text, f"[3/5 check (local vs TZ=UTC)] local_exit={rc_loc} utc_exit={rc_utc}\n{out_loc}")
-
+    rc_utc, out_utc, err_utc = _run_subprocess(
+        check_cmd, timeout=opts.timeout, env_extra={"TZ": "UTC"}
+    )
+    _emit_out(
+        stream_text,
+        f"[3/5 check (local vs TZ=UTC)] local_exit={rc_loc} utc_exit={rc_utc}\n{out_loc}",
+    )
     if out_loc != out_utc:
-        _emit_err(stream_text, "--- TZ=UTC stdout differed (mid-run upstream commit or TZ drift) ---\n")
+        _emit_err(
+            stream_text,
+            "--- TZ=UTC stdout differed (mid-run upstream commit or TZ drift) ---\n",
+        )
         _emit_err(stream_text, out_utc)
     if rc_loc != 0 or rc_utc != 0:
         _emit_err(stream_text, err_loc)
         _emit_err(stream_text, err_utc)
         raw_msg = (err_loc or err_utc or out_loc or out_utc).strip()
         detail = raw_msg.splitlines()[-1] if raw_msg else "check failed"
-        stages.append(VerifyStage("check.cross_tz", "FAIL", 1, detail, out_loc, err_loc or err_utc))
+        err_out = err_loc or err_utc
+        stages.append(VerifyStage("check.cross_tz", "FAIL", 1, detail, out_loc, err_out))
         return VerifyReport("FAIL", 1, tuple(stages))
     if out_loc != out_utc:
         msg = "TZ-invariance violated — local check output differs from TZ=UTC"
         _emit_err(stream_text, f"error: {msg}\n")
         stages.append(VerifyStage("check.cross_tz", "FAIL", 1, msg, out_loc, out_utc))
         return VerifyReport("FAIL", 1, tuple(stages))
-    _emit_out(stream_text, "     TZ-invariance verified: local stdout == TZ=UTC stdout (byte-exact)\n")
-    stages.append(VerifyStage("check.cross_tz", "PASS", 0, "local stdout == TZ=UTC stdout (byte-exact)", out_loc, ""))
+    _emit_out(
+        stream_text,
+        "     TZ-invariance verified: local stdout == TZ=UTC stdout (byte-exact)\n",
+    )
+    detail_ok = "local stdout == TZ=UTC stdout (byte-exact)"
+    stages.append(VerifyStage("check.cross_tz", "PASS", 0, detail_ok, out_loc, ""))
     return None
 
 
@@ -271,7 +279,8 @@ def _stage_unittest(
     if rc_t != 0:
         _emit_err(stream_text, out_t)
         _emit_err(stream_text, err_t)
-        stages.append(VerifyStage("tests.unittest", "FAIL", rc_t, summary_line or "unittest failed", out_t, err_t))
+        detail = summary_line or "unittest failed"
+        stages.append(VerifyStage("tests.unittest", "FAIL", rc_t, detail, out_t, err_t))
         return VerifyReport("FAIL", 1, tuple(stages))
     stages.append(VerifyStage("tests.unittest", "PASS", 0, summary_line or "OK", out_t, err_t))
     return None
@@ -291,22 +300,20 @@ def _build_linter_specs(opts: VerifyOptions) -> list[tuple[str, pathlib.Path, li
         ("ruff", bin_dir / "ruff", ["check", *targets], True),
         ("source-header", bin_dir / "source-header", ["lint", "--strict", *targets], True),
     ]
-    cli_targets = [
-        str(p)
-        for p in (
-            REPO_ROOT / "garden-cli.py",
-            REPO_ROOT / "scripts" / "garden-sync.py",
-            REPO_ROOT / "scripts" / "garden-reconcile.py",
-        )
-        if p.is_file()
-    ]
+    cli_candidates = (
+        REPO_ROOT / "garden-cli.py",
+        REPO_ROOT / "scripts" / "garden-sync.py",
+        REPO_ROOT / "scripts" / "garden-reconcile.py",
+    )
+    cli_targets = [str(p) for p in cli_candidates if p.is_file()]
     if cli_targets:
         specs.append(("cli-audit", bin_dir / "cli-audit", ["--strict", *cli_targets], False))
     specs.append(("vulture", bin_dir / "vulture", ["--min-confidence", "80", *targets], False))
     specs.append(("gitleaks", bin_dir / "gitleaks", ["dir", str(REPO_ROOT), "--no-banner"], False))
     workflows_dir = REPO_ROOT / ".github" / "workflows"
     workflow_files = (
-        sorted(str(p) for p in workflows_dir.glob("*.yml")) + sorted(str(p) for p in workflows_dir.glob("*.yaml"))
+        sorted(str(p) for p in workflows_dir.glob("*.yml"))
+        + sorted(str(p) for p in workflows_dir.glob("*.yaml"))
         if workflows_dir.is_dir()
         else []
     )
@@ -322,7 +329,10 @@ def _stage_linters(
     stream_text: bool,
 ) -> VerifyReport | None:
     if not opts.with_linters:
-        _emit_out(stream_text, "[5/5 linters] skipped (pass --with-linters to run ruff, source-header, cli-audit)\n")
+        _emit_out(
+            stream_text,
+            "[5/5 linters] skipped (pass --with-linters to run ruff, source-header, cli-audit)\n",
+        )
         stages.append(VerifyStage("lint.all", "SKIP", 0, "skipped (pass --with-linters)"))
         return None
     for label, exe, extra_args, required in _build_linter_specs(opts):
@@ -340,7 +350,8 @@ def _stage_linters(
         if rc_l != 0:
             _emit_err(stream_text, out_l)
             _emit_err(stream_text, err_l)
-            stages.append(VerifyStage(f"lint.{label}", "FAIL", rc_l, (err_l or out_l).strip()[:240], out_l, err_l))
+            detail = (err_l or out_l).strip()[:240]
+            stages.append(VerifyStage(f"lint.{label}", "FAIL", rc_l, detail, out_l, err_l))
             return VerifyReport("FAIL", 1, tuple(stages))
         stages.append(VerifyStage(f"lint.{label}", "PASS", 0, "0 errors", out_l, err_l))
     return None

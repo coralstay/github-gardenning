@@ -1,18 +1,19 @@
 # ---
 # title: metrics-matrix-3x3
-# description: 파급 범위(3) × 실질 변경 빈도 W_7(3) 기반 3×3 셀 배정(①~⑨), 단조성 검증 및 질 지표(Q_fix) 판정기
+# description: 파급 범위×실질 빈도 W_7 기반 3×3 셀 배정(①~⑨)·단조성·Q_fix 판정기
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
-# [왜] Cox(2008)·Krisper(2021)·Taggart & Wilke(2025)에 따라 3×3은 비율 임계치·단조성으로 판정해야 한다.
+# [왜] Cox(2008)·Krisper(2021)·Taggart & Wilke(2025)에 따라 3×3은 비율 임계치와
+#   단조성으로 판정해야 한다.
 # [동작] 입력: RepoMetric 목록 → 처리: W_7 임계치(0~2·3~10·11+)와 파급 범위로 ①~⑨ 배정 및
 #   Q_fix(15%/25%) 질 판정·단조성 자체 검증 → 출력: MatrixAssignment 튜플.
 # [확인] tests/test_metrics.py 9개 셀 전수 매핑·단조성 검증·질 경계값 테스트로 확인.
-# [한계] 신규 스캐폴딩이나 아카이브 일괄 발행 예외 여부는 판정기 내부에서 자동 면제하지 않고 사람 해석에 남긴다.
-"""3x3 operating matrix classifier (blast radius x effective frequency W_7) and quality assessor."""
+# [한계] 스캐폴딩·아카이브 일괄 발행 예외는 자동 면제하지 않고 사람 해석에 남긴다.
+"""3x3 operating matrix classifier (blast radius x effective frequency W_7) and quality."""
 
 from __future__ import annotations
 
@@ -58,7 +59,7 @@ def assess_quality(work_long: int, quality_fix_pct: float, min_sample: int = 5) 
 
 
 def verify_monotonicity() -> bool:
-    """Verify Cox/Taggart monotonicity: increasing scope or frequency never decreases severity rank."""
+    """Verify Cox/Taggart monotonicity: increasing scope or frequency never drops severity."""
     for s_idx, scope in enumerate(SCOPE_ORDER):
         for f_idx, freq in enumerate(FREQ_ORDER):
             rank = CELL_TABLE[(scope, freq)][2]
@@ -82,7 +83,11 @@ def assign_repo_cell(
     scope = metric.scope if metric.scope in SCOPE_ORDER else "vertical"
     freq = classify_frequency(metric.work_short, slow_max=slow_max, medium_max=medium_max)
     cell_id, label, _, is_warning = CELL_TABLE[(scope, freq)]
-    exact_qfix = (100.0 * metric.fix_long / metric.work_long) if metric.work_long > 0 else metric.quality_fix_pct
+    exact_qfix = (
+        (100.0 * metric.fix_long / metric.work_long)
+        if metric.work_long > 0
+        else metric.quality_fix_pct
+    )
     q_status = assess_quality(metric.work_long, exact_qfix)
     return MatrixAssignment(
         repo_name=metric.name,
@@ -101,4 +106,6 @@ def classify_workspace(
     medium_max: int = 10,
 ) -> tuple[MatrixAssignment, ...]:
     """Assign 3x3 cells across all repositories."""
-    return tuple(assign_repo_cell(m, slow_max=slow_max, medium_max=medium_max) for m in repo_metrics)
+    return tuple(
+        assign_repo_cell(m, slow_max=slow_max, medium_max=medium_max) for m in repo_metrics
+    )

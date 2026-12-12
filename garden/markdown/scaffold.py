@@ -7,60 +7,28 @@
 # created_date: '2026-12-12'
 # updated_date: '2026-12-12'
 # ---
-# [왜] 247줄 단일 분기 함수(scaffold_markdown_document)를 문서 유형별 소형 빌더로 분리해
-#   새 유형 추가·문구 수정 시 가독성과 유지보수성을 높인다.
-# [동작] 입력: doc_type·slug·메타데이터 옵션 → 처리: 슬러그/날짜/우선순위 검증 후 유형별 빌더 호출 →
-#   출력: (상대 경로, YAML 프론트매터+필수 H2 마크다운 본문).
-# [확인] tests/test_markdown_schema.py·test_properties.py 생성↔검증 라운드트립 테스트로 확인.
-# [한계] 디스크에 직접 파일을 쓰지 않고 문자열 쌍만 반환하며, 파일 생성은 garden/cli.py가 담당한다.
+# [왜] 8개 생성 가능 문서 유형의 표준 템플릿 빌더를 분리해 새 유형 추가·문구 수정 시
+#   가독성과 유지보수성을 높이고 생성↔검증 라운드트립 계약을 일관되게 지킨다.
+# [동작] 입력: doc_type·slug·메타데이터 옵션 → 처리: 슬러그/날짜/우선순위 검증 후 유형별
+#   빌더 호출 → 출력: (상대 경로, YAML 프론트매터+필수 H2 마크다운 본문).
+# [확인] tests/test_markdown_schema.py·test_properties.py·ruff C901<=10/E501<=99 통과로 확인.
+# [한계] 디스크에 파일을 쓰지 않고 문자열 쌍만 반환하며 파일 기록은 garden/cli.py가 담당한다.
 """Deterministic document scaffolder for all creatable 10-type Markdown schema documents."""
 
 from __future__ import annotations
 
 import datetime
 import pathlib
-import re
 
-_TODO_CARD_RE = re.compile(r"^todo/(\d{3})-([a-z0-9][a-z0-9-]*)\.md$")
-_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_SLUG_CLEAN_RE = re.compile(r"[^a-z0-9-]+")
-
-CREATABLE_DOC_TYPES: tuple[str, ...] = (
-    "decision",
-    "note",
-    "prompt",
-    "retrospective",
-    "runbook",
-    "todo",
-    "reference",
-    "tech-stack",
+from garden.markdown.frontmatter import (
+    CREATABLE_DOC_TYPES,
+    TECH_STACK_CATEGORIES,
+    TECH_STACK_RADAR_RINGS,
+    TODO_CARD_RE,
+    TODO_PRIORITIES,
+    normalize_slug,
+    validate_iso_date,
 )
-
-TODO_PRIORITIES: frozenset[str] = frozenset({"high", "medium", "low"})
-TECH_STACK_RADAR_RINGS: frozenset[str] = frozenset({"adopt", "trial", "assess", "hold"})
-TECH_STACK_CATEGORIES: frozenset[str] = frozenset(
-    {"runtime", "language", "framework", "library", "cli", "infra", "container", "ci-tool"}
-)
-
-
-def normalize_slug(raw: str) -> str:
-    """Normalize a user-supplied document slug to lowercase kebab-case."""
-    cleaned = _SLUG_CLEAN_RE.sub("-", raw.strip().lower()).strip("-")
-    cleaned = re.sub(r"-{2,}", "-", cleaned)
-    if not cleaned:
-        raise ValueError(f"slug cannot be empty after normalization: {raw!r}")
-    return cleaned
-
-
-def validate_iso_date(raw: str) -> bool:
-    """Return True if raw is a valid calendar YYYY-MM-DD date string."""
-    if not _ISO_DATE_RE.match(raw):
-        return False
-    try:
-        datetime.date.fromisoformat(raw)
-        return True
-    except ValueError:
-        return False
 
 
 def next_todo_number(garden_dir: pathlib.Path) -> int:
@@ -71,15 +39,21 @@ def next_todo_number(garden_dir: pathlib.Path) -> int:
         for p in todo_dir.iterdir():
             if not p.is_file() or p.name.lower().endswith(".bak"):
                 continue
-            m = _TODO_CARD_RE.match(f"todo/{p.name}")
+            m = TODO_CARD_RE.match(f"todo/{p.name}")
             if m:
                 max_num = max(max_num, int(m.group(1)))
     return max_num + 1
 
 
-def _scaffold_decision(norm_slug: str, date_str: str, title: str, repos: tuple[str, ...]) -> tuple[str, str]:
+def _scaffold_decision(
+    norm_slug: str,
+    date_str: str,
+    title: str,
+    repos: tuple[str, ...],
+) -> tuple[str, str]:
     stem = norm_slug if norm_slug.endswith("-decision") else f"{norm_slug}-decision"
     repos_yaml = "[" + ", ".join(repos) + "]"
+    repos_label = ", ".join(repos)
     content = (
         "---\n"
         "doc_type: decision\n"
@@ -90,7 +64,7 @@ def _scaffold_decision(norm_slug: str, date_str: str, title: str, repos: tuple[s
         f"target_repos: {repos_yaml}\n"
         "---\n\n"
         f"# {title}\n\n"
-        f"- **작성일**: `{date_str}` · **상태**: `proposed` · **대상**: `{', '.join(repos)}`\n\n"
+        f"- **작성일**: `{date_str}` · **상태**: `proposed` · **대상**: `{repos_label}`\n\n"
         "## 1. 왜 필요한가 (Why · 문제와 배경)\n\n"
         "- 해결하려는 실제 문제와 기존 방식의 한계를 기록합니다.\n\n"
         "## 2. 어떻게 동작하는가 (How · 원리와 입출력)\n\n"
@@ -103,10 +77,16 @@ def _scaffold_decision(norm_slug: str, date_str: str, title: str, repos: tuple[s
     return f"{date_str}-{stem}.md", content
 
 
-def _scaffold_note(norm_slug: str, date_str: str, title: str, repos: tuple[str, ...]) -> tuple[str, str]:
+def _scaffold_note(
+    norm_slug: str,
+    date_str: str,
+    title: str,
+    repos: tuple[str, ...],
+) -> tuple[str, str]:
     for reserved in ("-decision", "-retrospective", "-prompt"):
         if norm_slug.endswith(reserved):
-            raise ValueError(f"`note` slug cannot end with `{reserved}`; use the dedicated doc_type instead")
+            msg = f"`note` slug cannot end with `{reserved}`; use the dedicated doc_type instead"
+            raise ValueError(msg)
     repos_yaml = "[" + ", ".join(repos) + "]"
     content = (
         "---\n"
@@ -129,7 +109,12 @@ def _scaffold_note(norm_slug: str, date_str: str, title: str, repos: tuple[str, 
     return f"{date_str}-{norm_slug}.md", content
 
 
-def _scaffold_prompt(norm_slug: str, date_str: str, title: str, repos: tuple[str, ...]) -> tuple[str, str]:
+def _scaffold_prompt(
+    norm_slug: str,
+    date_str: str,
+    title: str,
+    repos: tuple[str, ...],
+) -> tuple[str, str]:
     stem = norm_slug if norm_slug.endswith("-prompt") else f"{norm_slug}-prompt"
     repos_yaml = "[" + ", ".join(repos) + "]"
     content = (
@@ -158,7 +143,12 @@ def _scaffold_prompt(norm_slug: str, date_str: str, title: str, repos: tuple[str
     return f"{date_str}-{stem}.md", content
 
 
-def _scaffold_retrospective(norm_slug: str, date_str: str, title: str, repos: tuple[str, ...]) -> tuple[str, str]:
+def _scaffold_retrospective(
+    norm_slug: str,
+    date_str: str,
+    title: str,
+    repos: tuple[str, ...],
+) -> tuple[str, str]:
     stem = norm_slug if norm_slug.endswith("-retrospective") else f"{norm_slug}-retrospective"
     repos_yaml = "[" + ", ".join(repos) + "]"
     content = (
@@ -183,7 +173,12 @@ def _scaffold_retrospective(norm_slug: str, date_str: str, title: str, repos: tu
     return f"{date_str}-{stem}.md", content
 
 
-def _scaffold_runbook(norm_slug: str, date_str: str, title: str, owner: str) -> tuple[str, str]:
+def _scaffold_runbook(
+    norm_slug: str,
+    date_str: str,
+    title: str,
+    owner: str,
+) -> tuple[str, str]:
     content = (
         "---\n"
         "doc_type: runbook\n"
@@ -220,6 +215,10 @@ def _scaffold_todo(
     seq = next_todo_number(garden_dir) if garden_dir is not None else 1
     todo_id = f"TODO-{seq:03d}"
     primary_repo = repos[0]
+    meta_line = (
+        f"- **상태**: `open` · **우선순위**: `{priority}` "
+        f"· **담당**: `{owner}` · **대상**: `{primary_repo}`\n\n"
+    )
     content = (
         "---\n"
         "doc_type: todo\n"
@@ -233,7 +232,7 @@ def _scaffold_todo(
         f"updated_date: '{date_str}'\n"
         "---\n\n"
         f"# {todo_id}. {title}\n\n"
-        f"- **상태**: `open` · **우선순위**: `{priority}` · **담당**: `{owner}` · **대상**: `{primary_repo}`\n\n"
+        f"{meta_line}"
         "## 1. 왜 필요한가 (`Why`)\n\n"
         "- 이 후속 과제가 해결하려는 문제와 배경을 기록합니다.\n\n"
         "## 2. 어떻게 동작하는가 (`How`)\n\n"
@@ -246,6 +245,15 @@ def _scaffold_todo(
     return f"todo/{seq:03d}-{norm_slug}.md", content
 
 
+def _validate_tech_stack_options(category: str, radar_ring: str) -> None:
+    if category not in TECH_STACK_CATEGORIES:
+        allowed_cats = ", ".join(sorted(TECH_STACK_CATEGORIES))
+        raise ValueError(f"invalid category `{category}` (allowed: {allowed_cats})")
+    if radar_ring not in TECH_STACK_RADAR_RINGS:
+        msg = f"invalid radar_ring `{radar_ring}` (allowed: adopt, trial, assess, hold)"
+        raise ValueError(msg)
+
+
 def _scaffold_tech_stack(
     norm_slug: str,
     date_str: str,
@@ -256,15 +264,16 @@ def _scaffold_tech_stack(
     docs_url: str,
     github_url: str,
 ) -> tuple[str, str]:
-    if category not in TECH_STACK_CATEGORIES:
-        allowed_cats = ", ".join(sorted(TECH_STACK_CATEGORIES))
-        raise ValueError(f"invalid category `{category}` (allowed: {allowed_cats})")
-    if radar_ring not in TECH_STACK_RADAR_RINGS:
-        raise ValueError(f"invalid radar_ring `{radar_ring}` (allowed: adopt, trial, assess, hold)")
+    _validate_tech_stack_options(category, radar_ring)
     eff_purls = purls or (f"pkg:pypi/{norm_slug}",)
     purls_yaml = "[" + ", ".join(eff_purls) + "]"
     gh_line = f"github_url: {github_url}\n" if github_url else ""
-    links_md = f"[공식 문서]({docs_url})" + (f" · [GitHub 원본]({github_url})" if github_url else "")
+    gh_md = f" · [GitHub 원본]({github_url})" if github_url else ""
+    links_md = f"[공식 문서]({docs_url}){gh_md}"
+    summary_line = (
+        f"- **카테고리**: `{category}` · **레이더**: `{radar_ring}` "
+        f"· **공식 링크**: {links_md}\n\n"
+    )
     content = (
         "---\n"
         "doc_type: tech-stack\n"
@@ -280,7 +289,7 @@ def _scaffold_tech_stack(
         f"updated_date: '{date_str}'\n"
         "---\n\n"
         f"# {title}\n\n"
-        f"- **카테고리**: `{category}` · **레이더**: `{radar_ring}` · **공식 링크**: {links_md}\n\n"
+        f"{summary_line}"
         "## 1. 핵심 기능 및 특징 (Features)\n\n"
         "- 이 런타임/라이브러리가 제공하는 핵심 기능과 기술적 특징을 요약합니다.\n\n"
         "## 2. 선택 이유 및 대안 비교 (Why)\n\n"
@@ -288,7 +297,8 @@ def _scaffold_tech_stack(
         "## 3. 트레이드오프 및 한계 (Trade-offs & Limits)\n\n"
         "- 도입으로 감수하는 제약·복잡도·한계를 명시합니다.\n\n"
         "## 4. 업데이트 · 버전 정책 (Update Policy)\n\n"
-        "- 버전 고정 위치(`.tool-versions` / `pyproject.toml` / `Dependabot`)와 갱신 주기를 기록합니다.\n"
+        "- 버전 고정 위치(`.tool-versions` / `pyproject.toml` / `Dependabot`)와 "
+        "갱신 주기를 기록합니다.\n"
     )
     return f"catalog/tech-stack/{norm_slug}.md", content
 
@@ -305,13 +315,32 @@ def _scaffold_reference(norm_slug: str, date_str: str, title: str) -> tuple[str,
         "---\n\n"
         f"# {title}\n\n"
         "## 1. 원문 격리 원칙 및 적용 기준\n\n"
-        "- 유료 원서·PDF 원문은 `.gitignore`로 격리하고, 이 기준서에 검증된 식별자와 적용 규칙만 기록합니다.\n\n"
+        "- 유료 원서·PDF 원문은 `.gitignore`로 격리하고, "
+        "이 기준서에 검증된 식별자와 적용 규칙만 기록합니다.\n\n"
         "## 2. 검증된 출처 색인\n\n"
         "| ID | 출처 · 제목 | 식별자 (`ISBN` / `DOI` / `arXiv` / `PEP`) | 적용 규칙 |\n"
         "| :---: | :--- | :--- | :--- |\n"
         "| `REF-01` | 출처 제목 | 식별자 기입 | 적용 규칙 요약 |\n"
     )
     return f"ref/{ref_file}", content
+
+
+def _normalize_scaffold_inputs(
+    doc_type: str,
+    slug: str,
+    created_date: str | None,
+    priority: str,
+) -> tuple[str, str]:
+    if doc_type not in CREATABLE_DOC_TYPES:
+        allowed = ", ".join(CREATABLE_DOC_TYPES)
+        raise ValueError(f"unsupported doc_type `{doc_type}` (allowed: {allowed})")
+    norm_slug = normalize_slug(slug)
+    date_str = created_date or datetime.date.today().isoformat()
+    if not validate_iso_date(date_str):
+        raise ValueError(f"invalid date `{date_str}` (expected YYYY-MM-DD)")
+    if priority not in TODO_PRIORITIES:
+        raise ValueError(f"invalid priority `{priority}` (allowed: high, medium, low)")
+    return norm_slug, date_str
 
 
 def scaffold_markdown_document(
@@ -331,17 +360,7 @@ def scaffold_markdown_document(
     github_url: str = "",
 ) -> tuple[str, str]:
     """Generate a schema-compliant `(rel_path, content)` pair for `garden new <type> <slug>`."""
-    if doc_type not in CREATABLE_DOC_TYPES:
-        allowed = ", ".join(CREATABLE_DOC_TYPES)
-        raise ValueError(f"unsupported doc_type `{doc_type}` (allowed: {allowed})")
-
-    norm_slug = normalize_slug(slug)
-    date_str = created_date or datetime.date.today().isoformat()
-    if not validate_iso_date(date_str):
-        raise ValueError(f"invalid date `{date_str}` (expected YYYY-MM-DD)")
-    if priority not in TODO_PRIORITIES:
-        raise ValueError(f"invalid priority `{priority}` (allowed: high, medium, low)")
-
+    norm_slug, date_str = _normalize_scaffold_inputs(doc_type, slug, created_date, priority)
     eff_title = (title or norm_slug.replace("-", " ").title()).strip()
     repos = tuple(r.strip() for r in target_repos if r.strip()) or ("github-gardenning",)
 

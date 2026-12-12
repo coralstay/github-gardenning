@@ -1,16 +1,17 @@
 # ---
 # title: metrics-cli
-# description: 3×3 매트릭스 및 3대 지표·MANIFEST 입력을 계산·출력하는 Python 3.9+ CLI 진입점
+# description: 3×3 매트릭스·3대 지표·MANIFEST 입력을 계산·출력하는 Python 3.9+ CLI
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
 # updated_date: '2026-12-12'
 # ---
-# [왜] git log·Claude 훅·eBPF 스냅샷·MANIFEST.json을 단일 명령으로 시점 고정 재현 집계한다.
-# [동작] 입력: CLI 인자(--workspace·--hooks-dir·--ebpf-snapshot·--central-docs·--as-of·--json) →
+# [왜] git log·Claude 훅·eBPF 스냅샷·MANIFEST.json을 단일 명령으로 시점 고정
+#   재현 집계한다.
+# [동작] 입력: CLI 인자(--workspace·--hooks-dir·--ebpf-snapshot·--as-of·--json) →
 #   처리: 수집기 4종과 3×3 분류기 실행 후 렌더러 호출 → 출력: 표준출력(exit 0/1/2).
-# [확인] tests/test_metrics.py 및 tests/test_regression.py CLI·시점 고정·타임존 불변 테스트로 확인.
+# [확인] tests/test_metrics.py·test_regression.py CLI·시점 고정·타임존 불변으로 확인.
 # [한계] 읽기 전용 조회 도구이며 원격 fetch나 문서 자동 덮어쓰기는 수행하지 않는다.
 """Command-line interface for componentized workspace metrics."""
 
@@ -102,20 +103,7 @@ def build_snapshot(
     )
 
 
-def build_parser() -> argparse.ArgumentParser:
-    """Construct POSIX/GNU-compliant CLI argument parser."""
-    epilog = (
-        "Examples:\n"
-        "  python3 -m metrics --format markdown\n"
-        "  python3 -m metrics --json --as-of 2026-12-11T15:30:00+09:00\n"
-    )
-    parser = argparse.ArgumentParser(
-        prog="python3 -m metrics",
-        description="Compute 3x3 operating matrix and 3-pillar agentic engineering metrics.",
-        epilog=epilog,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+def _add_source_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--workspace",
         type=pathlib.Path,
@@ -135,6 +123,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional path to krayctl JSON summary snapshot (omit if not connected)",
     )
     parser.add_argument(
+        "--central-docs",
+        type=pathlib.Path,
+        default=None,
+        help="Path to ~/central-docs dir or MANIFEST.json (default: <workspace>/../central-docs)",
+    )
+    parser.add_argument(
+        "--no-central-docs",
+        action="store_true",
+        help="Skip reading ~/central-docs/MANIFEST.json",
+    )
+    parser.add_argument(
+        "--no-siblings",
+        action="store_true",
+        help="Do not include sibling repos (~/central-docs, ~/github-gardenning)",
+    )
+
+
+def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
         "--format",
         choices=("markdown", "json"),
         default="markdown",
@@ -151,66 +158,84 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_GIT_TIMEOUT,
         help=f"Per-command git timeout in seconds (default: {DEFAULT_GIT_TIMEOUT:g})",
     )
-    parser.add_argument("--short-days", type=int, default=7, help="Short frequency window in days (default: 7)")
-    parser.add_argument("--long-days", type=int, default=30, help="Long quality/coupling window in days (default: 30)")
     parser.add_argument(
-        "--central-docs",
-        type=pathlib.Path,
-        default=None,
-        help="Path to ~/central-docs directory or MANIFEST.json (default: <workspace>/../central-docs)",
+        "--short-days",
+        type=int,
+        default=7,
+        help="Short frequency window in days (default: 7)",
     )
     parser.add_argument(
-        "--no-central-docs",
-        action="store_true",
-        help="Skip reading ~/central-docs/MANIFEST.json",
+        "--long-days",
+        type=int,
+        default=30,
+        help="Long quality/coupling window in days (default: 30)",
     )
     parser.add_argument(
         "--as-of",
         type=str,
         default=None,
-        help="Fixed ISO-8601 timestamp for reproducible snapshots (e.g. 2026-12-11T15:30:00+09:00)",
+        help="Fixed ISO-8601 timestamp for reproducible snapshots",
     )
-    parser.add_argument(
-        "--no-siblings",
-        action="store_true",
-        help="Do not include sibling repos (~/central-docs, ~/github-gardenning)",
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Construct POSIX/GNU-compliant CLI argument parser."""
+    epilog = (
+        "Examples:\n"
+        "  python3 -m metrics --format markdown\n"
+        "  python3 -m metrics --json --as-of 2026-12-11T15:30:00+09:00\n"
     )
+    parser = argparse.ArgumentParser(
+        prog="python3 -m metrics",
+        description="Compute 3x3 operating matrix and 3-pillar agentic engineering metrics.",
+        epilog=epilog,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    _add_source_arguments(parser)
+    _add_output_arguments(parser)
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """CLI entry point returning POSIX exit codes (0=ok, 1=runtime error, 2=usage error)."""
-    parser = build_parser()
-    args = parser.parse_args(argv)
-
+def _validate_args(args: argparse.Namespace) -> tuple[datetime.datetime | None, str | None]:
     if args.short_days <= 0 or args.long_days <= 0:
-        print("error: --short-days and --long-days must be positive integers", file=sys.stderr)
-        return 2
+        return None, "--short-days and --long-days must be positive integers"
     if args.short_days > args.long_days:
-        print("error: --short-days cannot exceed --long-days", file=sys.stderr)
-        return 2
+        return None, "--short-days cannot exceed --long-days"
     if not math.isfinite(args.timeout) or args.timeout <= 0:
-        print("error: --timeout must be a finite positive number", file=sys.stderr)
-        return 2
-
+        return None, "--timeout must be a finite positive number"
     try:
-        as_of = parse_as_of(args.as_of)
+        return parse_as_of(args.as_of), None
     except ValueError as exc:
-        print(f"error: invalid --as-of timestamp: {exc}", file=sys.stderr)
-        return 2
+        return None, f"invalid --as-of timestamp: {exc}"
 
-    siblings: list[tuple[str, pathlib.Path]] = []
+
+def _resolve_workspace_paths(
+    args: argparse.Namespace,
+) -> tuple[list[tuple[str, pathlib.Path]], pathlib.Path | None]:
     home = args.workspace.resolve().parent
+    siblings: list[tuple[str, pathlib.Path]] = []
     if not args.no_siblings:
         siblings = [
             ("central-docs", home / "central-docs"),
             ("github-gardenning", home / "github-gardenning"),
         ]
-
     central_docs_dir: pathlib.Path | None = None
     if not args.no_central_docs:
-        central_docs_dir = args.central_docs if args.central_docs is not None else (home / "central-docs")
+        central_docs_dir = (
+            args.central_docs if args.central_docs is not None else (home / "central-docs")
+        )
+    return siblings, central_docs_dir
 
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """CLI entry point returning POSIX exit codes (0=ok, 1=runtime error, 2=usage error)."""
+    args = build_parser().parse_args(argv)
+    as_of, err = _validate_args(args)
+    if err is not None:
+        print(f"error: {err}", file=sys.stderr)
+        return 2
+    siblings, central_docs_dir = _resolve_workspace_paths(args)
     try:
         snapshot = build_snapshot(
             workspace_dir=args.workspace,
@@ -223,7 +248,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             central_docs_dir=central_docs_dir,
             timeout=args.timeout,
         )
-    except (OSError, TimeoutError, ValueError, TypeError, RuntimeError, KeyError, json.JSONDecodeError) as exc:
+    except (
+        OSError,
+        TimeoutError,
+        ValueError,
+        TypeError,
+        RuntimeError,
+        KeyError,
+        json.JSONDecodeError,
+    ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

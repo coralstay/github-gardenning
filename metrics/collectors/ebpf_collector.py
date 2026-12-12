@@ -1,19 +1,19 @@
 # ---
 # title: ebpf-collector
-# description: 기둥 C 수집기 — eBPF JSON 스냅샷 기반 R_net·R_tail·R_verdict 산출 및 미연결 표기
+# description: 기둥 C 수집기 — eBPF JSON 스냅샷 기반 R_net·R_tail·R_verdict 산출
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
 # updated_date: '2026-12-12'
 # ---
-# [왜] eBPF 타겟 미연결 상태에서 가짜 0%를 출력하면 안 되며, 명시 지정 스냅샷이 없거나 깨지면
-#   조용히 넘기지 않고 실패해야 한다.
-# [동작] 입력: 선택적 krayctl 요약 JSON 경로 → 처리: 미지정 시 not_connected 반환, 지정 시
-#   실재·JSON 객체 검증 후 R_net·R_tail·R_verdict 계산 → 출력: EbpfMetrics 불변 모델.
-# [확인] tests/test_metrics.py 및 tests/test_regression.py 미연결·정상·없는 경로·배열 JSON 테스트로 확인.
-# [한계] 실시간 데몬 스트리밍은 다루지 않으며 ebpf DRAFT-4 완료 후 생성되는 정적 JSON 스냅샷 계약만 읽는다.
-"""Pillar C collector: runtime eBPF fault & tail-latency adapter (honest not-connected fallback)."""
+# [왜] eBPF 타겟 미연결 상태에서 가짜 0%를 출력하면 안 되며, 명시 지정 스냅샷이
+#   없거나 깨지면 조용히 넘기지 않고 실패해야 한다.
+# [동작] 입력: 선택적 krayctl 요약 JSON 경로 → 처리: 미지정 시 not_connected 반환,
+#   지정 시 실재·JSON 객체 검증 후 R_net·R_tail·R_verdict 계산 → 출력: EbpfMetrics.
+# [확인] tests/test_metrics.py·test_regression.py 미연결·정상·손상 픽스처로 확인.
+# [한계] 실시간 데몬 스트리밍은 다루지 않고 정적 JSON 스냅샷 계약만 읽는다.
+"""Pillar C collector: runtime eBPF fault & tail-latency adapter (honest not-connected)."""
 
 from __future__ import annotations
 
@@ -23,6 +23,21 @@ import pathlib
 from metrics.models import EbpfMetrics
 
 DEFAULT_TARGET_SERVICE = "react-next-spring-postgresql-terraform-aws"
+_UNCONNECTED_NOTE = (
+    "26 ebpf-wire-to-code-tracer ↔ 24 실운영 타겟 미연결 (ebpf DRAFT-4 연동 예정)"
+)
+
+
+def _not_connected(target_service: str, note: str) -> EbpfMetrics:
+    return EbpfMetrics(
+        status="not_connected",
+        target_service=target_service,
+        traced_requests=0,
+        net_drop_retransmit_rate_pct=None,
+        tail_latency_exceed_rate_pct=None,
+        verdict_fault_rate_pct=None,
+        note=note,
+    )
 
 
 def collect_ebpf_pillar(
@@ -31,15 +46,7 @@ def collect_ebpf_pillar(
 ) -> EbpfMetrics:
     """Compute Pillar C metrics from a krayctl summary JSON snapshot or report not_connected."""
     if snapshot_path is None:
-        return EbpfMetrics(
-            status="not_connected",
-            target_service=target_service,
-            traced_requests=0,
-            net_drop_retransmit_rate_pct=None,
-            tail_latency_exceed_rate_pct=None,
-            verdict_fault_rate_pct=None,
-            note="26 ebpf-wire-to-code-tracer ↔ 24 실운영 타겟 미연결 (ebpf DRAFT-4 연동 예정)",
-        )
+        return _not_connected(target_service, _UNCONNECTED_NOTE)
 
     if not snapshot_path.is_file():
         raise FileNotFoundError(f"eBPF snapshot file not found: {snapshot_path}")
@@ -59,22 +66,20 @@ def collect_ebpf_pillar(
     service_name = str(data.get("target_service") or target_service)
 
     if traced_requests == 0:
-        return EbpfMetrics(
-            status="not_connected",
-            target_service=service_name,
-            traced_requests=0,
-            net_drop_retransmit_rate_pct=None,
-            tail_latency_exceed_rate_pct=None,
-            verdict_fault_rate_pct=None,
-            note="스냅샷의 traced_requests가 0건이어서 비율 산출 불가",
+        return _not_connected(
+            service_name,
+            "스냅샷의 traced_requests가 0건이어서 비율 산출 불가",
         )
 
+    net_rate = round(100.0 * (kfree_drops + tcp_retransmits) / traced_requests, 3)
+    tail_rate = round(100.0 * tail_exceed / traced_requests, 3)
+    verdict_rate = round(100.0 * verdict_faults / traced_requests, 3)
     return EbpfMetrics(
         status="live",
         target_service=service_name,
         traced_requests=traced_requests,
-        net_drop_retransmit_rate_pct=round(100.0 * (kfree_drops + tcp_retransmits) / traced_requests, 3),
-        tail_latency_exceed_rate_pct=round(100.0 * tail_exceed / traced_requests, 3),
-        verdict_fault_rate_pct=round(100.0 * verdict_faults / traced_requests, 3),
+        net_drop_retransmit_rate_pct=net_rate,
+        tail_latency_exceed_rate_pct=tail_rate,
+        verdict_fault_rate_pct=verdict_rate,
         note=f"스냅샷 기반 실측 ({snapshot_path.name})",
     )

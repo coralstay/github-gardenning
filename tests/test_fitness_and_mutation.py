@@ -30,6 +30,9 @@ from unittest import mock
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOCAL_PACKAGES = frozenset({"garden", "metrics", "stack"})
 
+MAX_PRODUCTION_FILE_LINES = 400
+MAX_PRODUCTION_FUNCTION_LINES = 50
+
 # Truly pure Functional Core & Domain modules: ZERO filesystem, OS, process, or network imports.
 STRICT_PURE_MODULES = (
     "stack/core.py",
@@ -37,23 +40,39 @@ STRICT_PURE_MODULES = (
     "stack/ports.py",
     "metrics/matrix.py",
     "metrics/models.py",
-    "garden/markers.py",
     "garden/badges.py",
+    "garden/markers.py",
+    "garden/markers_render.py",
+    "garden/catalog/models.py",
+    "garden/check/models.py",
+    "garden/gate_audit/models.py",
+    "garden/gate_audit/scoring.py",
+    "garden/gate_audit/render.py",
     "garden/gate_audit_core.py",
-    "garden/markdown_lint.py",
+    "garden/markdown/frontmatter.py",
+    "garden/markdown/lint_core.py",
+    "garden/markdown/lint_hygiene.py",
+    "garden/reconcile/core.py",
 )
 
 # Pure parsers, renderers, validators, and diff engines: ZERO subprocess or network imports.
 NO_PROCESS_OR_NET_MODULES = (
     *STRICT_PURE_MODULES,
-    "stack/parsers.py",
+    "stack/parsers/__init__.py",
+    "stack/parsers/common.py",
+    "stack/parsers/python_js.py",
+    "stack/parsers/jvm_native.py",
+    "stack/parsers/infra.py",
     "stack/renderer.py",
     "metrics/renderer.py",
-    "garden/cli_parser.py",
+    "garden/cli/parser_core.py",
+    "garden/cli/parser_tools.py",
     "garden/diff.py",
-    "garden/markdown_scaffold.py",
-    "garden/markdown_schema.py",
     "garden/pages.py",
+    "garden/markdown/__init__.py",
+    "garden/markdown/scaffold.py",
+    "garden/markdown/repo_check.py",
+    "garden/markdown_schema.py",
 )
 
 FORBIDDEN_IO_MODULES = frozenset(
@@ -224,7 +243,17 @@ class ArchitectureFitnessTests(unittest.TestCase):
 
     def test_hexagonal_layers_respect_unidirectional_dag(self) -> None:
         # Hexagonal inner layers in stack/ MUST NEVER depend on stack.adapters or garden
-        for rel in ("stack/domain.py", "stack/ports.py", "stack/core.py", "stack/parsers.py", "stack/renderer.py"):
+        stack_inner = [
+            "stack/domain.py",
+            "stack/ports.py",
+            "stack/core.py",
+            "stack/renderer.py",
+            *(
+                str(p.relative_to(REPO_ROOT))
+                for p in sorted((REPO_ROOT / "stack" / "parsers").glob("*.py"))
+            ),
+        ]
+        for rel in stack_inner:
             full_paths = _extract_full_import_paths(REPO_ROOT / rel)
             forbidden = [p for p in sorted(full_paths) if p.startswith(("stack.adapters", "garden"))]
             self.assertEqual(forbidden, [], f"{rel} violated hexagonal dependency rule: {forbidden}")
@@ -234,6 +263,37 @@ class ArchitectureFitnessTests(unittest.TestCase):
             imports = _extract_top_level_imports(path)
             forbidden = sorted(imports & {"garden", "stack"})
             self.assertEqual(forbidden, [], f"{path.relative_to(REPO_ROOT)} imported higher layer: {forbidden}")
+
+        # Pure subpackage cores under garden/ MUST NEVER depend on garden.cli or scripts
+        garden_pure = [p for p in STRICT_PURE_MODULES if p.startswith("garden/")]
+        for rel in garden_pure:
+            full_paths = _extract_full_import_paths(REPO_ROOT / rel)
+            forbidden = [p for p in sorted(full_paths) if p.startswith(("garden.cli", "scripts"))]
+            self.assertEqual(forbidden, [], f"{rel} violated FCIS core boundary: {forbidden}")
+
+    def test_production_files_and_functions_obey_hard_size_gates(self) -> None:
+        pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn("line-length = 99", pyproject, "PEP 8 team ceiling (99 chars) must be enforced")
+        self.assertIn("max-complexity = 10", pyproject, "NIST/McCabe C901 ceiling (10) must be enforced")
+
+        file_violations: list[str] = []
+        fn_violations: list[str] = []
+        for py_path in _iter_production_py_files():
+            rel = str(py_path.relative_to(REPO_ROOT))
+            text = py_path.read_text(encoding="utf-8")
+            line_count = len(text.splitlines())
+            if line_count > MAX_PRODUCTION_FILE_LINES:
+                file_violations.append(f"{rel}: {line_count} lines > {MAX_PRODUCTION_FILE_LINES}")
+            tree = ast.parse(text, filename=rel)
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.end_lineno:
+                    span = node.end_lineno - node.lineno + 1
+                    if span > MAX_PRODUCTION_FUNCTION_LINES:
+                        fn_violations.append(
+                            f"{rel}:{node.lineno} {node.name}(): {span} lines > {MAX_PRODUCTION_FUNCTION_LINES}"
+                        )
+        self.assertEqual(file_violations, [], f"Production file size gate exceeded: {file_violations}")
+        self.assertEqual(fn_violations, [], f"Production function size gate exceeded: {fn_violations}")
 
     def test_production_code_imports_only_stdlib_and_local_packages(self) -> None:
         pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -249,51 +309,48 @@ class ArchitectureFitnessTests(unittest.TestCase):
                     f"{py_path.relative_to(REPO_ROOT)} imported non-stdlib third-party package: {mod!r}",
                 )
 
+    def _assert_safe_call(
+        self,
+        rel: str,
+        node: ast.Call,
+        mod_aliases: dict[str, str],
+        sym_aliases: dict[str, tuple[str, str]],
+    ) -> None:
+        target: tuple[str, str] | None = None
+        if isinstance(node.func, ast.Name):
+            target = sym_aliases.get(node.func.id)
+        elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+            target = (mod_aliases.get(node.func.value.id, node.func.value.id), node.func.attr)
+        if target is not None:
+            self.assertNotIn(target, FORBIDDEN_ATTR_CALLS, f"{rel}:{node.lineno} calls forbidden `{target[0]}.{target[1]}`")
+        is_sub = target is not None and target[0] == "subprocess" and target[1] in SUBPROCESS_EXEC_FUNCS
+        for kw in node.keywords:
+            if is_sub and kw.arg is None:
+                self.fail(f"{rel}:{node.lineno} passes opaque **kwargs into subprocess execution")
+            if kw.arg == "shell" and not (isinstance(kw.value, ast.Constant) and kw.value.value is False):
+                self.fail(f"{rel}:{node.lineno} uses non-False `shell` argument")
+
     def test_no_dynamic_exec_or_shell_true_in_production_code(self) -> None:
         for py_path in _iter_production_py_files():
             rel = str(py_path.relative_to(REPO_ROOT))
             tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=rel)
-            mod_aliases: dict[str, str] = {}
-            sym_aliases: dict[str, tuple[str, str]] = {}
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Import):
-                    for alias in node.names:
-                        mod_aliases[alias.asname or alias.name.split(".")[0]] = alias.name
-                elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-                    for alias in node.names:
-                        sym_aliases[alias.asname or alias.name] = (node.module, alias.name)
-
+            mod_aliases = {
+                alias.asname or alias.name.split(".")[0]: alias.name
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Import)
+                for alias in node.names
+            }
+            sym_aliases = {
+                alias.asname or alias.name: (node.module, alias.name)
+                for node in ast.walk(tree)
+                if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module
+                for alias in node.names
+            }
             for node in ast.walk(tree):
                 if isinstance(node, ast.Name) and node.id in FORBIDDEN_DYNAMIC_CALLS and isinstance(node.ctx, ast.Load):
                     self.fail(f"{rel}:{node.lineno} references forbidden dynamic builtin `{node.id}`")
-                if not isinstance(node, ast.Call):
-                    continue
-                is_subprocess_call = False
-                if isinstance(node.func, ast.Name):
-                    target = sym_aliases.get(node.func.id)
-                    if target is not None:
-                        self.assertNotIn(
-                            target,
-                            FORBIDDEN_ATTR_CALLS,
-                            f"{rel}:{node.lineno} calls forbidden aliased `{target[0]}.{target[1]}`",
-                        )
-                        if target[0] == "subprocess" and target[1] in SUBPROCESS_EXEC_FUNCS:
-                            is_subprocess_call = True
-                elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
-                    base_mod = mod_aliases.get(node.func.value.id, node.func.value.id)
-                    pair = (base_mod, node.func.attr)
-                    self.assertNotIn(
-                        pair,
-                        FORBIDDEN_ATTR_CALLS,
-                        f"{rel}:{node.lineno} calls forbidden `{pair[0]}.{pair[1]}`",
-                    )
-                    if base_mod == "subprocess" and node.func.attr in SUBPROCESS_EXEC_FUNCS:
-                        is_subprocess_call = True
-                for kw in node.keywords:
-                    if is_subprocess_call and kw.arg is None:
-                        self.fail(f"{rel}:{node.lineno} passes opaque **kwargs into subprocess execution")
-                    if kw.arg == "shell" and not (isinstance(kw.value, ast.Constant) and kw.value.value is False):
-                        self.fail(f"{rel}:{node.lineno} uses non-False `shell` argument")
+                if isinstance(node, ast.Call):
+                    self._assert_safe_call(rel, node, mod_aliases, sym_aliases)
 
 
 class CoreInvariantMutationSelfCheckTests(unittest.TestCase):
@@ -432,7 +489,12 @@ class CoreInvariantMutationSelfCheckTests(unittest.TestCase):
 
     def test_mutation_kill_checker_and_diff_markdown_render(self) -> None:
         from garden.checker import run_checks
-        from garden.cli import build_managed_blocks, load_or_build_bundle, sync_managed_badges, sync_managed_files
+        from garden.cli import (
+            build_managed_blocks,
+            load_or_build_bundle,
+            sync_managed_badges,
+            sync_managed_files,
+        )
         from garden.diff import compute_snapshot_diff, render_diff_markdown
         from tests.test_garden import _create_fixture
 

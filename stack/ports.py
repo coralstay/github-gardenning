@@ -1,17 +1,18 @@
 # ---
 # title: stack-ports
-# description: 헥사고날(Ports & Adapters) 구조적 서브타이핑(typing.Protocol) 인터페이스 정의
+# description: 헥사고날(Ports & Adapters) typing.Protocol 경계 인터페이스 정의
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
 # updated_date: '2026-12-12'
 # ---
-# [왜] 상속 계층 없이 파서·스캐너·큐레이션 저장소·외부 보강기·렌더러의 계약을 구조적 타입(Protocol)으로
-#   고정해 개방-폐쇄 원칙(OCP)과 I/O 경계 분리를 강제한다(Fluent Python · 클린 아키텍처).
-# [동작] 입력: 없음(타입 계약 모듈) → 처리: 5대 포트 Protocol 정의 → 출력: mypy 정적 계약 검증 인터페이스.
+# [왜] 상속 계층 없이 파서·스캐너·큐레이션 저장소·외부 보강기·렌더러의 계약을
+#   구조적 타입(Protocol)으로 고정해 OCP와 I/O 경계 분리를 강제한다.
+# [동작] 입력: 없음(타입 계약 모듈) → 처리: 5대 포트 Protocol 정의 →
+#   출력: mypy 정적 계약 검증 인터페이스.
 # [확인] mypy 및 tests/test_stack.py Fake/Mock 어댑터 주입 테스트로 확인.
-# [한계] runtime_checkable 대신 정적 타입 계약(mypy)을 기본으로 하며 동적 리플렉션은 사용하지 않는다.
+# [한계] runtime_checkable 대신 정적 타입 계약(mypy)을 기본으로 하며 리플렉션은 미사용.
 """Hexagonal boundary ports defined via Python structural subtyping (typing.Protocol)."""
 
 from __future__ import annotations

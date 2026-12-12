@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 # ---
 # title: garden-sync-script
-# description: github-gardenning 5단계 멱등 동기화·크로스 타임존 검증·테스트·린트 호환 래퍼 스크립트(garden verify 위임)
+# description: github-gardenning 5단계 멱등 동기화·검증·테스트 호환 래퍼(garden verify 위임)
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-11'
+# updated_date: '2026-12-12'
 # ---
-# [왜] 기존 `scripts/garden-sync.py` 하위 호환을 유지하면서 내부 로직을 `garden.verifier`로 통합한다.
-# [동작] 입력: CLI 옵션(--check-only · --dry-run · --with-linters · --json · --timeout) →
-#   처리: garden.verifier.run_verify() 위임 실행 → 출력: 요약 또는 --json 순수 JSON(exit 0/1/2/130).
-# [확인] `cli-audit scripts/garden-sync.py --strict`, tests/test_regression.py·test_cli_contract.py로 확인.
-# [한계] ~/githubs 및 ~/central-docs는 읽기 전용으로만 조회하며, git commit·push는 수행하지 않는다.
+# [왜] 기존 `scripts/garden-sync.py` 하위 호환을 유지하면서 내부 로직을 `garden.verifier`로
+#   통합한다.
+# [동작] 입력: CLI 옵션(--check-only·--dry-run·--with-linters·--json·--timeout) →
+#   처리: garden.verifier.run_verify() 위임 실행 → 출력: 요약 또는 JSON(exit 0/1/2/130).
+# [확인] `cli-audit scripts/garden-sync.py --strict`, tests/test_cli_contract.py로 확인.
+# [한계] ~/githubs 및 ~/central-docs는 읽기 전용 조회이며 git commit·push는 미수행.
 """Backwards-compatible executable wrapper delegating to `garden.verifier` (`garden verify`)."""
 
 from __future__ import annotations
@@ -37,6 +38,58 @@ from garden.verifier import (  # noqa: E402
 )
 
 
+def _add_sync_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument(
+        "--garden-dir", type=pathlib.Path, default=REPO_ROOT, help="github-gardenning root"
+    )
+    parser.add_argument(
+        "--workspace",
+        type=pathlib.Path,
+        default=pathlib.Path.home() / "githubs",
+        help="~/githubs root",
+    )
+    parser.add_argument(
+        "--central-docs", type=pathlib.Path, default=None, help="~/central-docs or MANIFEST.json"
+    )
+    parser.add_argument(
+        "--hooks-dir",
+        type=pathlib.Path,
+        default=pathlib.Path.home() / ".claude" / "hooks-logs",
+        help="~/.claude/hooks-logs dir",
+    )
+    parser.add_argument("--as-of", type=str, default=None, help="Optional fixed ISO-8601 time")
+    parser.add_argument(
+        "--from-snapshot", type=pathlib.Path, default=None, help="Replay saved GardenBundle JSON"
+    )
+    parser.add_argument(
+        "--write-snapshot", type=pathlib.Path, default=None, help="Save post-sync GardenBundle"
+    )
+    parser.add_argument("--local-only", action="store_true", help="Skip ~/githubs & central-docs")
+    parser.add_argument("--dry-run", action="store_true", help="Preview sync without file writes")
+    parser.add_argument(
+        "--check-only", action="store_true", help="Skip sync; run check + tests + linters only"
+    )
+    parser.add_argument(
+        "--no-strict-upstream",
+        action="store_true",
+        help="Downgrade upstream warnings from FAIL to WARN",
+    )
+    parser.add_argument("--skip-tests", action="store_true", help="Skip unittest discovery")
+    parser.add_argument(
+        "--with-linters",
+        action="store_true",
+        help="Also run ruff, source-header lint --strict, and cli-audit --strict",
+    )
+    parser.add_argument("--json", action="store_true", help="Emit canonical JSON stage report")
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_VERIFY_TIMEOUT,
+        help=f"Per-stage timeout in seconds (default: {DEFAULT_VERIFY_TIMEOUT:g})",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build POSIX/GNU & Agent-Ergonomic CLI parser for scripts/garden-sync.py."""
     epilog = (
@@ -47,49 +100,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser = argparse.ArgumentParser(
         prog="scripts/garden-sync.py",
-        description="Idempotent sync, cross-TZ strict check, unit/regression/property tests, and lint gate.",
+        description="Idempotent sync, cross-TZ strict check, tests, and lint gate.",
         epilog=epilog,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    parser.add_argument("--garden-dir", type=pathlib.Path, default=REPO_ROOT, help="github-gardenning root")
-    parser.add_argument(
-        "--workspace",
-        type=pathlib.Path,
-        default=pathlib.Path.home() / "githubs",
-        help="~/githubs root",
-    )
-    parser.add_argument("--central-docs", type=pathlib.Path, default=None, help="~/central-docs dir or MANIFEST.json")
-    parser.add_argument(
-        "--hooks-dir",
-        type=pathlib.Path,
-        default=pathlib.Path.home() / ".claude" / "hooks-logs",
-        help="~/.claude/hooks-logs dir",
-    )
-    parser.add_argument("--as-of", type=str, default=None, help="Optional fixed ISO-8601 timestamp")
-    parser.add_argument("--from-snapshot", type=pathlib.Path, default=None, help="Replay from saved GardenBundle JSON")
-    parser.add_argument("--write-snapshot", type=pathlib.Path, default=None, help="Save post-sync GardenBundle JSON")
-    parser.add_argument("--local-only", action="store_true", help="Run without reading ~/githubs or ~/central-docs")
-    parser.add_argument("--dry-run", action="store_true", help="Preview sync without mutating files")
-    parser.add_argument("--check-only", action="store_true", help="Skip sync; run strict check + tests + linters only")
-    parser.add_argument(
-        "--no-strict-upstream",
-        action="store_true",
-        help="Downgrade upstream warnings from FAIL to WARN",
-    )
-    parser.add_argument("--skip-tests", action="store_true", help="Skip unittest discovery")
-    parser.add_argument(
-        "--with-linters",
-        action="store_true",
-        help="Also run ~/githubs/bin/ruff, source-header lint --strict, and cli-audit --strict",
-    )
-    parser.add_argument("--json", action="store_true", help="Emit canonical JSON stage report on stdout")
-    parser.add_argument(
-        "--timeout",
-        type=float,
-        default=DEFAULT_VERIFY_TIMEOUT,
-        help=f"Per-stage timeout in seconds (default: {DEFAULT_VERIFY_TIMEOUT:g})",
-    )
+    _add_sync_arguments(parser)
     return parser
 
 

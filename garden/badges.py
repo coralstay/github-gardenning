@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from xml.sax.saxutils import escape as xml_escape
 
-from garden.catalog import GardenCatalog
+from garden.catalog.models import GardenCatalog
 from metrics.models import WorkspaceSnapshot
 
 _HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -72,7 +72,10 @@ def render_badge_svg(label: str, value: str, color: str = "#0969da") -> str:
     esc_value = xml_escape(clean_value)
 
     lines = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{total_w}" height="22" role="img" aria-label="{aria}">',
+        (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{total_w}" height="22" '
+            f'role="img" aria-label="{aria}">'
+        ),
         f"  <title>{title}</title>",
         '  <clipPath id="r">',
         f'    <rect width="{total_w}" height="22" rx="4" fill="#fff"/>',
@@ -81,7 +84,10 @@ def render_badge_svg(label: str, value: str, color: str = "#0969da") -> str:
         f'    <rect width="{left_w}" height="22" fill="#24292f"/>',
         f'    <rect x="{left_w}" width="{right_w}" height="22" fill="{safe_color}"/>',
         "  </g>",
-        f'  <g fill="#ffffff" text-anchor="middle" font-family="{_FONT_FAMILY}" font-size="11" font-weight="600">',
+        (
+            f'  <g fill="#ffffff" text-anchor="middle" font-family="{_FONT_FAMILY}" '
+            'font-size="11" font-weight="600">'
+        ),
         f'    <text x="{left_cx:.1f}" y="15">{esc_label}</text>',
         f'    <text x="{right_cx:.1f}" y="15">{esc_value}</text>',
         "  </g>",
