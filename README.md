@@ -83,12 +83,12 @@ flowchart TD
 아래 표는 `garden sync`가 로컬 저장소와 로그에서 수집해 자동으로 채운 요약입니다.
 
 <!-- AUTO:BEGIN README_LIVE_SNAPSHOT -->
-> **자동 집계 스냅샷 (`2026-12-12 19:55 +0900`)** — `python3 -m garden sync` · 검증 `python3 -m garden check --strict-upstream`
+> **자동 집계 스냅샷 (`2026-12-12 19:59 +0900`)** — `python3 -m garden sync` · 검증 `python3 -m garden check --strict-upstream`
 
 | 관측 입력원 | 상태 | 핵심 실측 요약 |
 | :--- | :---: | :--- |
 | **워크스페이스 SSOT (`repos.tsv` · `bin/`)** | `live` | 총 **`30개` 저장소** (`~/githubs` 28 + 형제 2; 담당: `antigravity` 22 · `claude` 5 · `claude-other` 1) · `~/githubs/bin/` **`51종`** (자체 `12` · 외부 `39`) |
-| **기둥 A · `git log` (`metrics`)** | `live` | `30개` 저장소 · `30d` `932건` (실질 `424` · 절차 `54.5%` · 전역 `Q_fix=9.4%`) · `3×3` 경보 `4건` · 재작업 주의 `3건` |
+| **기둥 A · `git log` (`metrics`)** | `live` | `30개` 저장소 · `30d` `930건` (실질 `424` · 절차 `54.4%` · 전역 `Q_fix=9.4%`) · `3×3` 경보 `4건` · 재작업 주의 `3건` |
 | **기둥 B · Claude 훅 (`~/.claude/hooks-logs`)** | `partial` | 도구 실패율 `E_tool=2.26%` · 계획 위반 `V_plan=35.00%` · 초안 승격 `P_draft=72.38%` · 물리 차단 `B_hook=측정 불가` |
 | **기둥 C · eBPF 런타임 (`krayctl`)** | `not_connected` | `R_net=측정 불가` · `R_tail=측정 불가` · `R_verdict=측정 불가` (`traced=0`) |
 | **중앙 아카이브 (`~/central-docs/MANIFEST.json`)** | `live` | 수집 `1,933건` (비-혼입 `1,933` · `.md 1,644`) · 프롬프트 **`5,217건`** · L4 궤적 `63세션` · 민감정보 정화 `49,419건` |

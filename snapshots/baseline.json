@@ -298,7 +298,7 @@
         "rel_path": "todo/003-metrics-design-3x3-alpha-khorikov-dora.md",
         "status": "open",
         "target_repo": "github-gardenning",
-        "title": "3×3+α(코드 성숙도)·코리코프·DORA 지표 설계 메모 유지"
+        "title": "3×3+C(미정 상수 C 탐색)·코리코프·DORA 지표 설계 메모 유지"
       }
     ],
     "tools_external_count": 39,
@@ -546,7 +546,7 @@
         "cell_label": "설계 분기점 대기실 (핵심 실험)",
         "frequency_band": "medium",
         "is_warning": false,
-        "quality_status": "healthy",
+        "quality_status": "watch",
         "repo_name": "freeride",
         "scope": "pipeline"
       },
@@ -636,7 +636,7 @@
         "cell_label": "저장소 마일스톤 (기능·실험 단위)",
         "frequency_band": "medium",
         "is_warning": false,
-        "quality_status": "watch",
+        "quality_status": "rework_alert",
         "repo_name": "databases",
         "scope": "vertical"
       },
@@ -645,7 +645,7 @@
         "cell_label": "저장소 마일스톤 (기능·실험 단위)",
         "frequency_band": "medium",
         "is_warning": false,
-        "quality_status": "watch",
+        "quality_status": "rework_alert",
         "repo_name": "handcrafted-cpp",
         "scope": "vertical"
       },
@@ -681,7 +681,7 @@
         "cell_label": "성숙 · 보관 (안정)",
         "frequency_band": "slow",
         "is_warning": false,
-        "quality_status": "watch",
+        "quality_status": "low_sample",
         "repo_name": "cloud-devops",
         "scope": "vertical"
       },
@@ -947,7 +947,7 @@
       "traced_requests": 0,
       "verdict_fault_rate_pct": null
     },
-    "generated_at": "2026-12-12 19:14 +0900",
+    "generated_at": "2026-12-12 19:59 +0900",
     "hook_metrics": {
       "config_watch_records": 98,
       "context_hogs_records": 1616,
@@ -1004,18 +1004,18 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 65,
-        "commits_short": 64,
+        "commits_long": 67,
+        "commits_short": 66,
         "fix_long": 8,
         "last_commit_date": "2026-12-12",
         "name": "github-gardenning",
         "process_long": 0,
         "process_overhead_pct": 0.0,
-        "quality_fix_pct": 12.3,
+        "quality_fix_pct": 11.9,
         "scope": "global",
-        "total_commits": 65,
-        "work_long": 65,
-        "work_short": 64
+        "total_commits": 67,
+        "work_long": 67,
+        "work_short": 66
       },
       {
         "active_dates_long": [
@@ -1160,23 +1160,22 @@
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-26",
           "2026-11-29",
           "2026-12-10",
           "2026-12-11"
         ],
-        "commits_long": 16,
+        "commits_long": 13,
         "commits_short": 9,
         "fix_long": 2,
         "last_commit_date": "2026-12-11",
         "name": "freeride",
-        "process_long": 1,
-        "process_overhead_pct": 6.2,
-        "quality_fix_pct": 13.3,
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 15.4,
         "scope": "pipeline",
         "total_commits": 17,
-        "work_long": 15,
+        "work_long": 13,
         "work_short": 9
       },
       {
@@ -1372,17 +1371,17 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 12,
+        "commits_long": 8,
         "commits_short": 3,
         "fix_long": 2,
         "last_commit_date": "2026-12-12",
         "name": "databases",
-        "process_long": 2,
-        "process_overhead_pct": 16.7,
-        "quality_fix_pct": 20.0,
+        "process_long": 1,
+        "process_overhead_pct": 12.5,
+        "quality_fix_pct": 28.6,
         "scope": "vertical",
         "total_commits": 13,
-        "work_long": 10,
+        "work_long": 7,
         "work_short": 3
       },
       {
@@ -1393,17 +1392,17 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 13,
+        "commits_long": 9,
         "commits_short": 3,
         "fix_long": 2,
         "last_commit_date": "2026-12-12",
         "name": "handcrafted-cpp",
-        "process_long": 3,
-        "process_overhead_pct": 23.1,
-        "quality_fix_pct": 20.0,
+        "process_long": 2,
+        "process_overhead_pct": 22.2,
+        "quality_fix_pct": 28.6,
         "scope": "vertical",
         "total_commits": 14,
-        "work_long": 10,
+        "work_long": 7,
         "work_short": 3
       },
       {
@@ -1436,13 +1435,13 @@
           "2026-12-09",
           "2026-12-11"
         ],
-        "commits_long": 105,
+        "commits_long": 93,
         "commits_short": 4,
         "fix_long": 1,
         "last_commit_date": "2026-12-11",
         "name": "source-header",
-        "process_long": 92,
-        "process_overhead_pct": 87.6,
+        "process_long": 80,
+        "process_overhead_pct": 86.0,
         "quality_fix_pct": 7.7,
         "scope": "global",
         "total_commits": 244,
@@ -1457,37 +1456,36 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 13,
+        "commits_long": 12,
         "commits_short": 2,
         "fix_long": 1,
         "last_commit_date": "2026-12-12",
         "name": "coding-style-refactoring-principles",
         "process_long": 3,
-        "process_overhead_pct": 23.1,
-        "quality_fix_pct": 10.0,
+        "process_overhead_pct": 25.0,
+        "quality_fix_pct": 11.1,
         "scope": "vertical",
         "total_commits": 14,
-        "work_long": 10,
+        "work_long": 9,
         "work_short": 2
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-26",
           "2026-12-10",
           "2026-12-11"
         ],
-        "commits_long": 7,
+        "commits_long": 3,
         "commits_short": 2,
         "fix_long": 1,
         "last_commit_date": "2026-12-11",
         "name": "cloud-devops",
-        "process_long": 1,
-        "process_overhead_pct": 14.3,
-        "quality_fix_pct": 16.7,
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 33.3,
         "scope": "vertical",
         "total_commits": 8,
-        "work_long": 6,
+        "work_long": 3,
         "work_short": 2
       },
       {
@@ -1570,21 +1568,20 @@
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-26",
           "2026-12-12"
         ],
-        "commits_long": 5,
+        "commits_long": 2,
         "commits_short": 1,
         "fix_long": 1,
         "last_commit_date": "2026-12-12",
         "name": "handcrafted-java",
-        "process_long": 1,
-        "process_overhead_pct": 20.0,
-        "quality_fix_pct": 25.0,
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 50.0,
         "scope": "vertical",
         "total_commits": 6,
-        "work_long": 4,
+        "work_long": 2,
         "work_short": 1
       },
       {
