@@ -234,9 +234,10 @@ jobs:
         env:
           NO_COLOR: "1"
         run: |
-          coverage run --source=garden,metrics,stack -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile tests.test_fitness_and_mutation tests.test_gate_audit -v
+          coverage run --source=garden,metrics,stack -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile tests.test_fitness_and_mutation tests.test_gate_audit tests.test_doc_commands -v
           coverage report -m --fail-under=80
           coverage json -o /tmp/ci-artifacts/coverage.json
+          ./garden-cli.py gate-audit --self-test --json > /tmp/ci-artifacts/gate-selftest.json
           ./garden-cli.py gate-audit --from-snapshot snapshots/baseline.json --coverage-json /tmp/ci-artifacts/coverage.json --fail-on-posture-breach --json > /tmp/ci-artifacts/gate-audit.json
 
       - name: Run fast unit, fitness, mutation, schema, stack, CLI & reconciler tests (pure stdlib on 3.9)
@@ -244,7 +245,8 @@ jobs:
         env:
           NO_COLOR: "1"
         run: |
-          python3 -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile tests.test_fitness_and_mutation tests.test_gate_audit -v
+          python3 -m unittest tests.test_markdown_schema tests.test_metrics tests.test_garden tests.test_stack tests.test_cli_contract tests.test_reconcile tests.test_fitness_and_mutation tests.test_gate_audit tests.test_doc_commands -v
+          ./garden-cli.py gate-audit --self-test --json > /tmp/ci-artifacts/gate-selftest.json
           ./garden-cli.py gate-audit --from-snapshot snapshots/baseline.json --fail-on-posture-breach --json > /tmp/ci-artifacts/gate-audit.json
 
       - name: Publish Step Summary for humans and agents

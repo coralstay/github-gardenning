@@ -219,12 +219,15 @@ def render_launchd_plist(
     repo_root: pathlib.Path = REPO_ROOT,
     interval_seconds: int = 21600,
     open_pr: bool = False,
+    with_gate_audit: bool = False,
 ) -> str:
     """Render macOS LaunchAgent plist template for periodic quiet reconciliation."""
     script = str(repo_root / "scripts" / "garden-reconcile.py")
     args = ["/usr/bin/python3", script]
     if open_pr:
         args.append("--open-pr")
+    if with_gate_audit:
+        args.append("--with-gate-audit")
     arg_xml = "\n".join(f"    <string>{a}</string>" for a in args)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -347,6 +350,41 @@ def _open_or_update_quiet_pr(
             _run_cmd(["git", "worktree", "remove", "--force", str(wt_dir)], garden_dir, timeout)
 
 
+def _run_local_gate_audit_checks(
+    garden_dir: pathlib.Path,
+    workspace_dir: pathlib.Path,
+    from_snapshot: pathlib.Path | None,
+    timeout: float,
+) -> tuple[str, ...]:
+    failures: list[str] = []
+    st_proc = _run_cmd(
+        [sys.executable, str(REPO_ROOT / "garden-cli.py"), "gate-audit", "--self-test", "--json"],
+        REPO_ROOT,
+        timeout,
+    )
+    if st_proc.returncode != 0:
+        failures.append("gate_audit.self_test")
+
+    ga_cmd = [
+        sys.executable,
+        str(REPO_ROOT / "garden-cli.py"),
+        "gate-audit",
+        "--garden-dir",
+        str(garden_dir),
+        "--workspace",
+        str(workspace_dir),
+        "--with-tools",
+        "--fail-on-posture-breach",
+        "--json",
+    ]
+    if from_snapshot is not None:
+        ga_cmd.extend(["--from-snapshot", str(from_snapshot)])
+    ga_proc = _run_cmd(ga_cmd, REPO_ROOT, timeout)
+    if ga_proc.returncode != 0:
+        failures.append("gate_audit.posture_or_tools")
+    return tuple(failures)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build POSIX/Agent-Ergonomic CLI parser for garden-reconcile."""
     parser = argparse.ArgumentParser(
@@ -373,6 +411,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cooldown-hours", type=float, default=DEFAULT_COOLDOWN_HOURS, help="Dedup cooldown in hours")
     parser.add_argument("--branch", type=str, default=DEFAULT_BRANCH, help=f"Quiet PR branch (default: {DEFAULT_BRANCH})")
     parser.add_argument("--open-pr", action="store_true", help="Open or update single quiet sync PR when syncable drift exists")
+    parser.add_argument(
+        "--with-gate-audit",
+        action="store_true",
+        help="Also run garden gate-audit (--self-test + --with-tools --fail-on-posture-breach) during reconciliation",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Do not mutate state file, git worktrees, or PRs")
     parser.add_argument("--timeout", type=float, default=60.0, help="Subprocess timeout in seconds (default: 60)")
     parser.add_argument("--json", action="store_true", help="Emit canonical JSON verdict on stdout")
@@ -397,7 +440,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     if args.print_launchd_plist:
-        sys.stdout.write(render_launchd_plist(repo_root=args.garden_dir.resolve(), open_pr=args.open_pr))
+        sys.stdout.write(
+            render_launchd_plist(
+                repo_root=args.garden_dir.resolve(),
+                open_pr=args.open_pr,
+                with_gate_audit=args.with_gate_audit,
+            )
+        )
         return 0
 
     try:
@@ -429,6 +478,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         payload = json.loads(proc.stdout)
         failed_checks, fingerprint, syncable_only = compute_failure_fingerprint(payload)
+        if args.with_gate_audit:
+            ga_failures = _run_local_gate_audit_checks(args.garden_dir, args.workspace, args.from_snapshot, args.timeout)
+            if ga_failures:
+                merged = sorted(set(failed_checks) | set(ga_failures))
+                failed_checks = tuple(merged)
+                fingerprint = hashlib.sha256("|".join(failed_checks).encode("utf-8")).hexdigest()[:16]
+                syncable_only = False
         now_utc = datetime.datetime.now(datetime.timezone.utc)
         prev_state = load_state(args.state_file)
         decision = evaluate_transition(

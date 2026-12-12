@@ -47,8 +47,14 @@ from garden.diff import (
     render_diff_json,
     render_diff_markdown,
 )
+from garden.doc_commands import render_cli_commands_reference
 from garden.gate_audit import run_gate_audit
 from garden.gate_audit_core import render_gate_audit_json, render_gate_audit_markdown
+from garden.gate_audit_selftest import (
+    render_self_test_json,
+    render_self_test_markdown,
+    run_gate_audit_self_test,
+)
 from garden.markdown_schema import (
     CREATABLE_DOC_TYPES,
     TECH_STACK_CATEGORIES,
@@ -766,6 +772,11 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
         action="store_true",
         help="Return exit code 1 if overall verdict is BREACH (including Q_fix>25%%, flaky, high CodeQL, unsigned)",
     )
+    p_gate.add_argument(
+        "--self-test",
+        action="store_true",
+        help="Run 20-fault adversarial watch-the-watchmen canary self-test proving gate-audit detects every breach",
+    )
 
     return parser
 
@@ -806,6 +817,12 @@ def _validate_args(args: argparse.Namespace) -> str | None:
 
 
 def _cmd_gate_audit(args: argparse.Namespace) -> int:
+    use_json = args.json or args.format == "json"
+    if args.self_test:
+        st_report = run_gate_audit_self_test()
+        sys.stdout.write(render_self_test_json(st_report) if use_json else render_self_test_markdown(st_report))
+        return 0 if st_report.verdict == "PASS" else 1
+
     as_of = parse_as_of(args.as_of) if args.as_of else None
     report = run_gate_audit(
         garden_dir=args.garden_dir,
@@ -818,7 +835,6 @@ def _cmd_gate_audit(args: argparse.Namespace) -> int:
         with_tools=args.with_tools,
         timeout=args.timeout,
     )
-    use_json = args.json or args.format == "json"
     sys.stdout.write(render_gate_audit_json(report) if use_json else render_gate_audit_markdown(report))
     if args.fail_on_escape and report.verdict == "BREACH":
         return 1
@@ -1153,7 +1169,11 @@ def _cmd_sync(args: argparse.Namespace, bundle: GardenBundle, blocks: dict[str, 
             local_only=args.local_only,
             timeout=args.timeout,
         )
-        blocks = build_managed_blocks(bundle.catalog, bundle.snapshot)
+        blocks = build_managed_blocks(
+        bundle.catalog,
+        bundle.snapshot,
+        cli_commands_md=render_cli_commands_reference(build_parser()),
+    )
 
     changed = sync_managed_files(args.garden_dir, blocks, dry_run=args.dry_run)
 
@@ -1205,7 +1225,11 @@ def _cmd_bundle_dispatch(args: argparse.Namespace) -> int:
         local_only=args.local_only,
         timeout=args.timeout,
     )
-    blocks = build_managed_blocks(bundle.catalog, bundle.snapshot)
+    blocks = build_managed_blocks(
+        bundle.catalog,
+        bundle.snapshot,
+        cli_commands_md=render_cli_commands_reference(build_parser()),
+    )
 
     if args.command == "sync":
         return _cmd_sync(args, bundle, blocks)

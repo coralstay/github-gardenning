@@ -31,6 +31,7 @@ import subprocess
 import urllib.parse
 from collections.abc import Sequence
 
+from garden.diff import load_snapshot_from_json
 from garden.gate_audit_core import (
     GATE_AUDIT_SCHEMA_VERSION,
     CommitEvent,
@@ -47,7 +48,7 @@ from stack.adapters import GitWorkspaceScanner, MarkdownRationaleRepository
 from stack.core import join_stack_report, parse_manifests
 from stack.parsers import build_default_registry
 
-_USES_RE = re.compile(r"^\s*uses:\s*([^\s#]+)", re.M)
+_USES_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)", re.M)
 _SHA_PIN_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}$")
 _GH_SLUG_RE = re.compile(r"github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?$")
 _USERS_PATH_RE = re.compile(r"/Users/[A-Za-z0-9._-]+")
@@ -424,27 +425,16 @@ def _read_baseline_pillars(snapshot_path: pathlib.Path | None) -> tuple[float | 
     if snapshot_path is None or not snapshot_path.is_file():
         return (None, None, (), "unavailable")
     try:
-        raw = json.loads(snapshot_path.read_text(encoding="utf-8"))
-        snap = raw.get("snapshot", raw) if isinstance(raw, dict) else {}
-        hooks = snap.get("hook_metrics") or snap.get("hooks") or {} if isinstance(snap, dict) else {}
-        ebpf = snap.get("ebpf_metrics") or snap.get("ebpf") or {} if isinstance(snap, dict) else {}
-        assignments = snap.get("assignments", []) if isinstance(snap, dict) else []
-        t_fail = hooks.get("tool_failure_rate_pct")
-        unplan = hooks.get("unplanned_edit_rate_pct")
-        warn_cells = tuple(
-            f"{a['repo_name']}({a['cell_id']})"
-            for a in assignments
-            if isinstance(a, dict) and a.get("is_warning")
-        )
-        ebpf_st = str(ebpf.get("status", "not_connected"))
-        return (
-            float(t_fail) if isinstance(t_fail, (int, float)) else None,
-            float(unplan) if isinstance(unplan, (int, float)) else None,
-            warn_cells,
-            ebpf_st,
-        )
+        snap = load_snapshot_from_json(snapshot_path)
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError):
         return (None, None, (), "unavailable")
+    warn_cells = tuple(f"{a.repo_name}({a.cell_id})" for a in snap.assignments if a.is_warning)
+    return (
+        snap.hook_metrics.tool_failure_rate_pct,
+        snap.hook_metrics.unplanned_edit_rate_pct,
+        warn_cells,
+        snap.ebpf_metrics.status,
+    )
 
 
 def _detect_github_slug(garden_dir: pathlib.Path, timeout: float) -> str | None:

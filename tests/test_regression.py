@@ -266,7 +266,7 @@ class TestDeterminismRegressions(unittest.TestCase):
             with redirect_stdout(out_post):
                 rc_post = garden_main(["check", *common, "--strict-upstream"])
             self.assertEqual(rc_post, 0, msg=out_post.getvalue())
-            self.assertIn("8 passed, 0 warned, 0 failed", out_post.getvalue())
+            self.assertIn("9 passed, 0 warned, 0 failed", out_post.getvalue())
 
             # Uncommitted WIP files or uncommitted drafts in a sibling repo MUST NOT break garden check!
             factory = ws / "coralstay-software-factory"

@@ -209,7 +209,7 @@ class TestGardenCliContract(unittest.TestCase):
             self.assertEqual(chk_json["tool"], "garden")
             self.assertEqual(chk_json["command"], "check")
             self.assertEqual(chk_json["verdict"], "PASS")
-            self.assertEqual(chk_json["summary"]["passed"], 8)
+            self.assertEqual(chk_json["summary"]["passed"], 9)
             self.assertEqual(chk_json["summary"]["failed"], 0)
 
             # 3b) diff --base --target --json

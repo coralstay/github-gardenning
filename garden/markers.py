@@ -411,9 +411,14 @@ def render_todo_index(catalog: GardenCatalog) -> str:
     return "\n".join(lines)
 
 
-def build_managed_blocks(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) -> dict[str, str]:
+def build_managed_blocks(
+    catalog: GardenCatalog,
+    snapshot: WorkspaceSnapshot,
+    *,
+    cli_commands_md: str | None = None,
+) -> dict[str, str]:
     """Compute all deterministic AUTO block payloads keyed by block ID."""
-    return {
+    blocks = {
         "README_LIVE_SNAPSHOT": render_readme_live_snapshot(catalog, snapshot),
         "README_MAPS_TABLE": render_readme_maps_table(catalog),
         "README_GARDEN_INVENTORY": render_readme_garden_inventory(catalog),
@@ -421,6 +426,9 @@ def build_managed_blocks(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) ->
         "HANDOFF_LIVE_STATUS": render_handoff_live_status(catalog, snapshot, include_dirty=False),
         "TODO_INDEX": render_todo_index(catalog),
     }
+    if cli_commands_md is not None:
+        blocks["CLI_COMMANDS_REFERENCE"] = cli_commands_md
+    return blocks
 
 
 def render_unified_report(catalog: GardenCatalog, snapshot: WorkspaceSnapshot) -> str:

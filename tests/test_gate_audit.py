@@ -259,6 +259,21 @@ class TestGateAuditLiveIntegration(unittest.TestCase):
         self.assertEqual(len(u_events), 1)
         self.assertEqual(u_events[0].sig_status, "N")
 
+    def test_adversarial_twenty_fault_canary_self_test_kills_all(self) -> None:
+        out = io.StringIO()
+        with redirect_stdout(out):
+            rc = garden_main(["gate-audit", "--self-test", "--json"])
+        self.assertEqual(rc, 0, msg=out.getvalue())
+        data = json.loads(out.getvalue())
+        self.assertEqual(data["verdict"], "PASS")
+        self.assertEqual(data["total"], 20)
+        self.assertEqual(data["killed"], 20)
+        out_md = io.StringIO()
+        with redirect_stdout(out_md):
+            rc_md = garden_main(["gate-audit", "--self-test", "--format", "markdown"])
+        self.assertEqual(rc_md, 0)
+        self.assertIn("20/20", out_md.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

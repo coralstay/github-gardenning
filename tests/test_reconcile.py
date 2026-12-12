@@ -118,10 +118,11 @@ class TestGardenReconcile(unittest.TestCase):
         self.assertFalse(d5.notify)
 
     def test_launchd_plist_is_valid_xml_and_cli_dry_run_works(self) -> None:
-        xml_text = RECONCILE.render_launchd_plist(REPO_ROOT, interval_seconds=21600, open_pr=True)
+        xml_text = RECONCILE.render_launchd_plist(REPO_ROOT, interval_seconds=21600, open_pr=True, with_gate_audit=True)
         root = ElementTree.fromstring(xml_text)
         self.assertEqual(root.tag, "plist")
         self.assertIn("--open-pr", xml_text)
+        self.assertIn("--with-gate-audit", xml_text)
 
         env = dict(os.environ)
         env["NO_COLOR"] = "1"

@@ -832,6 +832,7 @@ class TestGardenPipeline(unittest.TestCase):
         ci_path = repo_root / ".github" / "workflows" / "ci.yml"
         pages_path = repo_root / ".github" / "workflows" / "pages.yml"
         sec_path = repo_root / ".github" / "workflows" / "security.yml"
+        ga_path = repo_root / ".github" / "workflows" / "gate-audit.yml"
         dep_path = repo_root / ".github" / "dependabot.yml"
         sec_policy = repo_root / ".github" / "SECURITY.md"
         codeowners = repo_root / ".github" / "CODEOWNERS"
@@ -840,18 +841,19 @@ class TestGardenPipeline(unittest.TestCase):
         decision_doc = repo_root / "2026-12-12-ci-cd-and-markdown-governance-decision.md"
         runbook_doc = repo_root / "runbooks" / "ci-operations.md"
 
-        for p in (ci_path, pages_path, sec_path, dep_path, sec_policy, codeowners, pr_tpl, gate_ref, decision_doc, runbook_doc):
+        for p in (ci_path, pages_path, sec_path, ga_path, dep_path, sec_policy, codeowners, pr_tpl, gate_ref, decision_doc, runbook_doc):
             self.assertTrue(p.is_file(), f"missing required governance file: {p}")
 
         ci_text = ci_path.read_text(encoding="utf-8")
         pages_text = pages_path.read_text(encoding="utf-8")
         sec_text = sec_path.read_text(encoding="utf-8")
+        ga_text = ga_path.read_text(encoding="utf-8")
         dep_text = dep_path.read_text(encoding="utf-8")
 
         # Every `uses:` across all workflows MUST be pinned to a 40-char commit SHA (supporting owner/repo[/sub]@sha)
-        uses_re = re.compile(r"^\s*uses:\s*([^\s#]+)", re.M)
+        uses_re = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)", re.M)
         sha_pin_re = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}$")
-        for label, txt in (("ci.yml", ci_text), ("pages.yml", pages_text), ("security.yml", sec_text)):
+        for label, txt in (("ci.yml", ci_text), ("pages.yml", pages_text), ("security.yml", sec_text), ("gate-audit.yml", ga_text)):
             refs = uses_re.findall(txt)
             self.assertGreaterEqual(len(refs), 3, f"{label} expected pinned actions")
             for ref in refs:
@@ -880,6 +882,8 @@ class TestGardenPipeline(unittest.TestCase):
             "gitleaks",
             "--check-uncurated",
             "tests.test_fitness_and_mutation",
+            "tests.test_doc_commands",
+            "gate-audit --self-test",
             "coverage run",
             "--fail-under=80",
             "assert_calls",
@@ -906,6 +910,10 @@ class TestGardenPipeline(unittest.TestCase):
         # Continuous Security posture workflow (G9: Scorecard + CodeQL + weekly schedule)
         for token in ("schedule:", "ossf/scorecard-action@", "github/codeql-action/init@", "github/codeql-action/analyze@", "persist-credentials: false"):
             self.assertIn(token, sec_text, f"security.yml missing required token: {token}")
+
+        # Daily Scheduled Gate Audit workflow (watch-the-watchmen self-test + live --online --fail-on-escape)
+        for token in ("schedule:", "workflow_dispatch:", "gate-audit --self-test", "gate-audit --online", "--fail-on-escape", "persist-credentials: false"):
+            self.assertIn(token, ga_text, f"gate-audit.yml missing required token: {token}")
 
         # Dependabot monitors github-actions weekly
         self.assertIn('package-ecosystem: "github-actions"', dep_text)

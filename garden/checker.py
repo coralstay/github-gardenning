@@ -29,6 +29,7 @@ from xml.etree import ElementTree
 
 from garden.badges import build_managed_badges
 from garden.catalog import DATED_NOTE_RE, GardenCatalog
+from garden.doc_commands import validate_doc_commands
 from garden.markdown_schema import validate_repository_markdown
 from garden.markers import (
     MarkerError,
@@ -50,10 +51,13 @@ LIVE_MANAGED_FILES: tuple[str, ...] = (
 
 
 def resolve_managed_files(garden_dir: pathlib.Path) -> tuple[str, ...]:
-    """Return mandatory core managed docs plus todo/README.md whenever todo/ exists."""
+    """Return mandatory core managed docs plus todo/README.md and runbooks/ci-operations.md when present."""
     files = list(LIVE_MANAGED_FILES)
     if (garden_dir / "todo").is_dir():
         files.append("todo/README.md")
+    runbook = garden_dir / "runbooks" / "ci-operations.md"
+    if runbook.is_file() and "<!-- AUTO:BEGIN " in runbook.read_text(encoding="utf-8", errors="ignore"):
+        files.append("runbooks/ci-operations.md")
     return tuple(files)
 
 LIVE_LINT_FILES: tuple[str, ...] = (
@@ -64,6 +68,7 @@ LIVE_LINT_FILES: tuple[str, ...] = (
     "TECH_STACK_CATALOG.md",
     "ref/README.md",
     "ref/PEP_REFERENCE.md",
+    "ref/CI_CD_GATE_REFERENCE.md",
 )
 
 LINT_DATED_NOTES_SINCE = "2026-12-01"
@@ -486,6 +491,25 @@ def _check_markdown_schema(garden_dir: pathlib.Path) -> CheckResult:
     )
 
 
+def _check_doc_commands(garden_dir: pathlib.Path) -> CheckResult:
+    report = validate_doc_commands(garden_dir)
+    if report.violations:
+        return CheckResult(
+            check_id="lint.doc_commands",
+            status="FAIL",
+            summary=f"{len(report.violations)} invalid documented CLI command(s) across {report.files_checked} docs",
+            details=tuple(v.format_line() for v in report.violations[:20]),
+        )
+    return CheckResult(
+        check_id="lint.doc_commands",
+        status="PASS",
+        summary=(
+            f"{report.commands_checked} documented CLI command(s) verified against live parsers "
+            f"({report.files_checked} docs)"
+        ),
+    )
+
+
 def run_checks(
     garden_dir: pathlib.Path,
     catalog: GardenCatalog,
@@ -500,6 +524,7 @@ def run_checks(
         _check_monotonicity(),
         _check_markers_drift(garden_dir, blocks),
         _check_markdown_schema(garden_dir),
+        _check_doc_commands(garden_dir),
         _check_local_absolute_paths(garden_dir, lint_files),
         _check_relative_links(garden_dir, lint_files),
         _check_profile_mirror(garden_dir, workspace_dir),
