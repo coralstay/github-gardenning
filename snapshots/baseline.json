@@ -68,7 +68,7 @@
       },
       {
         "date": "2026-12-12",
-        "line_count": 90,
+        "line_count": 92,
         "rel_path": "2026-12-12-ci-cd-and-markdown-governance-decision.md",
         "title": "CI/CD 아키텍처 · 마크다운 9종 포맷 강제 · AI 에이전트 가드레일 설계 결정"
       }
@@ -241,7 +241,7 @@
       ],
       [
         "PROJECT_LIMITS_AND_IDEAS.md",
-        441
+        511
       ],
       [
         "GITHUB_PROFILE_README.md",
@@ -731,7 +731,7 @@
         "cell_label": "확정 계약 (안정 인터페이스)",
         "frequency_band": "slow",
         "is_warning": false,
-        "quality_status": "healthy",
+        "quality_status": "low_sample",
         "repo_name": "coding-agent-git-commit-tool",
         "scope": "pipeline"
       }
@@ -855,74 +855,74 @@
     },
     "co_change_pairs": [
       {
-        "co_change_days": 10,
-        "jaccard_pct": 76.9,
+        "co_change_days": 9,
+        "jaccard_pct": 75.0,
         "repo_a": "claude-code-agile-hooks",
         "repo_b": "dev-toolchain",
-        "union_days": 13
+        "union_days": 12
       },
       {
         "co_change_days": 9,
-        "jaccard_pct": 69.2,
+        "jaccard_pct": 75.0,
         "repo_a": "claude-code-agile-hooks",
         "repo_b": "react-next-spring-postgresql-terraform-aws",
-        "union_days": 13
-      },
-      {
-        "co_change_days": 8,
-        "jaccard_pct": 72.7,
-        "repo_a": "dev-toolchain",
-        "repo_b": "upkeep",
-        "union_days": 11
+        "union_days": 12
       },
       {
         "co_change_days": 8,
         "jaccard_pct": 66.7,
-        "repo_a": "claude-code-agile-hooks",
-        "repo_b": "upkeep",
+        "repo_a": "dev-toolchain",
+        "repo_b": "react-next-spring-postgresql-terraform-aws",
         "union_days": 12
       },
       {
-        "co_change_days": 8,
-        "jaccard_pct": 61.5,
+        "co_change_days": 7,
+        "jaccard_pct": 70.0,
         "repo_a": "dev-toolchain",
-        "repo_b": "react-next-spring-postgresql-terraform-aws",
-        "union_days": 13
+        "repo_b": "upkeep",
+        "union_days": 10
       },
       {
         "co_change_days": 7,
         "jaccard_pct": 63.6,
+        "repo_a": "claude-code-agile-hooks",
+        "repo_b": "upkeep",
+        "union_days": 11
+      },
+      {
+        "co_change_days": 6,
+        "jaccard_pct": 60.0,
         "repo_a": "coralstay-software-factory",
+        "repo_b": "dev-toolchain",
+        "union_days": 10
+      },
+      {
+        "co_change_days": 6,
+        "jaccard_pct": 54.5,
+        "repo_a": "agent-orchestrator",
         "repo_b": "dev-toolchain",
         "union_days": 11
       },
       {
-        "co_change_days": 7,
-        "jaccard_pct": 58.3,
+        "co_change_days": 6,
+        "jaccard_pct": 54.5,
         "repo_a": "agent-orchestrator",
-        "repo_b": "dev-toolchain",
-        "union_days": 12
+        "repo_b": "react-next-spring-postgresql-terraform-aws",
+        "union_days": 11
       },
       {
-        "co_change_days": 7,
-        "jaccard_pct": 58.3,
+        "co_change_days": 6,
+        "jaccard_pct": 54.5,
         "repo_a": "claude-code-agile-hooks",
         "repo_b": "coralstay-software-factory",
-        "union_days": 12
+        "union_days": 11
       },
       {
-        "co_change_days": 7,
-        "jaccard_pct": 58.3,
-        "repo_a": "dev-toolchain",
-        "repo_b": "source-header",
-        "union_days": 12
-      },
-      {
-        "co_change_days": 7,
-        "jaccard_pct": 53.8,
+        "co_change_days": 6,
+        "jaccard_pct": 50.0,
         "repo_a": "agent-orchestrator",
         "repo_b": "claude-code-agile-hooks",
-        "union_days": 13
+        "union_days": 12
       }
     ],
     "ebpf_metrics": {
@@ -934,7 +934,7 @@
       "traced_requests": 0,
       "verdict_fault_rate_pct": null
     },
-    "generated_at": "2026-12-12 10:49 +0900",
+    "generated_at": "2026-12-12 13:19 +0900",
     "hook_metrics": {
       "config_watch_records": 98,
       "context_hogs_records": 1616,
@@ -991,18 +991,18 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 59,
-        "commits_short": 58,
+        "commits_long": 60,
+        "commits_short": 59,
         "fix_long": 7,
         "last_commit_date": "2026-12-12",
         "name": "github-gardenning",
         "process_long": 0,
         "process_overhead_pct": 0.0,
-        "quality_fix_pct": 11.9,
+        "quality_fix_pct": 11.7,
         "scope": "global",
-        "total_commits": 59,
-        "work_long": 59,
-        "work_short": 58
+        "total_commits": 60,
+        "work_long": 60,
+        "work_short": 59
       },
       {
         "active_dates_long": [
@@ -1037,7 +1037,7 @@
           "2026-12-11"
         ],
         "commits_long": 52,
-        "commits_short": 44,
+        "commits_short": 43,
         "fix_long": 0,
         "last_commit_date": "2026-12-11",
         "name": "central-docs",
@@ -1047,11 +1047,10 @@
         "scope": "global",
         "total_commits": 52,
         "work_long": 52,
-        "work_short": 44
+        "work_short": 43
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-17",
           "2026-11-18",
           "2026-11-22",
@@ -1063,17 +1062,17 @@
           "2026-12-10",
           "2026-12-11"
         ],
-        "commits_long": 110,
+        "commits_long": 107,
         "commits_short": 28,
         "fix_long": 1,
         "last_commit_date": "2026-12-11",
         "name": "dev-toolchain",
-        "process_long": 73,
+        "process_long": 71,
         "process_overhead_pct": 66.4,
-        "quality_fix_pct": 2.7,
+        "quality_fix_pct": 2.8,
         "scope": "global",
         "total_commits": 120,
-        "work_long": 37,
+        "work_long": 36,
         "work_short": 16
       },
       {
@@ -1085,13 +1084,13 @@
           "2026-12-10",
           "2026-12-11"
         ],
-        "commits_long": 16,
+        "commits_long": 15,
         "commits_short": 10,
         "fix_long": 1,
         "last_commit_date": "2026-12-11",
         "name": "doctree",
-        "process_long": 2,
-        "process_overhead_pct": 12.5,
+        "process_long": 1,
+        "process_overhead_pct": 6.7,
         "quality_fix_pct": 7.1,
         "scope": "pipeline",
         "total_commits": 21,
@@ -1126,20 +1125,19 @@
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-29",
           "2026-11-30",
           "2026-12-04",
           "2026-12-10",
           "2026-12-11"
         ],
-        "commits_long": 19,
+        "commits_long": 18,
         "commits_short": 9,
         "fix_long": 2,
         "last_commit_date": "2026-12-11",
         "name": "central-docs-collector",
-        "process_long": 1,
-        "process_overhead_pct": 5.3,
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
         "quality_fix_pct": 11.1,
         "scope": "global",
         "total_commits": 23,
@@ -1169,7 +1167,6 @@
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-18",
           "2026-11-21",
           "2026-11-22",
@@ -1182,13 +1179,13 @@
           "2026-12-10",
           "2026-12-11"
         ],
-        "commits_long": 148,
+        "commits_long": 147,
         "commits_short": 73,
         "fix_long": 3,
         "last_commit_date": "2026-12-11",
         "name": "claude-code-agile-hooks",
-        "process_long": 124,
-        "process_overhead_pct": 83.8,
+        "process_long": 123,
+        "process_overhead_pct": 83.7,
         "quality_fix_pct": 12.5,
         "scope": "pipeline",
         "total_commits": 203,
@@ -1197,7 +1194,6 @@
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-22",
           "2026-11-26",
           "2026-11-29",
@@ -1206,13 +1202,13 @@
           "2026-12-09",
           "2026-12-11"
         ],
-        "commits_long": 78,
+        "commits_long": 77,
         "commits_short": 18,
         "fix_long": 1,
         "last_commit_date": "2026-12-11",
         "name": "upkeep",
-        "process_long": 62,
-        "process_overhead_pct": 79.5,
+        "process_long": 61,
+        "process_overhead_pct": 79.2,
         "quality_fix_pct": 6.2,
         "scope": "global",
         "total_commits": 135,
@@ -1317,13 +1313,13 @@
           "2026-12-10",
           "2026-12-11"
         ],
-        "commits_long": 11,
+        "commits_long": 10,
         "commits_short": 4,
         "fix_long": 1,
         "last_commit_date": "2026-12-11",
         "name": "omnivim",
-        "process_long": 2,
-        "process_overhead_pct": 18.2,
+        "process_long": 1,
+        "process_overhead_pct": 10.0,
         "quality_fix_pct": 11.1,
         "scope": "vertical",
         "total_commits": 15,
@@ -1403,17 +1399,17 @@
           "2026-12-09",
           "2026-12-11"
         ],
-        "commits_long": 137,
+        "commits_long": 123,
         "commits_short": 4,
         "fix_long": 1,
         "last_commit_date": "2026-12-11",
         "name": "source-header",
-        "process_long": 112,
-        "process_overhead_pct": 81.8,
-        "quality_fix_pct": 4.0,
+        "process_long": 101,
+        "process_overhead_pct": 82.1,
+        "quality_fix_pct": 4.5,
         "scope": "global",
         "total_commits": 244,
-        "work_long": 25,
+        "work_long": 22,
         "work_short": 2
       },
       {
@@ -1516,7 +1512,6 @@
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-18",
           "2026-11-29",
           "2026-12-04",
@@ -1524,13 +1519,13 @@
           "2026-12-10",
           "2026-12-11"
         ],
-        "commits_long": 35,
+        "commits_long": 34,
         "commits_short": 10,
         "fix_long": 0,
         "last_commit_date": "2026-12-11",
         "name": "coralstay-software-factory",
-        "process_long": 29,
-        "process_overhead_pct": 82.9,
+        "process_long": 28,
+        "process_overhead_pct": 82.4,
         "quality_fix_pct": 0.0,
         "scope": "pipeline",
         "total_commits": 49,
@@ -1539,19 +1534,18 @@
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-29",
           "2026-12-04",
           "2026-12-08",
           "2026-12-11"
         ],
-        "commits_long": 17,
+        "commits_long": 16,
         "commits_short": 8,
         "fix_long": 0,
         "last_commit_date": "2026-12-11",
         "name": "troubleshooting",
-        "process_long": 16,
-        "process_overhead_pct": 94.1,
+        "process_long": 15,
+        "process_overhead_pct": 93.8,
         "quality_fix_pct": 0.0,
         "scope": "vertical",
         "total_commits": 33,
@@ -1579,7 +1573,6 @@
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-11-17",
           "2026-11-18",
           "2026-11-29",
@@ -1588,13 +1581,13 @@
           "2026-12-10",
           "2026-12-11"
         ],
-        "commits_long": 55,
+        "commits_long": 54,
         "commits_short": 2,
         "fix_long": 0,
         "last_commit_date": "2026-12-11",
         "name": "agent-orchestrator",
-        "process_long": 46,
-        "process_overhead_pct": 83.6,
+        "process_long": 45,
+        "process_overhead_pct": 83.3,
         "quality_fix_pct": 0.0,
         "scope": "pipeline",
         "total_commits": 59,
@@ -1603,21 +1596,20 @@
       },
       {
         "active_dates_long": [
-          "2026-11-12",
           "2026-12-04",
           "2026-12-11"
         ],
-        "commits_long": 26,
+        "commits_long": 16,
         "commits_short": 1,
         "fix_long": 0,
         "last_commit_date": "2026-12-11",
         "name": "coding-agent-git-commit-tool",
-        "process_long": 18,
-        "process_overhead_pct": 69.2,
+        "process_long": 15,
+        "process_overhead_pct": 93.8,
         "quality_fix_pct": 0.0,
         "scope": "pipeline",
         "total_commits": 37,
-        "work_long": 8,
+        "work_long": 1,
         "work_short": 0
       }
     ],
