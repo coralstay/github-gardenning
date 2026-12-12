@@ -26,5 +26,5 @@ updated_date: '2026-12-12'
 | :---: | :---: | :---: | :---: | :--- | :--- |
 | [`TODO-001`](./001-ebpf-pillar-c-snapshot.md) | `open` | `high` | `antigravity` | `dev-tools/ebpf-wire-to-code-tracer` | 기둥 C eBPF 런타임 스냅샷(krayctl) 연동 |
 | [`TODO-002`](./002-hypothesis-shrinking-and-b-hook.md) | `open` | `medium` | `antigravity+claude` | `coralstay-software-factory/components/claude-code-agile-hooks` | Hypothesis 슈링킹 실증 및 기둥 B 물리 차단률(B_hook) 활성화 |
-| [`TODO-003`](./003-metrics-design-3x3-alpha-khorikov-dora.md) | `open` | `medium` | `antigravity` | `github-gardenning` | 3×3+C(미정 상수 C 탐색)·코리코프·DORA 지표 설계 메모 유지 |
+| [`TODO-003`](./003-metrics-design-3x3-alpha-khorikov-dora.md) | `open` | `medium` | `antigravity` | `github-gardenning` | 3×3+C(상수 C 탐색)·코리코프·DORA 더 나은 SW 지표 실험 메모 유지 |
 <!-- AUTO:END TODO_INDEX -->

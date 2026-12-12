@@ -17,7 +17,7 @@
 
 > **To-do:** 현재 작업은 문서 용어(`Record`) 정합, 회귀 검증, 코드 정리에 두고 있습니다 ([할 일 큐](./todo/README.md) · [30개 저장소 통합 Record](./PROJECT_LIMITS_AND_IDEAS.md) · [에이전트 인계서](./CLAUDE_HANDOFF.md)).
 >
-> **지표 설계 메모:** `3×3 + C`(미정 상수 `C` 탐색), 코리코프 `V_test`, DORA 관련 아이디어와 미결 질문은 1장 메모([`METRICS_DESIGN.md`](./METRICS_DESIGN.md))에 정리합니다.
+> **지표 설계 메모:** 더 나은 소프트웨어를 만들기 위한 취미 실험으로 `3×3 + C`(상수 `C` 탐색), 코리코프 `V_test`, DORA 등 다양한 지표를 적용해 보는 1장 메모([`METRICS_DESIGN.md`](./METRICS_DESIGN.md))를 유지합니다.
 
 이 저장소는 형제 디렉터리인 `~/githubs`(30개 저장소)와 `~/central-docs`를 **읽기 전용(Read-Only)** 으로 참조해 변경 이력, 기술 스택, 설계 기록을 모아 두는 공간입니다.
 
@@ -36,7 +36,7 @@
 | 항목 | 바로가기 | 내용 |
 | :--- | :--- | :--- |
 | **30개 저장소 통합 Record** | [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md) | `3×3` 운영 매트릭스, 실측 지표, 저장소별 한계와 할 일 |
-| **지표 설계 메모** | [`METRICS_DESIGN.md`](./METRICS_DESIGN.md) | `3×3 + C`(미정 상수 `C` 탐색), 코리코프 `V_test`, DORA 메모와 미결 질문 |
+| **지표 설계 메모** | [`METRICS_DESIGN.md`](./METRICS_DESIGN.md) | 더 나은 SW를 위한 `3×3 + C`(상수 `C` 탐색), 코리코프 `V_test`, DORA 취미 실험 메모 |
 | **기술 스택 카탈로그 Record** | [`TECH_STACK_CATALOG.md`](./TECH_STACK_CATALOG.md) · [`deps-sbom.json`](./snapshots/deps-sbom.json) | 29개 저장소의 런타임·의존성 목록, 기술 선택 이유, CycloneDX SBOM |
 | **GitHub 프로필 대문 미러** | [`GITHUB_PROFILE_README.md`](./GITHUB_PROFILE_README.md) · [`badges/`](./badges/) | `coralstay/coralstay` 대문 원고(미러 일치 검증)와 정적 SVG 배지 4종 |
 | **에이전트 인계 · 할 일 큐** | [`CLAUDE_HANDOFF.md`](./CLAUDE_HANDOFF.md) · [`todo/README.md`](./todo/README.md) | `claude` 담당 저장소 인계 현황과 가드닝 할 일 목록 |
@@ -170,7 +170,7 @@ garden check --from-snapshot snapshots/baseline.json --json
 | 구분 | 경로 | 역할 / 현황 |
 | :--- | :--- | :--- |
 | 상시 Record | [`README.md`](./README.md) | 저장소 대문과 전체 안내 |
-| 상시 Record | [`METRICS_DESIGN.md`](./METRICS_DESIGN.md) | 지표 설계 메모 (1장) — `3×3 + C`(미정 상수 `C` 탐색), 코리코프, DORA 아이디어와 미결 질문 |
+| 상시 Record | [`METRICS_DESIGN.md`](./METRICS_DESIGN.md) | 지표 설계 메모 (1장) — 더 나은 SW를 위한 `3×3 + C`(상수 `C` 탐색), 코리코프, DORA 취미 실험 |
 | 상시 Record | [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md) | 30개 저장소 통합 Record (SSOT) — `3×3` 매트릭스, 실측 데이터, 할 일과 한계 |
 | 상시 Record | [`GITHUB_PROFILE_README.md`](./GITHUB_PROFILE_README.md) | `github.com/coralstay` 프로필 대문 미러 원고 |
 | 상시 Record | [`CLAUDE_HANDOFF.md`](./CLAUDE_HANDOFF.md) | `claude` · `claude-other` 담당 저장소 인계 현황표 |

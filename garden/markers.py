@@ -28,7 +28,7 @@ _FENCE_OPEN_RE = re.compile(r"^[ \t>]*(`{3,}|~{3,})(.*)$")
 
 LIVING_DOC_ROLES: dict[str, str] = {
     "README.md": "저장소 대문과 전체 안내",
-    "METRICS_DESIGN.md": "지표 설계 메모 (1장) — `3×3 + C`(미정 상수 `C` 탐색), 코리코프, DORA 아이디어와 미결 질문",
+    "METRICS_DESIGN.md": "지표 설계 메모 (1장) — 더 나은 SW를 위한 `3×3 + C`(상수 `C` 탐색), 코리코프, DORA 취미 실험",
     "PROJECT_LIMITS_AND_IDEAS.md": "30개 저장소 통합 Record (SSOT) — `3×3` 매트릭스, 실측 데이터, 할 일과 한계",
     "GITHUB_PROFILE_README.md": "`github.com/coralstay` 프로필 대문 미러 원고",
     "CLAUDE_HANDOFF.md": "`claude` · `claude-other` 담당 저장소 인계 현황표",
