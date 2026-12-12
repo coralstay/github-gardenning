@@ -14,7 +14,7 @@
       ],
       [
         "garden/",
-        15
+        21
       ],
       [
         "stack/",
@@ -237,11 +237,11 @@
     "root_living_docs": [
       [
         "README.md",
-        175
+        254
       ],
       [
         "METRICS_DESIGN.md",
-        108
+        107
       ],
       [
         "PROJECT_LIMITS_AND_IDEAS.md",
@@ -294,11 +294,11 @@
       {
         "item_id": "TODO-003",
         "owner": "antigravity",
-        "priority": "high",
+        "priority": "medium",
         "rel_path": "todo/003-metrics-design-3x3-alpha-khorikov-dora.md",
         "status": "open",
         "target_repo": "github-gardenning",
-        "title": "3×3+α(코드 성숙도)·코리코프·DORA 지표 체계 설계 및 실험 검증"
+        "title": "3×3+α(코드 성숙도)·코리코프·DORA 지표 설계 메모 유지"
       }
     ],
     "tools_external_count": 39,
@@ -947,7 +947,7 @@
       "traced_requests": 0,
       "verdict_fault_rate_pct": null
     },
-    "generated_at": "2026-12-12 17:53 +0900",
+    "generated_at": "2026-12-12 19:14 +0900",
     "hook_metrics": {
       "config_watch_records": 98,
       "context_hogs_records": 1616,
@@ -1004,18 +1004,18 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 63,
-        "commits_short": 62,
+        "commits_long": 65,
+        "commits_short": 64,
         "fix_long": 8,
         "last_commit_date": "2026-12-12",
         "name": "github-gardenning",
         "process_long": 0,
         "process_overhead_pct": 0.0,
-        "quality_fix_pct": 12.7,
+        "quality_fix_pct": 12.3,
         "scope": "global",
-        "total_commits": 63,
-        "work_long": 63,
-        "work_short": 62
+        "total_commits": 65,
+        "work_long": 65,
+        "work_short": 64
       },
       {
         "active_dates_long": [
@@ -1051,7 +1051,7 @@
           "2026-12-11"
         ],
         "commits_long": 52,
-        "commits_short": 42,
+        "commits_short": 41,
         "fix_long": 0,
         "last_commit_date": "2026-12-11",
         "name": "central-docs",
@@ -1061,7 +1061,7 @@
         "scope": "global",
         "total_commits": 52,
         "work_long": 52,
-        "work_short": 42
+        "work_short": 41
       },
       {
         "active_dates_long": [

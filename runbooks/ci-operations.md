@@ -92,7 +92,7 @@ garden gate-audit --online --with-tools --fail-on-escape --format markdown
 | `garden metrics` | Compute 3x3 matrix and 3-pillar + central-docs metrics standalone | `--format`, `--json`, `--no-siblings`, `--no-central-docs` |
 | `garden verify` | Run 5-stage idempotent sync, cross-TZ check, unittest, and linter gate | `--dry-run`, `--check-only`, `--no-strict-upstream`, `--skip-tests`, `--with-linters`, `--json` |
 | `garden diff` | Compare a baseline snapshot against current metrics or a target snapshot | `--base`, `--target`, `--format`, `--json`, `--fail-on-regression` |
-| `garden new` | Scaffold a schema-compliant Markdown doc (decision/note/prompt/retrospective/runbook/todo/reference) | `--title`, `--target-repo`, `--owner`, `--priority`, `--date`, `--purl`, `--category` 외 |
+| `garden new` | Scaffold a 10-type Markdown doc (decision/note/prompt/retrospective/runbook/todo/reference/tech-stack) | `--title`, `--target-repo`, `--owner`, `--priority`, `--date`, `--purl`, `--category` 외 |
 | `garden stack` | Collect runtimes & libraries across ~/githubs + github-gardenning (SBOM · Catalog · --enrich) | `--format`, `--json`, `--enrich`, `--sync`, `--write-sbom`, `--dry-run`, `--check-uncurated` |
 | `garden build-site` | Build deterministic static GitHub Pages site from snapshot, badges, and trace dashboard | `--out`, `--dry-run`, `--json` |
 | `garden gate-audit` | Measure G1-G12 CI/CD defense posture and E1-E8 gate escape telemetry | `--days`, `--coverage-json`, `--online`, `--with-tools`, `--format`, `--json`, `--fail-on-posture-breach` 외 |
