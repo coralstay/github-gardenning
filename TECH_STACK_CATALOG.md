@@ -1,6 +1,6 @@
 # 워크스페이스 · `github-gardenning` 기술 스택 · 런타임 · 라이브러리 통합 카탈로그
 
-> **3계층 결정론적 조인(Join) 원장** — `stack/` (프로토콜 OOP + 헥사고날 + 불변 함수형 코어)
+> **3계층 결정론적 조인(Join) Record** — `stack/` (프로토콜 OOP + 헥사고날 + 불변 함수형 코어)
 > - **L1 (기계 수집 사실)**: `dev-toolchain/workspace/repos.tsv` 28개 저장소 + `github-gardenning` 자체의 커밋된 선언 파일(`git ls-files`)을 `PURL` 정규화 키로 추출 (`snapshots/deps-sbom.json` CycloneDX `1.6` SBOM).
 > - **L2 (선택 이유 · 트레이드오프 · 특징 카드)**: `catalog/tech-stack/*.md` (`doc_type: tech-stack` 10번째 마크다운 스키마 강제, `garden new tech-stack <slug>`로 생성).
 > - **L3 (공식 문서 · GitHub 원본 · 최신 버전 캐시)**: `garden stack --enrich` 실행 시에만 Google `deps.dev` / PyPI 공개 API로 `snapshots/deps-enrichment.json` 갱신(평상시·CI는 100% 오프라인 캐시 사용).

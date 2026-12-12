@@ -1,10 +1,9 @@
-# 지표 설계 실험실 — `3×3 + α` · 코리코프 · DORA 통합 설계서 (1-Page Blueprint)
+# 지표 설계 메모 — `3×3 + α` · 코리코프 · DORA (1-Page Notes)
 
-> **문서 성격**: **`github-gardenning`의 존재 이유이자 진행 중인 실험 설계서(Living Lab)** 입니다.
-> 이 저장소는 완성된 대시보드를 전시하는 곳이 아니라, **1인 + 멀티 AI 에이전트 + 30개 저장소 환경에서 실제로 거짓 없는 신호를 주는 공학 지표 체계를 설계·실험·반증**하는 작업실입니다.
-> 따라서 아래에는 **이미 실측 중인 지표(`Live`)**, **실험·교정 중인 가설(`Experimenting`)**, 그리고 **아직 무엇이 맞는지 결론 내리지 못한 미결 질문(`Undecided`)** 을 숨기지 않고 나란히 적습니다.
+> **문서 성격**: 거창한 로드맵을 확정하는 계획서가 아니라, **1인 + 멀티 AI 에이전트 + 30개 저장소 환경에서 어떤 지표를 남기고 무엇을 버릴지 가볍게 적어 두는 아이디어·질문 메모장**입니다.
+> 지금 당장은 로드맵 설계보다 **단어 정합 · 회귀 검증 · 코드 리팩토링**에 집중하고, 지표 아이디어는 이 1장 메모에 계속 덧붙이거나 덜어냅니다.
 
-- **실측 원장 (SSOT)**: [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md) · **할 일 큐**: [`todo/README.md`](./todo/README.md) ([`TODO-003`](./todo/003-metrics-design-3x3-alpha-khorikov-dora.md))
+- **실측 Record (SSOT)**: [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md) · **할 일 큐**: [`todo/README.md`](./todo/README.md) ([`TODO-003`](./todo/003-metrics-design-3x3-alpha-khorikov-dora.md))
 - **학술·표준 근거**: [`ref/README.md`](./ref/README.md) (`Cox` · `Krisper` · `Taggart/Wilke` · `DORA 2024` · `Aliabadi 2026`) · [`ref/CI_CD_GATE_REFERENCE.md`](./ref/CI_CD_GATE_REFERENCE.md) (`Khorikov` · `G1`~`G12` · `E1`~`E8`)
 
 ---
@@ -25,7 +24,7 @@
 
 ```mermaid
 flowchart TD
-    Root["github-gardenning 지표 설계 실험실"]
+    Root["github-gardenning 지표 설계 메모"]
 
     Root --> M33["1. 3x3 운영 매트릭스 (Live)"]
     Root --> Alpha["2. + alpha 축: 코드 성숙도 후보 (Experimenting)"]
@@ -76,11 +75,11 @@ V_{\text{test}} = P_{\text{reg}} \times R_{\text{ref}} \times F_{\text{fast}} \t
 
 ---
 
-## 4. 아직 잘 모르는 것들 — 미결 실험 질문 6선 (`Open Questions` & `Verify`)
+## 4. 아직 잘 모르는 것들 — 열린 질문 메모 6선 (`Open Questions` & `Verify`)
 
-> **"잘 모르겠다"를 애매한 문장으로 덮지 않고, 반증 가능한 실험 질문으로 쪼개어 [`todo/`](./todo/README.md)에 걸어 둡니다.**
+> **로드맵을 미리 과설계하지 않고, 아직 답을 모르는 지점만 짧은 메모로 걸어 둡니다.**
 
-| 번호 | 미결 질문 (현재 불확실한 지점) | 무엇으로 확인·판정할 것인가 (`Verify`) | 추적 카드 |
+| 번호 | 열린 질문 (메모) | 나중에 확인할 기준 (`Verify`) | 추적 카드 |
 | :---: | :--- | :--- | :---: |
 | **Q1** | **`3×3 + α`의 `+ α`는 "코드 성숙도"가 맞는가?** (혹은 아키텍처 부식·결합도·운영 준비도 중 무엇으로 정의해야 하는가?) | `freeride`/`dev-tools` 성숙도 감사 실측 지표(`McCabe`, AST 피트니스, `G1`~`G12` 통과율, 변이 생존율)를 5개 이상 저장소에 시험 적용해 실제 결함·수정 빈도(`Q_fix`)와 상관이 있는지 대조 | [`TODO-003`](./todo/003-metrics-design-3x3-alpha-khorikov-dora.md) |
 | **Q2** | **코리코프 `V_test` 프록시를 `github-gardenning` 밖으로도 확장할 수 있는가?** | `V_test` AST 측정기를 타 Python/C/Java 저장소에 시험 적용 시 거짓 양성(정상 테스트를 brittle로 오탐) 비율과 실행 시간 측정 | [`TODO-003`](./todo/003-metrics-design-3x3-alpha-khorikov-dora.md) |
