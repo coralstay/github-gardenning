@@ -1,6 +1,6 @@
 # ---
 # title: garden-gate-audit-selftest
-# description: Watch-the-Watchmen 26종 적대적 카나리아 변이 자가검증기 (G1-G12 + E1-E8 + Red-Team 6종 결함 주입 및 Kill 증명)
+# description: Watch-the-Watchmen 28종 적대적 카나리아 변이 자가검증기 (G1-G12 + E1-E8 + Red-Team 6종 + Khorikov 2종 결함 주입 및 Kill 증명)
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
@@ -10,8 +10,8 @@
 # [왜] gate-audit 계측기 자체에 오타·파싱 결함·느슨한 판정·fail-open 버그가 생기면 가짜 녹색(False Green)이 숨는다.
 #   감시자 자체를 매 CI마다 적대적 결함 주입으로 시험해야 탐지력을 보증할 수 있다.
 # [동작] 입력: 격리 임시 저장소 픽스처 + 합성 커밋/워크플로/SARIF 이벤트 → 처리: G1-G12(12종) + E1-E8(8종) +
-#   Red-Team 우회 카나리아(6종: RT-G1/RT-G3/RT-G4/RT-G5/RT-E4/RT-FO) 총 26종 결함을 주입하고
-#   전 항목이 정상(PASS/HEALTHY)에서 결함(FAIL/BREACH/WATCH)으로 전이되는지 판정 → 출력: SelfTestReport(26/26 Kill, exit 0/1).
+#   Red-Team 우회 카나리아(6종: RT-G1/RT-G3/RT-G4/RT-G5/RT-E4/RT-FO) + Khorikov 4대 기둥 붕괴(2종: KH-ZERO/KH-TRIV) 총 28종 결함을 주입하고
+#   전 항목이 정상(PASS/HEALTHY)에서 결함(FAIL/BREACH/WATCH)으로 전이되는지 판정 → 출력: SelfTestReport(28/28 Kill, exit 0/1).
 # [확인] `garden gate-audit --self-test --json`, tests/test_gate_audit.py 및 CI fast-gate(3.9/3.14) 실행으로 확인.
 # [한계] 사전에 정의한 26종 결함 패턴의 탐지력을 검증하며, 미지의 신규 외부 API 스키마 변경은 원격 cron 장애 알림으로 보완한다.
 """Adversarial 26-fault canary self-test proving gate-audit itself catches every G1-G12, E1-E8, and Red-Team bypass."""
@@ -42,6 +42,7 @@ from garden.gate_audit_core import (
     RemoteTelemetry,
     WorkflowRunRecord,
     compute_escape_metrics,
+    compute_khorikov_test_value,
     compute_remote_run_metrics,
     evaluate_gate_verdict,
 )
@@ -469,6 +470,77 @@ def _run_escape_canaries() -> list[CanaryCaseResult]:
             "Verify --online fails closed on unavailable API / None Pages / None CodeQL",
             base_live_v == "HEALTHY" and v_u == "BREACH" and v_p == "BREACH" and v_s == "BREACH",
             f"unavail={v_u}, null_pages={v_p}, null_codeql={v_s}",
+        )
+    )
+
+    # KH-ZERO: Khorikov Ch.4 §4.4.1 zero-pillar kill rule — 100% brittle mock tests collapse R_ref=0 -> V_test=0 -> BREACH
+    tv_ok = compute_khorikov_test_value(
+        active_tests=90,
+        real_asserts=650,
+        skipped_tests=0,
+        mutation_tests=4,
+        brittle_tests=0,
+        avg_test_lines=35.0,
+        coverage_pct=85.0,
+        coverage_floor_active=True,
+        fast_deep_split_active=True,
+        fast_gate_timeout_min=5,
+        flaky_reruns=0,
+        noqa_count=2,
+        type_ignore_count=0,
+        zero_deps=True,
+    )
+    tv_brittle = compute_khorikov_test_value(
+        active_tests=90,
+        real_asserts=650,
+        skipped_tests=0,
+        mutation_tests=4,
+        brittle_tests=90,
+        avg_test_lines=35.0,
+        coverage_pct=85.0,
+        coverage_floor_active=True,
+        fast_deep_split_active=True,
+        fast_gate_timeout_min=5,
+        flaky_reruns=0,
+        noqa_count=2,
+        type_ignore_count=0,
+        zero_deps=True,
+    )
+    v_kh_ok, _ = evaluate_gate_verdict(ok_check, clean_esc, offline, (), test_value=tv_ok)
+    v_kh_brittle, _ = evaluate_gate_verdict(ok_check, clean_esc, offline, (), test_value=tv_brittle)
+    cases.append(
+        CanaryCaseResult(
+            "KH-ZERO",
+            "Inject 100% brittle mock-coupled tests (R_ref=0 -> V_test=0)",
+            v_kh_ok == "HEALTHY" and tv_brittle.value == 0.0 and v_kh_brittle == "BREACH",
+            f"{v_kh_ok}({tv_ok.value}) -> {v_kh_brittle}({tv_brittle.value})",
+        )
+    )
+
+    # KH-TRIV: Khorikov trivial tests (0 mutation kill / 0 real regression protection -> P_reg=0 -> V_test=0 -> BREACH)
+    tv_triv = compute_khorikov_test_value(
+        active_tests=90,
+        real_asserts=650,
+        skipped_tests=0,
+        mutation_tests=0,
+        brittle_tests=0,
+        avg_test_lines=10.0,
+        coverage_pct=95.0,
+        coverage_floor_active=True,
+        fast_deep_split_active=True,
+        fast_gate_timeout_min=5,
+        flaky_reruns=0,
+        noqa_count=0,
+        type_ignore_count=0,
+        zero_deps=True,
+    )
+    v_kh_triv, _ = evaluate_gate_verdict(ok_check, clean_esc, offline, (), test_value=tv_triv)
+    cases.append(
+        CanaryCaseResult(
+            "KH-TRIV",
+            "Inject trivial tests with 0 mutation protection (P_reg=0 -> V_test=0)",
+            v_kh_ok == "HEALTHY" and tv_triv.value == 0.0 and v_kh_triv == "BREACH",
+            f"{v_kh_ok}({tv_ok.value}) -> {v_kh_triv}({tv_triv.value})",
         )
     )
 

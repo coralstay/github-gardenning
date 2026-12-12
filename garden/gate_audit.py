@@ -43,9 +43,11 @@ from garden.gate_audit_core import (
     GateAuditReport,
     GateCheck,
     RemoteTelemetry,
+    TestValueScorecard,
     ToolProbeResult,
     WorkflowRunRecord,
     compute_escape_metrics,
+    compute_khorikov_test_value,
     compute_remote_run_metrics,
     evaluate_gate_verdict,
 )
@@ -476,6 +478,125 @@ def _check_g5_guardrail_and_mutation(garden_dir: pathlib.Path) -> GateCheck:
         detail="AST floors (>=75 TestCase tests, >=500 real asserts, 0 @skip, >=4 mutation checks) active"
         if ok
         else "Test/assertion floor breached, @unittest.skip found, or mutation self-check missing",
+    )
+
+
+_MOCK_INTERACTION_ATTRS = frozenset(
+    {
+        "assert_called",
+        "assert_called_once",
+        "assert_called_with",
+        "assert_called_once_with",
+        "assert_any_call",
+        "assert_has_calls",
+        "call_count",
+    }
+)
+
+
+def _test_method_is_brittle(item: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    """Return True if a test couples to private internals or mock call-interaction assertions (Khorikov Ch.5)."""
+    for sub in ast.walk(item):
+        if isinstance(sub, ast.Attribute) and sub.attr in _MOCK_INTERACTION_ATTRS:
+            return True
+        if isinstance(sub, ast.Call):
+            fn = sub.func
+            fname = fn.attr if isinstance(fn, ast.Attribute) else (fn.id if isinstance(fn, ast.Name) else "")
+            if fname == "patch" and sub.args:
+                arg0 = sub.args[0]
+                if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str) and "._" in arg0.value:
+                    return True
+            if fname == "object" and len(sub.args) >= 2:
+                arg1 = sub.args[1]
+                if isinstance(arg1, ast.Constant) and isinstance(arg1.value, str) and arg1.value.startswith("_"):
+                    return True
+    return False
+
+
+def _measure_test_suite_khorikov_signals(tests_dir: pathlib.Path) -> tuple[int, float]:
+    """Return (brittle_tests, avg_test_lines) across tests/test_*.py for Khorikov R_ref and M_maint."""
+    brittle_tests = 0
+    lengths: list[int] = []
+    if not tests_dir.is_dir():
+        return (0, 0.0)
+    for p in sorted(tests_dir.glob("test_*.py")):
+        try:
+            tree = ast.parse(_read_text(p), filename=str(p))
+        except SyntaxError:
+            continue
+        for node in tree.body:
+            if not isinstance(node, ast.ClassDef):
+                continue
+            is_testcase = any(
+                (isinstance(b, ast.Attribute) and b.attr == "TestCase") or (isinstance(b, ast.Name) and b.id == "TestCase")
+                for b in node.bases
+            )
+            if not is_testcase:
+                continue
+            for item in node.body:
+                if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) or not item.name.startswith("test_"):
+                    continue
+                end_ln = getattr(item, "end_lineno", item.lineno) or item.lineno
+                lengths.append(max(1, end_ln - item.lineno + 1))
+                if _test_method_is_brittle(item):
+                    brittle_tests += 1
+    avg_lines = (sum(lengths) / len(lengths)) if lengths else 0.0
+    return (brittle_tests, avg_lines)
+
+
+def _measure_fast_gate_feedback(garden_dir: pathlib.Path) -> tuple[bool, int | None]:
+    """Return (fast_deep_split_active, fast_gate_timeout_min) from .github/workflows/ci.yml."""
+    ci_active = _strip_yaml_comments(_read_text(garden_dir / ".github" / "workflows" / "ci.yml"))
+    has_split = "fast-gate:" in ci_active and "deep-gate:" in ci_active
+    m_job = re.search(r"(?ms)^  fast-gate:\n(.*?)(?:^  [a-zA-Z0-9_-]+:|\Z)", ci_active)
+    if m_job:
+        m_to = re.search(r"timeout-minutes:\s*(\d+)", m_job.group(1))
+        if m_to:
+            return (has_split, int(m_to.group(1)))
+    m_any = re.search(r"timeout-minutes:\s*(\d+)", ci_active)
+    return (has_split, int(m_any.group(1)) if m_any else None)
+
+
+def _evaluate_khorikov_test_value(
+    garden_dir: pathlib.Path,
+    coverage_json: pathlib.Path | None,
+    remote: RemoteTelemetry,
+) -> TestValueScorecard:
+    """Collect deterministic AST/CI inputs and compute Khorikov Ch.4 §4.4.1 multiplicative TestValueScorecard."""
+    active_tests, real_asserts, skipped_tests, mut_tests = _count_ast_tests_and_asserts(garden_dir / "tests")
+    brittle_tests, avg_test_lines = _measure_test_suite_khorikov_signals(garden_dir / "tests")
+    all_py = _iter_prod_py(garden_dir) + sorted((garden_dir / "tests").rglob("*.py"))
+    noqa_count, type_ignore_count = _count_comment_suppressions(all_py)
+    parsed_toml = _parse_pyproject_sections(_read_text(garden_dir / "pyproject.toml"))
+    deps = _get_toml_section(parsed_toml, "project").get("dependencies")
+    zero_deps = isinstance(deps, list) and len(deps) == 0
+    ci_active = _strip_yaml_comments(_read_text(garden_dir / ".github" / "workflows" / "ci.yml"))
+    cov_floor_active = "coverage run --source=garden,metrics,stack" in ci_active and "--fail-under=80" in ci_active
+    measured_cov: float | None = None
+    if coverage_json is not None and coverage_json.is_file():
+        try:
+            cov_data = json.loads(coverage_json.read_text(encoding="utf-8"))
+            raw_pct = cov_data.get("totals", {}).get("percent_covered") if isinstance(cov_data, dict) else None
+            if isinstance(raw_pct, (int, float)) and not isinstance(raw_pct, bool) and math.isfinite(float(raw_pct)):
+                measured_cov = round(float(raw_pct), 1)
+        except (OSError, json.JSONDecodeError, AttributeError):
+            measured_cov = 0.0
+    fast_split, fast_timeout = _measure_fast_gate_feedback(garden_dir)
+    return compute_khorikov_test_value(
+        active_tests=active_tests,
+        real_asserts=real_asserts,
+        skipped_tests=skipped_tests,
+        mutation_tests=mut_tests,
+        brittle_tests=brittle_tests,
+        avg_test_lines=avg_test_lines,
+        coverage_pct=measured_cov,
+        coverage_floor_active=cov_floor_active,
+        fast_deep_split_active=fast_split,
+        fast_gate_timeout_min=fast_timeout,
+        flaky_reruns=remote.flaky_reruns if remote.status == "live" else 0,
+        noqa_count=noqa_count,
+        type_ignore_count=type_ignore_count,
+        zero_deps=zero_deps,
     )
 
 
@@ -939,11 +1060,12 @@ def run_gate_audit(
         else RemoteTelemetry("offline", 0, 0, None, 0, None, None, None, None, 0, None, None, "offline mode (pass --online)")
     )
     probes = _run_tool_probes(garden_dir, workspace_dir, timeout=timeout) if with_tools else ()
+    test_value = _evaluate_khorikov_test_value(garden_dir, coverage_json, remote)
 
     passed = sum(1 for c in checks if c.status == "PASS")
     total = len(checks)
     score_pct = round(100.0 * passed / total, 1) if total else 0.0
-    verdict, findings = evaluate_gate_verdict(checks, escape, remote, probes)
+    verdict, findings = evaluate_gate_verdict(checks, escape, remote, probes, test_value=test_value)
 
     return GateAuditReport(
         schema_version=GATE_AUDIT_SCHEMA_VERSION,
@@ -958,4 +1080,5 @@ def run_gate_audit(
         remote=remote,
         tool_probes=probes,
         findings=findings,
+        test_value=test_value,
     )

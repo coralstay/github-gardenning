@@ -367,6 +367,61 @@ def _validate_pipe_tables(
     return violations, has_table
 
 
+_INLINE_CODE_STRIP_RE = re.compile(r"(`+)(?:(?!\1).)*?\1")
+_ITALIC_SINGLE_DOLLAR_RE = re.compile(r"(?<!\*)\*[^*\n]*\$(?!`)[^$\n]+\$[^*\n]*\*(?!\*)")
+_SINGLE_DOLLAR_MATH_RE = re.compile(r"(?<!\\)\$(?!`)([^$\n]+?)(?<!\\)\$")
+_BACKTICK_DOLLAR_RE = re.compile(r"\$`[^`\n]+`\$")
+
+
+def _validate_github_math(
+    rel_path: str,
+    lines_outside: list[tuple[int, str]],
+) -> list[SchemaViolation]:
+    r"""Detect GitHub GFM MathJax render-breakers (single-line $$, \$ in math, italic $, fragile single-$)."""
+    violations: list[SchemaViolation] = []
+    for lineno, line in lines_outside:
+        if "$" not in line:
+            continue
+        # Strip valid $`...`$ spans and inline code spans before inspecting fragile raw $ / $$
+        masked = _BACKTICK_DOLLAR_RE.sub("", line)
+        masked = _INLINE_CODE_STRIP_RE.sub("", masked)
+        if "$" not in masked:
+            continue
+        if "$$" in masked and masked.strip() != "$$":
+            violations.append(
+                SchemaViolation(
+                    rel_path,
+                    lineno,
+                    "md.math_gfm",
+                    "single-line `$$...$$` breaks GitHub GFM backslash/display rendering; use fenced ```math block",
+                )
+            )
+            continue
+        if _ITALIC_SINGLE_DOLLAR_RE.search(masked):
+            violations.append(
+                SchemaViolation(
+                    rel_path,
+                    lineno,
+                    "md.math_gfm",
+                    "single-dollar `$...$` inside `*...*` italic fails on GitHub; use `$`...`$` syntax",
+                )
+            )
+            continue
+        for m in _SINGLE_DOLLAR_MATH_RE.finditer(masked):
+            body = m.group(1)
+            if any(tok in body for tok in (r"\%", r"\_", r"\{", r"\}", r"\|", r"\$", r"\texttt")) or body.count("_") >= 2:
+                violations.append(
+                    SchemaViolation(
+                        rel_path,
+                        lineno,
+                        "md.math_gfm",
+                        "fragile single-dollar `$...$` with escaped/multi-underscore LaTeX fails on GitHub; use `$`...`$`",
+                    )
+                )
+                break
+    return violations
+
+
 def _validate_hygiene(
     rel_path: str,
     text: str,
@@ -399,6 +454,15 @@ def _validate_hygiene(
                         lineno,
                         "md.fence_lang",
                         "fenced code block must declare a language info string (e.g. ```sh, ```text, ```python)",
+                    )
+                )
+            elif m_open and m_open.group(2).strip().lower() == "math" and line.startswith((" ", "\t")):
+                violations.append(
+                    SchemaViolation(
+                        rel_path,
+                        lineno,
+                        "md.math_gfm",
+                        "indented ```math block inside a list degrades to raw <pre lang='math'> on GitHub; place at column 0",
                     )
                 )
         prev_in_fence = in_fence
@@ -442,6 +506,7 @@ def _validate_hygiene(
 
     table_violations, has_table = _validate_pipe_tables(rel_path, lines_outside)
     violations.extend(table_violations)
+    violations.extend(_validate_github_math(rel_path, lines_outside))
     return violations, h2_headings, has_table
 
 

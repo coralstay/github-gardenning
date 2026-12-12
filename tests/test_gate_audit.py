@@ -223,6 +223,11 @@ class TestGateAuditLiveIntegration(unittest.TestCase):
         self.assertEqual(data["posture_score_pct"], 100.0)
         self.assertEqual(data["escape"]["unsigned_commits"], 0)
         self.assertEqual(len(data["checks"]), 12)
+        tv = data["test_value"]
+        self.assertIsNotNone(tv)
+        self.assertEqual(tv["status"], "HEALTHY")
+        self.assertGreaterEqual(tv["value"], 0.8)
+        self.assertEqual(tv["brittle_tests"], 0)
 
         # Markdown output works cleanly
         out_md = io.StringIO()
@@ -306,7 +311,7 @@ class TestGateAuditLiveIntegration(unittest.TestCase):
         self.assertEqual(len(u_events), 1)
         self.assertEqual(u_events[0].sig_status, "N")
 
-    def test_adversarial_twenty_six_fault_canary_self_test_kills_all_and_supports_markdown_out(self) -> None:
+    def test_adversarial_twenty_eight_fault_canary_self_test_kills_all_and_supports_markdown_out(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             md_out = pathlib.Path(tmp) / "selftest.md"
             out = io.StringIO()
@@ -315,10 +320,10 @@ class TestGateAuditLiveIntegration(unittest.TestCase):
             self.assertEqual(rc, 0, msg=out.getvalue())
             data = json.loads(out.getvalue())
             self.assertEqual(data["verdict"], "PASS")
-            self.assertEqual(data["total"], 26)
-            self.assertEqual(data["killed"], 26)
+            self.assertEqual(data["total"], 28)
+            self.assertEqual(data["killed"], 28)
             self.assertTrue(md_out.is_file())
-            self.assertIn("26/26", md_out.read_text(encoding="utf-8"))
+            self.assertIn("28/28", md_out.read_text(encoding="utf-8"))
 
             live_md = pathlib.Path(tmp) / "live.md"
             out_live = io.StringIO()
@@ -337,7 +342,9 @@ class TestGateAuditLiveIntegration(unittest.TestCase):
                 )
             self.assertEqual(rc_live, 0, msg=out_live.getvalue())
             self.assertTrue(live_md.is_file())
-            self.assertIn("12/12", live_md.read_text(encoding="utf-8"))
+            live_md_txt = live_md.read_text(encoding="utf-8")
+            self.assertIn("12/12", live_md_txt)
+            self.assertIn("Khorikov Test Value Scorecard", live_md_txt)
 
 
 if __name__ == "__main__":

@@ -121,6 +121,25 @@ class ToolProbeResult:
 
 
 @dataclass(frozen=True)
+class TestValueScorecard:
+    """Khorikov Ch.4 §4.4.1 multiplicative test value proxy: V_test = P_reg * R_ref * F_fast * M_maint."""
+
+    protection_against_regressions: float
+    resistance_to_refactoring: float
+    fast_feedback: float
+    maintainability: float
+    value: float
+    status: str  # "HEALTHY" | "WATCH" | "BREACH"
+    active_tests: int
+    real_asserts: int
+    mutation_tests: int
+    brittle_tests: int
+    avg_test_lines: float
+    measured_coverage_pct: float | None
+    proxy_note: str
+
+
+@dataclass(frozen=True)
 class GateAuditReport:
     """Aggregated deterministic CI/CD gate posture and escape telemetry report."""
 
@@ -136,6 +155,7 @@ class GateAuditReport:
     remote: RemoteTelemetry
     tool_probes: tuple[ToolProbeResult, ...]
     findings: tuple[str, ...]
+    test_value: TestValueScorecard | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize GateAuditReport into a canonical JSON-compatible dictionary."""
@@ -348,11 +368,94 @@ def _evaluate_remote_findings(remote: RemoteTelemetry) -> list[str]:
     return findings
 
 
+def compute_khorikov_test_value(
+    *,
+    active_tests: int,
+    real_asserts: int,
+    skipped_tests: int,
+    mutation_tests: int,
+    brittle_tests: int,
+    avg_test_lines: float,
+    coverage_pct: float | None,
+    coverage_floor_active: bool,
+    fast_deep_split_active: bool,
+    fast_gate_timeout_min: int | None,
+    flaky_reruns: int,
+    noqa_count: int,
+    type_ignore_count: int,
+    zero_deps: bool,
+) -> TestValueScorecard:
+    """Compute Khorikov Ch.4 §4.4.1 multiplicative test value proxy across the 4 pillars in [0, 1]."""
+    if active_tests <= 0 or real_asserts <= 0 or mutation_tests <= 0:
+        p_reg = 0.0
+    else:
+        assert_factor = min(1.0, active_tests / 75.0) * min(1.0, real_asserts / 500.0)
+        mut_factor = min(1.0, mutation_tests / 4.0)
+        cov_factor = (
+            min(1.0, max(0.0, coverage_pct / 80.0))
+            if coverage_pct is not None
+            else (1.0 if coverage_floor_active else 0.0)
+        )
+        p_reg = round(assert_factor * mut_factor * cov_factor, 4)
+
+    if active_tests <= 0 or brittle_tests >= active_tests:
+        r_ref = 0.0
+    else:
+        non_brittle = max(0.0, 1.0 - (brittle_tests / active_tests))
+        flaky_factor = max(0.0, 1.0 - min(1.0, flaky_reruns * 0.25))
+        r_ref = round(non_brittle * flaky_factor, 4)
+
+    if fast_gate_timeout_min is None or fast_gate_timeout_min <= 0:
+        f_fast = 0.0
+    elif fast_deep_split_active and fast_gate_timeout_min <= 5:
+        f_fast = 1.0
+    elif fast_gate_timeout_min <= 15:
+        f_fast = round(max(0.25, 1.0 - (fast_gate_timeout_min - 5) / 15.0), 4)
+    else:
+        f_fast = 0.1
+
+    if active_tests <= 0:
+        m_maint = 0.0
+    else:
+        len_factor = 1.0 if avg_test_lines <= 50.0 else max(0.0, 1.0 - (avg_test_lines - 50.0) / 100.0)
+        supp_penalty = min(
+            1.0,
+            (skipped_tests * 0.25) + (type_ignore_count * 0.5) + (max(0, noqa_count - 6) * 0.1),
+        )
+        dep_factor = 1.0 if zero_deps else 0.85
+        m_maint = round(max(0.0, len_factor * (1.0 - supp_penalty) * dep_factor), 4)
+
+    value = round(p_reg * r_ref * f_fast * m_maint, 4)
+    if value == 0.0:
+        status = "BREACH"
+    elif value < 0.5 or min(p_reg, r_ref, f_fast, m_maint) < 0.7:
+        status = "WATCH"
+    else:
+        status = "HEALTHY"
+
+    return TestValueScorecard(
+        protection_against_regressions=p_reg,
+        resistance_to_refactoring=r_ref,
+        fast_feedback=f_fast,
+        maintainability=m_maint,
+        value=value,
+        status=status,
+        active_tests=active_tests,
+        real_asserts=real_asserts,
+        mutation_tests=mutation_tests,
+        brittle_tests=brittle_tests,
+        avg_test_lines=round(avg_test_lines, 1),
+        measured_coverage_pct=coverage_pct,
+        proxy_note="Deterministic proxy for Khorikov Ch.4 §4.4.1 (domain significance & semantic refactoring resistance require human review)",
+    )
+
+
 def evaluate_gate_verdict(
     checks: Sequence[GateCheck],
     escape: EscapeSummary,
     remote: RemoteTelemetry,
     tool_probes: Sequence[ToolProbeResult],
+    test_value: TestValueScorecard | None = None,
 ) -> tuple[str, tuple[str, ...]]:
     """Derive deterministic overall verdict (HEALTHY | WATCH | BREACH) and prioritized findings."""
     findings: list[str] = []
@@ -393,6 +496,22 @@ def evaluate_gate_verdict(
     if remote_findings:
         breach = True
         findings.extend(remote_findings)
+
+    if test_value is not None:
+        if test_value.status == "BREACH":
+            breach = True
+            findings.append(
+                f"[BREACH] Khorikov Test Value V_test={test_value.value:.4f} (zero-pillar collapse: "
+                f"P_reg={test_value.protection_against_regressions}, R_ref={test_value.resistance_to_refactoring}, "
+                f"F_fast={test_value.fast_feedback}, M_maint={test_value.maintainability})"
+            )
+        elif test_value.status == "WATCH":
+            watch = True
+            findings.append(
+                f"[WATCH] Khorikov Test Value V_test={test_value.value:.4f} "
+                f"(P_reg={test_value.protection_against_regressions}, R_ref={test_value.resistance_to_refactoring}, "
+                f"F_fast={test_value.fast_feedback}, M_maint={test_value.maintainability})"
+            )
 
     if breach:
         return ("BREACH", tuple(findings))
@@ -461,8 +580,25 @@ def render_gate_audit_markdown(report: GateAuditReport) -> str:
         for p in report.tool_probes:
             lines.append(f"| `{p.tool}` | `{p.status}` | `{p.exit_code}` | {p.detail} |")
 
+    tv = report.test_value
+    if tv is not None:
+        lines.extend(
+            [
+                "",
+                f"## 4. Khorikov Test Value Scorecard (`V_test = P_reg × R_ref × F_fast × M_maint = {tv.value:.4f}` · `{tv.status}`)",
+                "",
+                "| Pillar (`SRC-06` Ch.4 §4.4.1) | Score (`0..1`) | Deterministic Proxy Basis |",
+                "| :--- | :---: | :--- |",
+                f"| **Protection against regressions (`P_reg`)** | `{tv.protection_against_regressions:.4f}` | `tests={tv.active_tests}`, `asserts={tv.real_asserts}`, `mut={tv.mutation_tests}`, `cov={_fmt_opt(tv.measured_coverage_pct, '%')}` |",
+                f"| **Resistance to refactoring (`R_ref`)** | `{tv.resistance_to_refactoring:.4f}` | `brittle_mock_tests={tv.brittle_tests}/{tv.active_tests}` (0 private/mock interaction coupling) |",
+                f"| **Fast feedback (`F_fast`)** | `{tv.fast_feedback:.4f}` | `fast-gate` / `deep-gate` split & `timeout-minutes <= 5` |",
+                f"| **Maintainability (`M_maint`)** | `{tv.maintainability:.4f}` | `avg_test_lines={tv.avg_test_lines}`, suppression & zero-deps hygiene |",
+                f"| **Product (`V_test`)** | **`{tv.value:.4f}`** | **`{tv.status}`** — {tv.proxy_note} |",
+            ]
+        )
+
     if report.findings:
-        lines.extend(["", "## 4. Prioritized Findings", ""])
+        lines.extend(["", "## 5. Prioritized Findings", ""])
         for f in report.findings:
             lines.append(f"- {f}")
 

@@ -1,6 +1,6 @@
 # ---
 # title: github-gardenning-gate-audit-schedule
-# description: 일일 주기 CI/CD 게이트 태세(G1-G12)·누출(E1-E8)·26종 적대적 카나리아 자가검증(--self-test) 무소음 자동 감시
+# description: 일일 주기 CI/CD 게이트 태세(G1-G12)·누출(E1-E8)·28종 적대적 카나리아 자가검증(--self-test) 무소음 자동 감시
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
@@ -10,7 +10,7 @@
 # [왜] 커밋이 없는 날에도 Pages 다운·신규 CodeQL/Scorecard 경고·Flaky 재실행·감시자 자체 결함을
 #   매일 자동으로 탐지하고, 정상(HEALTHY) 시 무소음·이상(BREACH) 시에만 상태 전이 알림을 발생시킨다.
 # [동작] 입력: 매일 UTC 00:30(KST 09:30) cron 또는 workflow_dispatch → 처리:
-#   ① gate-audit --self-test(26/26 적대적 카나리아 Kill 검증, 단일 실행 --json + --markdown-out)
+#   ① gate-audit --self-test(28/28 적대적 카나리아 Kill 검증, 단일 실행 --json + --markdown-out)
 #   ② gate-audit --online --fail-on-escape(원격 gh run·Code Scanning·라이브 Pages HTTP 200 실측, 단일 실행)
 #   ③ $GITHUB_STEP_SUMMARY 게시 + 30일 JSON 아티팩트 보존 → 출력: exit 0(HEALTHY/WATCH) 또는 1(BREACH).
 # [확인] zizmor 0건, actionlint 0건, tests/test_garden.py 메타 계약 테스트 및 workflow_dispatch 실실행으로 확인.
@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   daily-gate-audit:
-    name: Daily scheduled Gate Audit & 26-fault Canary Self-Test
+    name: Daily scheduled Gate Audit & 28-fault Canary Self-Test
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -50,7 +50,7 @@ jobs:
         with:
           python-version-file: ".tool-versions"
 
-      - name: Run 26-fault Watch-the-Watchmen canary self-test (single invocation)
+      - name: Run 28-fault Watch-the-Watchmen canary self-test (single invocation)
         env:
           NO_COLOR: "1"
         run: |

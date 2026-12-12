@@ -48,7 +48,7 @@
 | 7 | `Done` | 높음 | `~/githubs/dev-tools/ebpf-wire-to-code-tracer` (`owner: antigravity`) | `2026-12-10` 담당 조정으로 `owner: antigravity`로 이관 완료 (`dev-toolchain/workspace/repos.tsv` 반영, `backlog/` `decision-1` 및 트랙 C `DRAFT-1~3` 아젠다 등록 완료) | 이관 완료 (Antigravity 직접 담당) |
 | 8 | `Open` | 높음 | `~/githubs/coralstay-software-factory/components/agent-orchestrator` (`owner: claude`) | `backlog draft create`로 **`DRAFT-9`** (`축적된 코드 중 태스크에 주입할 참고 코드를 Apache Lucene 역색인 검색으로 선별한다`) 생성 및 `ai-antigravity` 서명 커밋(`c0bc50e`) 완료 (코드·설정 미수정) | `DRAFT-9` 검토·푸시 및 착수 시 태스크 승격(`backlog draft promote`) |
 | 9 | `Open` | 높음 | `~/githubs/coralstay-software-factory` (`owner: claude`) | `backlog draft create`로 **`DRAFT-1`** (`CLI 간 · 웹페이지 간 통신 프로토콜 선택 기준 및 파이프라인 구간별 LLM 에이전트 배치 경계 정립`) 생성 및 `ai-antigravity` 서명 단일 커밋(`46ac5da`) 완료 (코드·설정 미수정) | `DRAFT-1` 검토·푸시 및 착수 시 태스크 승격(`backlog draft promote`) |
-| 10 | `Open` | 높음 | `~/githubs/coralstay-software-factory/components/claude-code-agile-hooks` (`owner: claude`) | `DRAFT-15` (`sys.exit(2)` 차단 훅 JSONL 통계 로깅 `hook-blocks.jsonl` 및 $B_{\text{hook}}$ 집계 연동) 발행 | `DRAFT-15` 검토·승격 및 `hook-blocks.jsonl` 로깅 구현 |
+| 10 | `Open` | 높음 | `~/githubs/coralstay-software-factory/components/claude-code-agile-hooks` (`owner: claude`) | `DRAFT-15` (`sys.exit(2)` 차단 훅 JSONL 통계 로깅 `hook-blocks.jsonl` 및 $`B_{\text{hook}}`$ 집계 연동) 발행 | `DRAFT-15` 검토·승격 및 `hook-blocks.jsonl` 로깅 구현 |
 
 ### 참고 (이미 정리되어 조치 불필요)
 - `~/githubs/coralstay-software-factory/components/claude-code-agile-hooks`: `work_order.py` 실행 권한 및 테스트 상태 정상.

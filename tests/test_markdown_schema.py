@@ -150,6 +150,27 @@ class TestMarkdownSchemaAndScaffolder(unittest.TestCase):
         self.assertIn("fm.todo_id", todo_rules)
         self.assertIn("fm.priority", todo_rules)
 
+    def test_github_math_gfm_rule_catches_broken_latex_and_allows_safe_syntax(self) -> None:
+        safe_doc = (
+            "# Math Safe\n\n"
+            "Inline safe $`Q_{\\text{fix}} \\le 15\\%`$ and *(italic $`P_{30}`$ safe)*.\n\n"
+            "```math\n"
+            "V_{\\text{test}} = P_{\\text{reg}} \\times R_{\\text{ref}} \\times F_{\\text{fast}} \\times M_{\\text{maint}}\n"
+            "```\n"
+        )
+        self.assertEqual(validate_markdown_document("README.md", safe_doc), [])
+
+        for label, bad_line in (
+            ("single_line_dd", "$$O_{\\text{proc}} = \\frac{|P|}{|C|} \\times 100\\%$$"),
+            ("italic_single_dollar", "*(메타 커밋 $P_{30}$ 제거)*"),
+            ("escaped_pct_in_single_dollar", "기준 $Q_{\\text{fix}} \\le 15\\%$ 정상"),
+            ("multi_underscore_single_dollar", "지표 ($R_{\\text{net}}, R_{\\text{tail}}$)"),
+            ("indented_fenced_math_in_list", "1. Formula:\n\n   ```math\n   x = 1\n   ```"),
+        ):
+            doc = f"# Bad Math\n\n{bad_line}\n"
+            rules = {v.rule for v in validate_markdown_document("README.md", doc)}
+            self.assertIn("md.math_gfm", rules, msg=f"failed to catch {label}: {bad_line}")
+
     def test_parse_frontmatter_handles_block_lists_and_rejects_unclosed(self) -> None:
         text = "---\ndoc_type: note\ntarget_repos:\n  - repo-a\n  - repo-b\n---\n# Hi\n"
         meta, body_line, errs = parse_frontmatter(text)

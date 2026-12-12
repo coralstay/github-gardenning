@@ -103,7 +103,7 @@ garden gate-audit --online --with-tools --fail-on-escape --format markdown
 ## 3. 성공 판정 기준 (Verify)
 
 - `garden verify --check-only --with-linters` 종료 코드 `0` (`9/9` 체크 `PASS`, `lint.doc_commands` 포함, `ALL STAGES PASSED`)
-- `garden gate-audit --self-test` 종료 코드 `0` (`20/20` 적대적 결함 Kill)
+- `garden gate-audit --self-test` 종료 코드 `0` (`28/28` 적대적 결함 Kill)
 - `uvx mypy garden-cli.py metrics garden stack scripts tests` 종료 코드 `0` (`Success: no issues found`)
 - `git verify-commit HEAD` 출력에 `Good "git" signature for ai-antigravity` 확인
 - `gh run list --limit 4`에서 최신 `CI` · `Pages` · `Security` · `Gate Audit` 워크플로가 `completed / success`
@@ -125,7 +125,7 @@ garden gate-audit --online --with-tools --fail-on-escape --format markdown
 | **`security.yml` (`OpenSSF Scorecard` · `CodeQL` · `G9`)** | `gh api repos/coralstay/github-gardenning/code-scanning/alerts` | GitHub Security 탭 SARIF 알림 확인 후 코드/워크플로 취약점 해소 |
 | **`lint.markdown_schema` 실패** | `garden check --from-snapshot snapshots/baseline.json --json` | 누락 프론트매터·필수 H2·헤딩 점프·펜스 언어·표 열 수 교정 |
 | **`lint.doc_commands` 실패** | `garden check --from-snapshot snapshots/baseline.json --json` | 문서 셸 블록의 오타·폐기된 CLI 플래그 수정 후 `garden sync`로 공식 명령표 동기화 |
-| **`gate-audit.yml` 일일 cron / `--self-test` 실패** | `garden gate-audit --self-test && garden gate-audit --online --with-tools` | 20종 카나리아 생존 원인·CodeQL/Pages/Flaky BREACH 원인 해소 후 회귀 테스트 추가 |
+| **`gate-audit.yml` 일일 cron / `--self-test` 실패** | `garden gate-audit --self-test && garden gate-audit --online --with-tools` | 28종 카나리아 생존 원인·CodeQL/Pages/Flaky/Khorikov BREACH 원인 해소 후 회귀 테스트 추가 |
 | **`Python 3.9 floor`만 실패** | `/usr/bin/python3 -m unittest discover -s tests -v` | 3.10+ 문법 또는 표준 라이브러리 동작 차이 제거 + 회귀 테스트 추가 |
 | **`markers.drift` / `badges.drift`** | `garden sync --update-baseline && garden check --strict-upstream` | `docs(sync):` 서명 커밋으로 기준선·마커·배지 일괄 동기화 |
 | **에이전트 자가 수정 (Self-Annealing)** | `gh run view <run-id> --log-failed` · `gh run download <run-id> -n ci-fast-report-py-pinned` | 구조화 JSON 아티팩트(`check-local.json`·`coverage.json`) 파싱 후 수정 |

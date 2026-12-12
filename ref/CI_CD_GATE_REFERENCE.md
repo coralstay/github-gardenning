@@ -124,3 +124,34 @@ garden gate-audit --online --format markdown
 # 3) 로컬 정적 도구 실실행까지 통합 감사 (ruff · mypy · vulture · zizmor · actionlint · gitleaks)
 garden gate-audit --online --with-tools --format markdown
 ```
+
+---
+
+## 6. 테스트 가치 곱셈 공식 — Vladimir Khorikov 《단위 테스트》 (`SRC-06`, Ch.4 §4.4.1)
+
+단순 커버리지(`G6`)는 “낮으면 나쁘지만 높아도 안전을 보장하지 않는” 지표이므로, `garden gate-audit`은 **코리코프 4대 기둥 곱셈 공식**을 결정론적 프록시(`TestValueScorecard`)로 함께 계산합니다.
+
+```math
+V_{\text{test}} = P_{\text{reg}} \times R_{\text{ref}} \times F_{\text{fast}} \times M_{\text{maint}} \quad \in [0, 1]
+```
+
+```math
+\text{Test Accuracy} = \frac{\text{Signal (회귀 방지 · 발견된 버그)}}{\text{Noise (거짓 양성 · 리팩터링 내성 부족)}}
+```
+
+| 기둥 (`Ch.4`) | 의미 | `garden gate-audit` 결정론적 프록시 | `0` 붕괴 조건 (`BREACH`) |
+| :--- | :--- | :--- | :--- |
+| **회귀 방지 ($`P_{\text{reg}}`$)** | 실행 코드량 · 복잡도 · 도메인 유의성 기반 버그 검출력 | 변이 자가검증 수 × 활성 테스트/비자명 단언 하한 × 커버리지 비율 | 변이 테스트 `0`건 또는 활성 테스트/단언 `0`건 |
+| **리팩터링 내성 ($`R_{\text{ref}}`$)** | 내부 구현 변경 시 거짓 양성(False Positive) 저항력 | 내부 `._*` 패치 및 `mock.assert_called*` 상호작용 결합 없는 비율 × 무-Flaky 계수 | 전체 테스트가 내부 구현 모킹에 과결합 |
+| **빠른 피드백 ($`F_{\text{fast}}`$)** | 테스트 스위트 실행 속도 | `fast-gate`/`deep-gate` 분리 및 `timeout-minutes <= 5` | 타임아웃 미설정(`0`) |
+| **유지 보수성 ($`M_{\text{maint}}`$)** | 테스트 코드 가독성 · 실행 단순성 | 평균 테스트 길이(`<= 50줄`), `@skip`/`type: ignore` `0`건, `dependencies = []` | 억제 남용 또는 테스트 `0`건 |
+
+> **정직한 한계**: 도메인 유의성(`§4.1.1`)과 의미적 리팩터링 내성은 정적 분석만으로 완전 대체할 수 없으므로, 위 점수는 **결정론적 프록시**이며 `P0/P1/P2` 리뷰 판단을 보조합니다.
+
+---
+
+## 7. 의도적 적용 경계 및 남는 한계 (Residual Limits)
+
+- **`main` 직접 푸시 허용 정책과 Branch Protection 미강제**: 개인 저장소 운영 합의(`main` 직접 푸시 허용)에 따라 GitHub Branch Protection 강제는 적용하지 않았습니다. 대신 강제 차단 공백은 사후 `CI` · `Security` · 일일 `Gate Audit` 알림과 `E3`(게이트 설정 변경 이력 추적)로 보완합니다.
+- **CI 도구 `pip install` 해시 핀 미도입**: `--require-hashes` + lockfile까지는 도입하지 않고, 정확한 버전 핀(`==`)과 `dependabot` 7일 쿨다운에서 선을 그었습니다(CI 도구 전용이며 프로덕션 런타임 무의존성 `dependencies = []` 유지).
+- **세부 의사결정 기록**: [2026-12-12-ci-cd-and-markdown-governance-decision.md](../2026-12-12-ci-cd-and-markdown-governance-decision.md) §4 참조.

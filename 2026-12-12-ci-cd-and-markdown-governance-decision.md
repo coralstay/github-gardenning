@@ -81,7 +81,9 @@ flowchart LR
 
 ## 4. 어디까지이고 대가·한계는 무엇인가 (Limit & Trade-off)
 
-- **적용 경계 (Non-Goals)**:
+- **적용 경계 (Non-Goals & Residual Limits)**:
+  - **`main` 직접 푸시 허용 · Branch Protection 미강제**: `main` 직접 푸시 허용 정책(기존 합의)에 따라 GitHub Branch Protection 강제는 적용하지 않았으므로, 강제 차단은 사후 `CI`·`Security`·일일 `Gate Audit` 알림과 `E3`(게이트 설정 변경 이력 추적)로 보완한다.
+  - **CI 도구 `pip install` 해시 핀 미도입**: `--require-hashes` + lockfile까지는 도입하지 않고, 정확한 버전 핀(`==`)과 `dependabot` 7일 쿨다운에서 선을 그었다(CI 도구 전용·런타임 무의존성 `dependencies = []` 유지).
   - 과거 노트 6편(`2026-10-30`~`2026-12-10`), `maps/`(`2026-11-22`), `prompt-methods/`(`2026-11-30`)은 `L1` 정책에 따라 시점 고정 아카이브(`snapshot`)로 보존하며 소급 변환하지 않는다.
   - `launchd` 자동 스케줄은 저장소 코드가 임의 설치하지 않고 [`runbooks/ci-operations.md`](./runbooks/ci-operations.md) 절차로 사용자가 직접 활성화한다.
   - 외부 HTTP 링크 라이브 점검이나 LLM 평가는 비결정성과 Flaky 원인이므로 CI 게이트에서 제외한다.

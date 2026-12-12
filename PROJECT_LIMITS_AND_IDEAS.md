@@ -25,13 +25,13 @@
 
 ### 0.2 `3×3` 운영 매트릭스 (`파급 범위 × 실질 변경 빈도 W7`)
 
-> **임계치**: 절차 메타 커밋(`chore(backlog):` · `Plan-Approved:` · `Merge PR`)을 제외한 **7일 실질 작업 커밋 수 $W_7(r)$** 기준 — `저빈도(Slow)` $0 \le W_7 \le 2$ · `중빈도(Medium)` $3 \le W_7 \le 10$ · `고빈도(Fast)` $W_7 \ge 11$ *(고빈도 저장소는 질 지표 $Q_{\text{fix}}$로 “좋은 고빈도” vs “나쁜 고빈도”를 추가 판별)*
+> **임계치**: 절차 메타 커밋(`chore(backlog):` · `Plan-Approved:` · `Merge PR`)을 제외한 **7일 실질 작업 커밋 수 $`W_7(r)`$** 기준 — `저빈도(Slow)` $`0 \le W_7 \le 2`$ · `중빈도(Medium)` $`3 \le W_7 \le 10`$ · `고빈도(Fast)` $`W_7 \ge 11`$ *(고빈도 저장소는 질 지표 $`Q_{\text{fix}}`$로 “좋은 고빈도” vs “나쁜 고빈도”를 추가 판별)*
 
-| 파급 범위 \ 실질 변경 빈도 ($W_7$) | **저빈도 (`Slow`, 0~2회/7d)** | **중빈도 (`Medium`, 3~10회/7d)** | **고빈도 (`Fast`, 11회+/7d)** |
+| 파급 범위 \ 실질 변경 빈도 ($`W_7`$) | **저빈도 (`Slow`, 0~2회/7d)** | **중빈도 (`Medium`, 3~10회/7d)** | **고빈도 (`Fast`, 11회+/7d)** |
 | :--- | :--- | :--- | :--- |
 | **전역 횡단**<br>*(전 저장소 공통 파급)* | **① 헌법 · 토대 (정상 · 안정)**<br>3대 표준 · `P0/P1/P2` · 3신원 서명 · `bin`<br>➔ SSOT + ADR + 자동 린터/훅 고정 | **② 전역 진화 (계획적 개편)**<br>워크스페이스 규약·계층 재정비·새 린터 도입<br>➔ `Why·How·Verify·Limit` 합의 + 회귀 검증 | **③ 전역 위험 경보 (토대 불안정)**<br>전역 토대·서명·프로필이 수시로 흔들림<br>➔ **즉시 경계 고정·동결 검토** |
 | **구간 횡단**<br>*(인접 저장소 경계 · 프로토콜)* | **④ 확정 계약 (안정 인터페이스)**<br>확정된 `layout.yaml` · `req-lint` · 커밋 트레일러<br>➔ 계약 테스트(`cli-audit` 등)로 회귀 차단 | **⑤ 설계 분기점 대기실 (핵심 실험)**<br>Apache Lucene · `CLI↔CLI` · `CLI↔웹` · LLM 배치(`?`)<br>➔ 비교 실측 후 ④(확정 계약)로 승격 | **⑥ 결합 마찰 경보 (경계 누수)**<br>인접 저장소 2~3곳이 매번 같이 깨지며 수정됨<br>➔ **인터페이스 분리·스키마 고정** |
-| **단일 종단**<br>*(1개 저장소 내부 격리)* | **⑦ 성숙 · 보관 (안정)**<br>종결된 장애 RCA · 안정화된 실습 트랙<br>➔ 회귀 테스트 유지, 불필요한 변경 억제 | **⑧ 저장소 마일스톤 (기능·실험 단위)**<br>트랙 재구축(`databases` 3계층 등) · 중형 실험<br>➔ 본 문서 §2에서 갈무리 후 착수 | **⑨ 일상 애자일 실행 (정상 작업)**<br>단위 기능 · 버그 수정 · 문서 다듬기<br>➔ 대상 저장소 **`backlog/drafts/`** 승격 + $Q_{\text{fix}}$ 감시 |
+| **단일 종단**<br>*(1개 저장소 내부 격리)* | **⑦ 성숙 · 보관 (안정)**<br>종결된 장애 RCA · 안정화된 실습 트랙<br>➔ 회귀 테스트 유지, 불필요한 변경 억제 | **⑧ 저장소 마일스톤 (기능·실험 단위)**<br>트랙 재구축(`databases` 3계층 등) · 중형 실험<br>➔ 본 문서 §2에서 갈무리 후 착수 | **⑨ 일상 애자일 실행 (정상 작업)**<br>단위 기능 · 버그 수정 · 문서 다듬기<br>➔ 대상 저장소 **`backlog/drafts/`** 승격 + $`Q_{\text{fix}}`$ 감시 |
 
 - **정상 균형 대각선 (`① ➔ ⑤ ➔ ⑨`)**: 전역 토대는 느리게(①), 구간 분기점은 실험하며 중속으로(⑤), 단일 저장소 작업은 빠르게(⑨) 유지합니다.
 
@@ -39,46 +39,109 @@
 
 #### 기둥 A · 코드 변경 · 절차 오버헤드 · 질 지표 (`git log` — **연결됨 · Live**)
 
-임의의 저장소 $r$, 관측 기간 $d \in \{7, 30\}$일(기준 시각 `2026-12-11`)에 대해:
-- $C_d(r)$: 기간 $d$ 동안의 전체 커밋 집합 *(자동 문서 동기화 발행 커밋 `docs(sync):`는 자기 참조 드리프트 방지를 위해 집계와 기준 시각 산출에서 제외)*
-- $P_d(r) \subseteq C_d(r)$: 절차·상태 전이 메타 커밋 집합 (`chore(backlog):`, `Plan-Approved:`, `Merge pull request/branch`, `chore: TASK-|AO-|DRAFT-|work-order`)
-- $W_d^{\text{set}}(r) = C_d(r) \setminus P_d(r)$: 실질 코드·문서·설계 작업 커밋 집합
-- $F_d(r) = \{ c \in W_d^{\text{set}}(r) \mid \text{subject}(c) \text{ matches } \texttt{\^{}(fix|revert|hotfix|bugfix)(\textbackslash([\^{})]*\textbackslash))?!?:|\^{}Revert\textbackslash s+"} \}$
-- $D_{30}(r)$: 최근 30일 중 저장소 $r$에 커밋이 1건 이상 발생한 날짜(`YYYY-MM-DD`) 집합
+임의의 저장소 $`r`$, 관측 기간 $`d \in \{7, 30\}`$일(기준 시각 `2026-12-11`)에 대해:
+- $`C_d(r)`$: 기간 $`d`$ 동안의 전체 커밋 집합 *(자동 문서 동기화 발행 커밋 `docs(sync):`는 자기 참조 드리프트 방지를 위해 집계와 기준 시각 산출에서 제외)*
+- $`P_d(r) \subseteq C_d(r)`$: 절차·상태 전이 메타 커밋 집합 (`chore(backlog):`, `Plan-Approved:`, `Merge pull request/branch`, `chore: TASK-|AO-|DRAFT-|work-order`)
+- $`W_d^{\text{set}}(r) = C_d(r) \setminus P_d(r)`$: 실질 코드·문서·설계 작업 커밋 집합
+- $`F_d(r) = \{ c \in W_d^{\text{set}}(r) \mid \text{subject}(c) \text{ matches } R_{\text{fix}} \}`$ — 여기서 정규식 $`R_{\text{fix}}`$는 `^(fix|revert|hotfix|bugfix)(\([^)]*\))?!?:|^Revert\s+"`
+- $`D_{30}(r)`$: 최근 30일 중 저장소 $`r`$에 커밋이 1건 이상 발생한 날짜(`YYYY-MM-DD`) 집합
 
-1. **실질 변경 빈도 (*Effective Change Frequency*)**:
-   $$W_d(r) = |C_d(r) \setminus P_d(r)|$$
-2. **절차 오버헤드 비율 (*Process Commit Overhead*)** — 훅·백로그 절차 커밋이 전체 커밋에서 차지하는 비중:
-   $$O_{\text{proc}}(r) = \frac{|P_{30}(r)|}{|C_{30}(r)|} \times 100\% \quad (|C_{30}(r)| > 0)$$
-3. **횡단 동시 변경 결합도 (*Temporal / Logical Coupling*, `Gall 1998` · `GM-04`)**:
-   $$K_{30}(r_i, r_j) = |D_{30}(r_i) \cap D_{30}(r_j)|, \qquad J_{30}(r_i, r_j) = \frac{|D_{30}(r_i) \cap D_{30}(r_j)|}{|D_{30}(r_i) \cup D_{30}(r_j)|} \times 100\%$$
-4. **질(Quality) 지표 — 실질 수정·되돌림 비율 (*Rework / Fix-Revert Proxy*, `DORA 2024` `GM-05` CFR+Rework 로컬 프록시)**:
-   $$Q_{\text{fix}}(r) = \frac{|F_{30}(r)|}{|W_{30}^{\text{set}}(r)|} \times 100\% \quad (|W_{30}^{\text{set}}(r)| > 0)$$
-   - **판독 기준**: 실질 작업 표본 $W_{30} < 5$이면 `low_sample`, 그 이상에서는 미반올림 원비율 기준 $Q_{\text{fix}} \le 15\%$ `healthy` · $15\% < Q_{\text{fix}} \le 25\%$ `watch` · $Q_{\text{fix}} > 25\%$ `rework_alert`(재작업 핑퐁 주의)로 판정합니다.
-   - **정직한 한계**: 정통 DORA CFR은 프로덕션 배포 실패율이며, $Q_{\text{fix}}$는 로컬 `git log` 기반 프록시이므로 커밋 접두어(`fix:`/`revert:`) 규약 준수도에 의존합니다 *(분모에서 절차 메타 커밋 $P_{30}$을 제거하지 않으면 `71~94%`의 메타 커밋이 분모를 부풀려 결함률이 과소 추정되는 교란이 발생함을 실측으로 확인함)*.
+**1. 실질 변경 빈도 (*Effective Change Frequency*)**
+
+```math
+W_d(r) = |C_d(r) \setminus P_d(r)|
+```
+
+**2. 절차 오버헤드 비율 (*Process Commit Overhead*)** — 훅·백로그 절차 커밋이 전체 커밋에서 차지하는 비중:
+
+```math
+O_{\text{proc}}(r) = \frac{|P_{30}(r)|}{|C_{30}(r)|} \times 100\% \quad (|C_{30}(r)| > 0)
+```
+
+**3. 횡단 동시 변경 결합도 (*Temporal / Logical Coupling*, `Gall 1998` · `GM-04`)**
+
+```math
+K_{30}(r_i, r_j) = |D_{30}(r_i) \cap D_{30}(r_j)|, \qquad J_{30}(r_i, r_j) = \frac{|D_{30}(r_i) \cap D_{30}(r_j)|}{|D_{30}(r_i) \cup D_{30}(r_j)|} \times 100\%
+```
+
+**4. 질(Quality) 지표 — 실질 수정·되돌림 비율 (*Rework / Fix-Revert Proxy*, `DORA 2024` `GM-05` CFR+Rework 로컬 프록시)**
+
+```math
+Q_{\text{fix}}(r) = \frac{|F_{30}(r)|}{|W_{30}^{\text{set}}(r)|} \times 100\% \quad (|W_{30}^{\text{set}}(r)| > 0)
+```
+
+- **판독 기준**: 실질 작업 표본 $`W_{30} < 5`$이면 `low_sample`, 그 이상에서는 미반올림 원비율 기준 $`Q_{\text{fix}} \le 15\%`$ `healthy` · $`15\% < Q_{\text{fix}} \le 25\%`$ `watch` · $`Q_{\text{fix}} > 25\%`$ `rework_alert`(재작업 핑퐁 주의)로 판정합니다.
+- **정직한 한계**: 정통 DORA CFR은 프로덕션 배포 실패율이며, $`Q_{\text{fix}}`$는 로컬 `git log` 기반 프록시이므로 커밋 접두어(`fix:`/`revert:`) 규약 준수도에 의존합니다 *(분모에서 절차 메타 커밋 $`P_{30}`$을 제거하지 않으면 `71~94%`의 메타 커밋이 분모를 부풀려 결함률이 과소 추정되는 교란이 발생함을 실측으로 확인함)*.
 
 #### 기둥 B · 에이전트 훅 실행·마찰 통계 (`~/.claude/hooks-logs/` — **부분 연결 · Partial**)
 
-5. **도구 실패율 (*Tool Failure Rate*, `nerf-receipts.jsonl`)**:
-   $$E_{\text{tool}} = \frac{N_{\text{PostToolUseFailure}}}{N_{\text{PostToolUse}} + N_{\text{PostToolUseFailure}}} \times 100\%$$
-6. **계획 선행 위반률 (*Unplanned Edit Rate*, `pipeline/*.json`)**:
-   $$V_{\text{plan}} = \frac{S_{\text{edited\_before\_plan}}}{S_{\text{edited}}} \times 100\%$$
-7. **초안 승격률 (*Draft Promotion Rate*, `pipeline/*.json`)**:
-   $$P_{\text{draft}} = \frac{N_{\text{draft\_promote}}}{N_{\text{draft\_create}}} \times 100\%$$
-8. **훅 물리 차단률 (*Hook Block Rate*, 사각지대 — 현재 `측정 불가`)**:
-   $$B_{\text{hook}} = \frac{N_{\text{exit2}}}{N_{\text{PreToolUse}} + N_{\text{Stop}}} \times 100\%$$
-   - **확인된 관측 사각지대**: `require_active_task.py` · `pre_commit_check.py` · `protect_tests.py` · `config_guard.py` · `block_stop_if_dirty.py` 등 `sys.exit(2)` 차단 훅 대부분이 차단 횟수·사유를 JSONL 로그로 남기지 않아 현재 $N_{\text{exit2}}$는 **측정 불가** 상태입니다.
+**5. 도구 실패율 (*Tool Failure Rate*, `nerf-receipts.jsonl`)**
+
+```math
+E_{\text{tool}} = \frac{N_{\text{PostToolUseFailure}}}{N_{\text{PostToolUse}} + N_{\text{PostToolUseFailure}}} \times 100\%
+```
+
+**6. 계획 선행 위반률 (*Unplanned Edit Rate*, `pipeline/*.json`)**
+
+```math
+V_{\text{plan}} = \frac{S_{\text{edited\_before\_plan}}}{S_{\text{edited}}} \times 100\%
+```
+
+**7. 초안 승격률 (*Draft Promotion Rate*, `pipeline/*.json`)**
+
+```math
+P_{\text{draft}} = \frac{N_{\text{draft\_promote}}}{N_{\text{draft\_create}}} \times 100\%
+```
+
+**8. 훅 물리 차단률 (*Hook Block Rate*, 사각지대 — 현재 `측정 불가`)**
+
+```math
+B_{\text{hook}} = \frac{N_{\text{exit2}}}{N_{\text{PreToolUse}} + N_{\text{Stop}}} \times 100\%
+```
+
+- **확인된 관측 사각지대**: `require_active_task.py` · `pre_commit_check.py` · `protect_tests.py` · `config_guard.py` · `block_stop_if_dirty.py` 등 `sys.exit(2)` 차단 훅 대부분이 차단 횟수·사유를 JSONL 로그로 남기지 않아 현재 $`N_{\text{exit2}}`$는 **측정 불가** 상태입니다.
 
 #### 기둥 C · 실서비스 런타임 장애·지연 빈도 (`26 ebpf` ↔ `24 react-next-...` — **미연결 · Not Connected**)
 
 > **정직한 현황**: 현재 `26 ebpf-wire-to-code-tracer`는 자체 Rocky Linux VM 5대 검증 시나리오만 구동되며, **실제 운영 서비스가 될 `24 react-next-spring-postgresql-terraform-aws`와는 아직 연결되어 있지 않습니다.** 따라서 아래 3개 지표는 모두 **`미연결(측정 불가)`** 상태이며, 연동 시 적용할 공식만 선고정합니다.
 
-9. **커널 네트워크 드롭·재전송률 (*Kernel Drop & Retransmit Rate*)**:
-   $$R_{\text{net}} = \frac{N_{\text{kfree\_skb}(\text{reason}>2)} + N_{\text{tcp\_retransmit}}}{N_{\text{req}}} \times 100\%$$
-10. **커널 지연 꼬리 초과율 (*Kernel Queue Tail-Latency Rate*, `L5 dwell` · `L6 runq`)**:
-    $$R_{\text{tail}} = \frac{|\{ q \in Q \mid \text{dwell\_ns}(q) > \tau_5 \lor \text{runq\_ns}(q) > \tau_6 \}|}{|Q|} \times 100\%$$
-11. **병목·장애 판정 빈도 (*Verdict Fault Rate*)**:
-    $$R_{\text{verdict}} = \frac{N_{\text{VERDICT}\neq\text{OK}}}{N_{\text{traced\_req}}} \times 100\%$$
+**9. 커널 네트워크 드롭·재전송률 (*Kernel Drop & Retransmit Rate*)**
+
+```math
+R_{\text{net}} = \frac{N_{\text{kfree\_skb}(\text{reason}>2)} + N_{\text{tcp\_retransmit}}}{N_{\text{req}}} \times 100\%
+```
+
+**10. 커널 지연 꼬리 초과율 (*Kernel Queue Tail-Latency Rate*, `L5 dwell` · `L6 runq`)**
+
+```math
+R_{\text{tail}} = \frac{|\{ q \in Q \mid \text{dwell\_ns}(q) > \tau_5 \lor \text{runq\_ns}(q) > \tau_6 \}|}{|Q|} \times 100\%
+```
+
+**11. 병목·장애 판정 빈도 (*Verdict Fault Rate*)**
+
+```math
+R_{\text{verdict}} = \frac{N_{\text{VERDICT}\neq\text{OK}}}{N_{\text{traced\_req}}} \times 100\%
+```
+
+#### 테스트 품질 가치 공식 — 블라디미르 코리코프 《단위 테스트》 (`Ch.4 §4.4.1`, 소장 `#069` — **연결됨 · Live Proxy**)
+
+**12. 좋은 단위 테스트 4대 기둥 곱셈 공식 (*Khorikov Test Value*, `SRC-06`)** — 4요소 모두 $`[0, 1]`$ 구간이며 **덧셈이 아니라 곱셈**이므로 단 1축이라도 $`0`$이면 전체 테스트 가치가 $`0`$으로 붕괴합니다:
+
+```math
+V_{\text{test}} = P_{\text{reg}} \times R_{\text{ref}} \times F_{\text{fast}} \times M_{\text{maint}} \quad \in [0, 1]
+```
+
+- **회귀 방지 ($`P_{\text{reg}}`$, `§4.1.1`)**: 테스트 중 실행되는 코드량 · 복잡도 · 도메인 유의성 (`garden gate-audit` 프록시: 변이 자가검증 수 × 활성 테스트/비자명 단언 하한 × 커버리지 비율).
+- **리팩터링 내성 ($`R_{\text{ref}}`$, `§4.1.2`)**: 내부 구현 변경 시 거짓 양성(False Positive) 저항력 (`garden gate-audit` 프록시: 내부 private 패치·목 호출 상호작용 단언 없는 테스트 비율 × Flaky 무재실행 계수).
+- **빠른 피드백 ($`F_{\text{fast}}`$, `§4.3`)**: `fast-gate`/`deep-gate` 분리 및 타임아웃 예산(`<= 5분`).
+- **유지 보수성 ($`M_{\text{maint}}`$, `§4.3`)**: 테스트 평균 길이(`<= 50줄`), `# type: ignore`/`@unittest.skip` 억제 0건, 런타임 무의존성(`dependencies = []`).
+- **`P0 · P1 · P2` 우선순위 연동 및 정직한 한계**: `P0`(필수 불변식·보안·파서)은 `V_test` 4축 모두 0 붕괴 금지 + 변이 검증 필수, `P1`(핵심 운영)은 리팩터링 내성·빠른 피드백 유지, `P2`(실험·확장)는 과도한 목 테스트 대신 핵심 동작만 검증합니다. 단, 도메인 유의성과 의미적 리팩터링 내성은 자동 계측으로 완전 대체할 수 없으므로 `garden gate-audit`의 수치는 **결정론적 프록시**로만 해석합니다.
+
+**보조 공식 — 테스트 정확도 (`Ch.4 §4.2.1`)**
+
+```math
+\text{Test Accuracy} = \frac{\text{Signal (발견된 실제 버그 수 · 회귀 방지)}}{\text{Noise (허위 경보 수 · 리팩터링 내성 부족)}}
+```
 
 #### 후보 지표 (미확정 · 채택 여부 미정) — 토큰량 대비 출력물 (`Token Efficiency`)
 
@@ -88,9 +151,14 @@
   1. **Goodhart의 법칙(코드 부풀리기)**: 출력 코드 줄 수를 분자로 놓으면 장황한 보일러플레이트·복붙 코드를 쏟아낼수록 점수가 올라가는 역효과가 생깁니다.
   2. **리팩터링 역설**: 중복 코드 200줄을 지워 단순화한 고품질 작업이 출력량 음수·0으로 최악의 점수를 받습니다.
   3. **토큰 성격·난이도 비대칭**: 프롬프트 캐시 입력 토큰과 신규 출력·추론 토큰의 비용·의미가 다르고, 치명적 버그 1줄 수정에 5만 토큰을 쓴 가치가 단순 CRUD 500줄 생성보다 훨씬 큽니다.
-- **추후 재검토 시 대안 후보 수식 (미확정)**:
-  $$C_{\text{verified}} = \frac{\text{유효 토큰 또는 비용(\$)}}{\text{검증 통과 완료 단위 (Done Task 또는 통과 AC 수)}}$$
-  *(이 대안도 태스크 난이도 편차 한계가 남으므로 `기둥 A·B·C` 베이스라인이 충분히 쌓인 뒤 채택 여부를 다시 판단합니다.)*
+
+**추후 재검토 시 대안 후보 수식 (미확정)**
+
+```math
+C_{\text{verified}} = \frac{\text{유효 토큰 또는 비용 (USD)}}{\text{검증 통과 완료 단위 (Done Task 또는 통과 AC 수)}}
+```
+
+*(이 대안도 태스크 난이도 편차 한계가 남으므로 `기둥 A·B·C` 베이스라인이 충분히 쌓인 뒤 채택 여부를 다시 판단합니다.)*
 
 ### 0.4 실측 스냅샷 · 재현 및 자동 동기화 CLI ([`metrics/`](./metrics/) · [`garden/`](./garden/))
 
@@ -370,10 +438,10 @@
 
 ### 21. `claude-code-agile-hooks` (`backlog/` 있음 · `⑤/⑥` 동시변경 경보)
 - **하지 못한 한계**:
-  - `[P0]` **`sys.exit(2)` 차단 이벤트 로깅 사각지대**: `require_active_task.py` · `pre_commit_check.py` · `protect_tests.py` · `config_guard.py` · `block_stop_if_dirty.py` 등 물리 차단 훅이 차단 횟수·사유를 로그 파일에 남기지 않아 훅 물리 차단률($B_{\text{hook}}$) 측정 불가.
-  - `[P1]` 절차 커밋 오버헤드($O_{\text{proc}} = 81.8\%$) 및 `dev-toolchain`·`react-next-...`와 30일 중 `9일` 동시 변경 결합(`⑥` 경보).
-- **아이디어**: `[P1]` 훅별 `exit 2` 차단 사유·대상 도구·세션 ID를 경량 JSONL(`~/.claude/hooks-logs/hook-blocks.jsonl`)에 기록해 훅 마찰률($B_{\text{hook}}$) 실측 (`owner: claude` 담당 — **`DRAFT-15` 발행 완료**).
-- **해야 할 일**: `[P1]` `⑤` **`DRAFT-15`**(`claude` 담당 인계): 물리 차단 훅(`exit 2`) JSONL 통계 로깅 및 $B_{\text{hook}}$ 집계 구현.
+  - `[P0]` **`sys.exit(2)` 차단 이벤트 로깅 사각지대**: `require_active_task.py` · `pre_commit_check.py` · `protect_tests.py` · `config_guard.py` · `block_stop_if_dirty.py` 등 물리 차단 훅이 차단 횟수·사유를 로그 파일에 남기지 않아 훅 물리 차단률($`B_{\text{hook}}`$) 측정 불가.
+  - `[P1]` 절차 커밋 오버헤드($`O_{\text{proc}} = 81.8\%`$) 및 `dev-toolchain`·`react-next-...`와 30일 중 `9일` 동시 변경 결합(`⑥` 경보).
+- **아이디어**: `[P1]` 훅별 `exit 2` 차단 사유·대상 도구·세션 ID를 경량 JSONL(`~/.claude/hooks-logs/hook-blocks.jsonl`)에 기록해 훅 마찰률($`B_{\text{hook}}`$) 실측 (`owner: claude` 담당 — **`DRAFT-15` 발행 완료**).
+- **해야 할 일**: `[P1]` `⑤` **`DRAFT-15`**(`claude` 담당 인계): 물리 차단 훅(`exit 2`) JSONL 통계 로깅 및 $`B_{\text{hook}}`$ 집계 구현.
 
 ### 22. `coding-agent-git-commit-tool` (`backlog/` 있음)
 - **하지 못한 한계**:
@@ -393,7 +461,7 @@
 ### 24. `react-next-spring-postgresql-terraform-aws` (`backlog/` 있음 · `rework_alert` 모니터링)
 - **하지 못한 한계**:
   - `[P1]` 실질 작업 대비 `fix:` 비중(`Q_fix`, 최신 수치는 상단 `§0.4` 실측 표 참조)이 `25%` 임계치를 넘어 리뷰·재작업 비중 모니터링이 필요함.
-  - `[P1]` 실운영 타겟 서비스이나 아직 **`26 ebpf-wire-to-code-tracer`와 미연결** 상태로, 런타임 커널 장애·지연 지표($R_{\text{net}}, R_{\text{tail}}, R_{\text{verdict}}$) 측정 불가.
+  - `[P1]` 실운영 타겟 서비스이나 아직 **`26 ebpf-wire-to-code-tracer`와 미연결** 상태로, 런타임 커널 장애·지연 지표($`R_{\text{net}}, R_{\text{tail}}, R_{\text{verdict}}`$) 측정 불가.
 - **아이디어**: `[P2]` `Next.js ↔ Spring Boot` 실시간 상태 스트림 전달 구간에서 `REST + SSE` vs `WebSocket` 프로토콜 선택 실험 타겟 및 `26 ebpf` 실운영 연동 타겟으로 활용 (`owner: claude-other`).
 - **해야 할 일**:
 
@@ -405,7 +473,7 @@
 ### 26. `ebpf-wire-to-code-tracer` (`backlog/` 있음)
 - **하지 못한 한계**:
   - `[P0]` `BPF_RINGBUF_OUTPUT(events, 1 << 16)`이 `256 MB` 고정 커널 메모리를 점유하나 `s_cgroup_low_headroom`(`< 64 MB`) 가드가 LRU 해시맵만 축소해 소형 컨테이너(`128~256 MB`)에서 `ENOMEM`/OOM 위험이 남으며, `-m`(`--min-latency-us`) 필터가 유저 공간 사후 드롭 방식이라 고부하 RingBuf 대역폭을 줄이지 못함.
-  - `[P1]` **실운영 서비스(`24 react-next-spring-postgresql-terraform-aws`)와 아직 미연결** — 현재는 자체 Rocky VM 5대 검증 시나리오만 구동되며 실서비스 장애 빈도($R_{\text{net}}, R_{\text{tail}}, R_{\text{verdict}}$) 미수집.
+  - `[P1]` **실운영 서비스(`24 react-next-spring-postgresql-terraform-aws`)와 아직 미연결** — 현재는 자체 Rocky VM 5대 검증 시나리오만 구동되며 실서비스 장애 빈도($`R_{\text{net}}, R_{\text{tail}}, R_{\text{verdict}}`$) 미수집.
   - `[P2]` 단일 TCP 소켓 위 HTTP/2·gRPC 동시 스트림 멀티플렉싱(`sock_req_map` 1소켓=1`req_id`)과 M:N 유저 공간 코루틴(Go `goid`, Rust `Tokio`, JVM Virtual Thread — `active_ctx_map` OS `TID` 키)은 런타임 ABI 파편화 및 Verifier 복잡도 억제를 위해 현 단계 명시적 비목표(Non-Goals)로 선을 그음 (`decision-1`).
   - `[P2]` `trace_dashboard.html` 갱신이 정적 파일 방식이며 `tracer_agent.py`(LLM 병목 해석기)의 실시간 vs 사후 오프라인 RCA 경계가 미확정됨.
 - **아이디어**:
@@ -434,7 +502,9 @@
 - **해야 할 일**: `[P2]` `⑦` 추후 온라인 서점(알라딘·예스24·교보문고 등) 주문내역 CSV 확보 시 결제일 단위로 소장 시점 상·하한 폭 좁히기.
 
 ### 30. `github-gardenning`
-- **하지 못한 한계**: `[P2]` `garden/`(`sync`·`check`·`report`)과 `metrics/`가 `~/central-docs/MANIFEST.json`·`repos.tsv`·`git log`·`hooks-logs`를 입력으로 묶어 마커 구간을 멱등 갱신·검증하도록 구현했으나, 토큰 효율 후보 지표(`C_verified`) 채택 여부와 `badges/*.svg`·`maps/` 자동 생성 전환은 아직 미확정 상태.
+- **하지 못한 한계**:
+  - `[P2]` `garden/`(`sync`·`check`·`report`)과 `metrics/`가 `~/central-docs/MANIFEST.json`·`repos.tsv`·`git log`·`hooks-logs`를 입력으로 묶어 마커 구간을 멱등 갱신·검증하도록 구현했으나, 토큰 효율 후보 지표(`C_verified`) 채택 여부와 `badges/*.svg`·`maps/` 자동 생성 전환은 아직 미확정 상태.
+  - `[P2]` **CI/CD 의도적 적용 경계 ([`CI_CD_GATE_REFERENCE.md §7`](./ref/CI_CD_GATE_REFERENCE.md) · [`2026-12-12-ci-cd-and-markdown-governance-decision.md §4`](./2026-12-12-ci-cd-and-markdown-governance-decision.md))**: ① `main` 직접 푸시 허용 정책에 따라 GitHub Branch Protection 강제를 미적용(사후 `CI`·`Security`·일일 `Gate Audit` 알림 + `E3` 게이트 변경 이력 추적으로 보완), ② CI 도구 `pip install`에 `--require-hashes` + lockfile 미도입(정확한 버전 핀 `==` + `dependabot` 7일 쿨다운에서 선을 그음, 런타임 무의존성 유지).
 - **아이디어**: `[P2]` `metrics/`(`collectors/{git,hooks,ebpf,central_docs}_collector.py`)와 `garden/`에 `ebpf DRAFT-4` 요약 JSON·`agile-hooks DRAFT-15` `hook-blocks.jsonl`·`coverage-log.jsonl`이 생기는 즉시 자동 연동되도록 확장 유지.
 - **해야 할 일**:
 

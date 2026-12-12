@@ -336,6 +336,7 @@ class CoreInvariantMutationSelfCheckTests(unittest.TestCase):
             ("drop_required_h2", dropped_h2),
             ("skip_heading_level", clean_dec + "\n#### Skipped Level\n\nBody.\n"),
             ("bare_code_fence", clean_dec + "\n```\nbare\n```\n"),
+            ("broken_math_gfm", clean_dec + "\n$$Q_{\\text{fix}} = 100\\%$$\n"),
         ]
         for name, mutated_text in mutants:
             violations = validate_markdown_document(rel_dec, mutated_text, strict_since="2026-12-12")
