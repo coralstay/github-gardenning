@@ -27,8 +27,8 @@ END_RE = re.compile(r"^\s*<!--\s*AUTO:END\s+([A-Z0-9_:-]+)\s*-->\s*$")
 _FENCE_OPEN_RE = re.compile(r"^[ \t>]*(`{3,}|~{3,})(.*)$")
 
 LIVING_DOC_ROLES: dict[str, str] = {
-    "README.md": "이 저장소의 대문이자 전체 안내서",
-    "METRICS_DESIGN.md": "지표 설계 메모 (1장) — `3×3 + C`(미정 상수 C 탐색), 코리코프, DORA 아이디어와 열린 질문",
+    "README.md": "저장소 대문과 전체 안내",
+    "METRICS_DESIGN.md": "지표 설계 메모 (1장) — `3×3 + C`(미정 상수 `C` 탐색), 코리코프, DORA 아이디어와 미결 질문",
     "PROJECT_LIMITS_AND_IDEAS.md": "30개 저장소 통합 Record (SSOT) — `3×3` 매트릭스, 실측 데이터, 할 일과 한계",
     "GITHUB_PROFILE_README.md": "`github.com/coralstay` 프로필 대문 미러 원고",
     "CLAUDE_HANDOFF.md": "`claude` · `claude-other` 담당 저장소 인계 현황표",
@@ -264,8 +264,8 @@ def render_readme_maps_table(catalog: GardenCatalog) -> str:
     lines.append(
         f"> **시점 고정 스냅샷 아카이브** — 아래 분할 지도 7편(합계 `{total_map_lines:,}줄`)과 "
         f"통합본 [`WORKSPACE_TREE_MAP.md`](./WORKSPACE_TREE_MAP.md)(`{tree_lines:,}줄`)은 "
-        "실측 기준일 당시의 구조를 그대로 보존한 기록입니다. 최신 수치와 현황은 위의 자동 스냅샷과 "
-        "[`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md)에서 확인하세요."
+        "실측 기준일 당시의 구조를 보존한 기록입니다. 최신 수치와 현황은 상단 자동 스냅샷과 "
+        "[`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md)에 있습니다."
     )
     lines.append("")
     lines.append("| 번호 | 분할 맵 파일 | 스냅샷 기준일 | 제목 | 줄 수 |")
