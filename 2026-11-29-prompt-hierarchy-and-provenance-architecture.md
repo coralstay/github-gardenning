@@ -24,7 +24,7 @@
 ### 2-1. Chip Huyen의 저서에 프롬프트 계층구조가 있는가?
 
 **예 — 핵심 뼈대가 직접 다뤄집니다.**
-**Chip Huyen, *AI Engineering: Building Applications with Foundation Models* (O'Reilly, 2025)**의 **Chapter 5 (*Prompt Engineering*)** 및 **Chapter 6 (*RAG and Agents*)**에는 다음과 같은 계층·구조화 개념이 명시되어 있습니다.
+<strong>Chip Huyen, *AI Engineering: Building Applications with Foundation Models* (O'Reilly, 2025)</strong>의 **Chapter 5 (*Prompt Engineering*)** 및 <strong>Chapter 6 (*RAG and Agents*)</strong>에는 다음과 같은 계층·구조화 개념이 명시되어 있습니다.
 
 1. **System Prompt vs. User Prompt 분리 (Ch.5)**
    - 전역 제약·역할·안전 가드레일을 담는 **System Prompt**와 런타임 동적 요청을 담는 **User Prompt**를 명시적으로 분리한다.

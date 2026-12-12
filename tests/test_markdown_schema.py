@@ -171,6 +171,33 @@ class TestMarkdownSchemaAndScaffolder(unittest.TestCase):
             rules = {v.rule for v in validate_markdown_document("README.md", doc)}
             self.assertIn("md.math_gfm", rules, msg=f"failed to catch {label}: {bad_line}")
 
+    def test_gfm_table_pipe_and_cjk_bold_rules_catch_real_github_render_breakers(self) -> None:
+        safe_doc = (
+            "# Render Safe\n\n"
+            "| A | B |\n"
+            "| --- | --- |\n"
+            "| `Edit\\|Write` | $`0 \\le k < \\lvert F \\rvert`$ |\n\n"
+            "<strong>읽기 전용(Read-Only)</strong>으로, <strong>`req_id`</strong>로, "
+            "“**인용구**”입니다, **일반 볼드**입니다.\n"
+        )
+        self.assertEqual(validate_markdown_document("README.md", safe_doc), [])
+
+        bad_pipe_code = "# T\n\n| A | B |\n| --- | --- |\n| `Edit|Write` | ok |\n"
+        self.assertIn("md.table_cols", {v.rule for v in validate_markdown_document("README.md", bad_pipe_code)})
+
+        bad_pipe_math = "# T\n\n| A | B |\n| --- | --- |\n| $`0 \\le k < |F|`$ | ok |\n"
+        self.assertIn("md.table_cols", {v.rule for v in validate_markdown_document("README.md", bad_pipe_math)})
+
+        for label, bad_bold in (
+            ("paren_hangul", "저장소를 **읽기 전용(Read-Only)**으로 탐구"),
+            ("code_hangul", "단일 64비트 **`req_id`**로 추적"),
+            ("quote_hangul", '**"핵심 이유"**입니다.'),
+            ("curly_quote_hangul", "**“핵심 이유”**를 설명"),
+        ):
+            doc = f"# B\n\n{bad_bold}\n"
+            rules = {v.rule for v in validate_markdown_document("README.md", doc)}
+            self.assertIn("md.cjk_bold", rules, msg=f"failed to catch {label}: {bad_bold}")
+
     def test_parse_frontmatter_handles_block_lists_and_rejects_unclosed(self) -> None:
         text = "---\ndoc_type: note\ntarget_repos:\n  - repo-a\n  - repo-b\n---\n# Hi\n"
         meta, body_line, errs = parse_frontmatter(text)

@@ -87,7 +87,7 @@ flowchart LR
 
 ### 2.1 개요
 - **경로**: [`~/githubs/coralstay-software-factory`](file:///Users/coralstay/githubs/coralstay-software-factory)
-- **목적**: 구현 코드 없이 Sigkill Foundry 전체의 **단일 설계 원본(SSOT)**만 보관하는 스펙 주도 개발(SDD) 저장소입니다. 5문서 체계(`1-제안서` → `2-요구사항-명세서` → `3-아키텍처-설계서` → `4-구현-계획서` → `5-구현-결과-보고서`)와 Graphviz DOT/Mermaid 다이어그램 소스를 관리하며, `design/00-문서-정보.md`의 **장 대응표**를 통해 하위 컴포넌트 저장소로의 설계 전파 규칙(`require_design_propagation.py`)을 구동합니다.
+- **목적**: 구현 코드 없이 Sigkill Foundry 전체의 <strong>단일 설계 원본(SSOT)</strong>만 보관하는 스펙 주도 개발(SDD) 저장소입니다. 5문서 체계(`1-제안서` → `2-요구사항-명세서` → `3-아키텍처-설계서` → `4-구현-계획서` → `5-구현-결과-보고서`)와 Graphviz DOT/Mermaid 다이어그램 소스를 관리하며, `design/00-문서-정보.md`의 **장 대응표**를 통해 하위 컴포넌트 저장소로의 설계 전파 규칙(`require_design_propagation.py`)을 구동합니다.
 - **라이선스**: GNU AGPL-3.0-only ([`LICENSE`](file:///Users/coralstay/githubs/coralstay-software-factory/LICENSE), 단독 저작권자 듀얼 라이선스 가능).
 - **특징**: 루트에 `.tool-versions`, `.opensource/`, `.github/`는 두지 않고, `components/`는 `.gitignore`로 분리해 각 컴포넌트를 독립 저장소로 운용합니다.
 
@@ -683,7 +683,7 @@ claude-code-agile-hooks/
   - [`~/githubs/bin/agile-hooks-install`](file:///Users/coralstay/githubs/bin/agile-hooks-install) → `install.sh`
   - [`~/githubs/bin/work-order`](file:///Users/coralstay/githubs/bin/work-order) → `scripts/work_order.py`
 - **특이사항**:
-  1. **문서-코드 훅 수 불일치**: 실제 `hooks/` 실행 훅은 **39개**(`settings.hooks.json`에 59건 등록, README 표에도 39개 전부 등재)이지만, `README.md` 본문 서두는 옛 숫자 **"34개(9+25)"**, `design/diagrams/01-three-natures.dot`은 **"33개(9+12+12)"**로 남아 있습니다(`TASK-65`에서 현행화 예정).
+  1. **문서-코드 훅 수 불일치**: 실제 `hooks/` 실행 훅은 **39개**(`settings.hooks.json`에 59건 등록, README 표에도 39개 전부 등재)이지만, `README.md` 본문 서두는 옛 숫자 **"34개(9+25)"**, `design/diagrams/01-three-natures.dot`은 <strong>"33개(9+12+12)"</strong>로 남아 있습니다(`TASK-65`에서 현행화 예정).
   2. **서명 판정 진화(TASK-72)**: `require_implementation_plan.py`는 더 이상 프로젝트 `.claude-code-agile-hooks.json`의 `humanSigners`를 신뢰하지 않고, `config_guard.py`가 보호하는 `~/.claude/hooks/claude-code-agile-hooks/human-signers`의 SSH 공개키 지문(`SHA256:...`)만 신뢰합니다.
   3. **로컬 잔존 산출물**: `.coverage`, `hooks/.coverage`, `coverage.xml`, `.claude-code-agile-hooks/coverage-log.jsonl`, 구 명칭 `.claude-rails/coverage-log.jsonl`이 `.gitignore` 상태로 로컬 워킹트리에 존재합니다.
 

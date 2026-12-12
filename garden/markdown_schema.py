@@ -21,6 +21,7 @@ from __future__ import annotations
 import datetime
 import pathlib
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from garden.markers import _FENCE_OPEN_RE, iter_lines_with_fence_state
@@ -277,8 +278,8 @@ def classify_document(
 
 
 def _split_table_cells(line: str) -> list[str]:
-    """Split a Markdown pipe-table row into cells, ignoring inline code and escaped pipes."""
-    cleaned = _INLINE_CODE_RE.sub("CODE", line.strip())
+    """Split a Markdown pipe-table row per GFM §4.10 (unescaped `|` splits even inside backticks/math)."""
+    cleaned = line.strip()
     if cleaned.startswith("|"):
         cleaned = cleaned[1:]
     if cleaned.endswith("|") and not cleaned.endswith("\\|"):
@@ -367,10 +368,109 @@ def _validate_pipe_tables(
     return violations, has_table
 
 
-_INLINE_CODE_STRIP_RE = re.compile(r"(`+)(?:(?!\1).)*?\1")
 _ITALIC_SINGLE_DOLLAR_RE = re.compile(r"(?<!\*)\*[^*\n]*\$(?!`)[^$\n]+\$[^*\n]*\*(?!\*)")
 _SINGLE_DOLLAR_MATH_RE = re.compile(r"(?<!\\)\$(?!`)([^$\n]+?)(?<!\\)\$")
 _BACKTICK_DOLLAR_RE = re.compile(r"\$`[^`\n]+`\$")
+_ASCII_PUNCT_SET = frozenset(r"""!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~""")
+
+
+def _is_cm_punct(ch: str) -> bool:
+    if not ch:
+        return False
+    if ch in _ASCII_PUNCT_SET:
+        return True
+    cat = unicodedata.category(ch)
+    return cat.startswith(("P", "S"))
+
+
+def _mask_inline_atoms(line: str) -> list[bool]:
+    """Return a per-character mask marking inline `$`...`$` math and `` `...` `` code spans."""
+    n = len(line)
+    in_atom = [False] * n
+    i = 0
+    while i < n:
+        if line[i] == "$" and i + 1 < n and line[i + 1] == "`":
+            end = line.find("`$", i + 2)
+            if end != -1:
+                for k in range(i, end + 2):
+                    in_atom[k] = True
+                i = end + 2
+                continue
+        if line[i] == "`":
+            j = i
+            while j < n and line[j] == "`":
+                j += 1
+            ticks = line[i:j]
+            end = line.find(ticks, j)
+            if end != -1:
+                for k in range(i, end + len(ticks)):
+                    in_atom[k] = True
+                i = end + len(ticks)
+                continue
+        i += 1
+    return in_atom
+
+
+def _find_bold_delimiters(line: str) -> list[int]:
+    """Locate `**` delimiter positions outside inline code/math spans (ignoring `***+`)."""
+    in_atom = _mask_inline_atoms(line)
+    stars: list[int] = []
+    idx = 0
+    n = len(line)
+    while idx < n - 1:
+        if not in_atom[idx] and line[idx] == "*" and line[idx + 1] == "*":
+            run_end = idx
+            while run_end < n and not in_atom[run_end] and line[run_end] == "*":
+                run_end += 1
+            if run_end - idx == 2 and (idx == 0 or line[idx - 1] != "\\"):
+                stars.append(idx)
+            idx = run_end
+        else:
+            idx += 1
+    return stars
+
+
+def _pair_fails_commonmark_flanking(line: str, open_p: int, close_p: int) -> bool:
+    """Return True if a `**...**` pair violates CommonMark §6.2 flanking rules (e.g. `**foo(bar)**은`)."""
+    inner = line[open_p + 2 : close_p]
+    if not inner or inner[0].isspace() or inner[-1].isspace():
+        return False
+    before_ch = line[open_p - 1] if open_p > 0 else ""
+    after_ch = line[close_p + 2] if close_p + 2 < len(line) else ""
+    open_ok = (not _is_cm_punct(inner[0])) or (not before_ch) or before_ch.isspace() or _is_cm_punct(before_ch)
+    close_ok = (not _is_cm_punct(inner[-1])) or (not after_ch) or after_ch.isspace() or _is_cm_punct(after_ch)
+    return not (open_ok and close_ok)
+
+
+def _validate_cjk_bold(
+    rel_path: str,
+    lines_outside: list[tuple[int, str]],
+) -> list[SchemaViolation]:
+    """Detect CommonMark §6.2 punctuation-flanking bold spans (`**...)**조사`) that leak raw `**` on GitHub."""
+    violations: list[SchemaViolation] = []
+    for lineno, line in lines_outside:
+        if "**" not in line:
+            continue
+        stars = _find_bold_delimiters(line)
+        si = 0
+        while si + 1 < len(stars):
+            open_p, close_p = stars[si], stars[si + 1]
+            inner = line[open_p + 2 : close_p]
+            if not inner or inner[0].isspace() or inner[-1].isspace():
+                si += 1
+                continue
+            if _pair_fails_commonmark_flanking(line, open_p, close_p):
+                violations.append(
+                    SchemaViolation(
+                        rel_path,
+                        lineno,
+                        "md.cjk_bold",
+                        "punctuation-flanking `**...**` adjacent to non-space text leaks literal `**` on GitHub; use `<strong>...</strong>` or move quotes outside",
+                    )
+                )
+                break
+            si += 2
+    return violations
 
 
 def _validate_github_math(
@@ -384,7 +484,7 @@ def _validate_github_math(
             continue
         # Strip valid $`...`$ spans and inline code spans before inspecting fragile raw $ / $$
         masked = _BACKTICK_DOLLAR_RE.sub("", line)
-        masked = _INLINE_CODE_STRIP_RE.sub("", masked)
+        masked = _INLINE_CODE_RE.sub("", masked)
         if "$" not in masked:
             continue
         if "$$" in masked and masked.strip() != "$$":
@@ -507,7 +607,35 @@ def _validate_hygiene(
     table_violations, has_table = _validate_pipe_tables(rel_path, lines_outside)
     violations.extend(table_violations)
     violations.extend(_validate_github_math(rel_path, lines_outside))
+    violations.extend(_validate_cjk_bold(rel_path, lines_outside))
     return violations, h2_headings, has_table
+
+
+def _validate_github_rendering_only(rel_path: str, text: str) -> list[SchemaViolation]:
+    """Validate GitHub GFM rendering safety (math, table pipes, CJK bold) on snapshot/legacy docs."""
+    violations: list[SchemaViolation] = []
+    lines_outside: list[tuple[int, str]] = []
+    prev_in_fence = False
+    for lineno, line, _, in_fence in iter_lines_with_fence_state(text):
+        if in_fence and not prev_in_fence:
+            m_open = _FENCE_OPEN_RE.match(line)
+            if m_open and m_open.group(2).strip().lower() == "math" and line.startswith((" ", "\t")):
+                violations.append(
+                    SchemaViolation(
+                        rel_path,
+                        lineno,
+                        "md.math_gfm",
+                        "indented ```math block inside a list degrades to raw <pre lang='math'> on GitHub; place at column 0",
+                    )
+                )
+        prev_in_fence = in_fence
+        if not in_fence:
+            lines_outside.append((lineno, line))
+    table_violations, _ = _validate_pipe_tables(rel_path, lines_outside)
+    violations.extend(table_violations)
+    violations.extend(_validate_github_math(rel_path, lines_outside))
+    violations.extend(_validate_cjk_bold(rel_path, lines_outside))
+    return violations
 
 
 def _meta_non_empty(meta: dict[str, str | list[str]], key: str) -> bool:
@@ -765,8 +893,8 @@ def validate_repository_markdown(
         if p.is_file() and p.suffix.lower() == ".md" and not p.name.lower().endswith(".bak"):
             candidates.append(p.name)
 
-    # Governed subdirectories
-    for sub in ("todo", "runbooks", "ref", "prompt-methods", "catalog/tech-stack"):
+    # Governed subdirectories (maps/ is snapshot-exempt from frontmatter but still rendering-checked)
+    for sub in ("todo", "runbooks", "ref", "prompt-methods", "catalog/tech-stack", "maps"):
         sdir = garden_dir / sub
         if not sdir.is_dir():
             continue
@@ -782,6 +910,7 @@ def validate_repository_markdown(
             meta, _, _ = parse_frontmatter(text)
             if not (rel.startswith("prompt-methods/") and meta is not None and meta.get("doc_type") == "prompt"):
                 skipped_legacy.append(rel)
+                violations.extend(_validate_github_rendering_only(rel, text))
                 continue
         checked.append(rel)
         violations.extend(validate_markdown_document(rel, text, strict_since=strict_since))

@@ -147,7 +147,7 @@
 
 ### 1-3. `~/central-docs` 구조, 평탄화 + 저장소별(`by-repo/`) 규칙 및 정확한 집계
 
-[`~/central-docs`](file:///Users/coralstay/central-docs)는 [`central-docs-collector.py`](file:///Users/coralstay/githubs/dev-tools/central-docs-collector/central-docs-collector.py)가 `~/githubs`, 형제 폴더 `~/github-gardenning`, 그리고 4대 글로벌 AI 경로(`~/.claude`, `~/.gemini`, `~/.codex`, `~/.cursor`)를 스캔해 **루트 평탄(flat) 사본**과 **저장소별 구조화 디렉터리(`by-repo/<저장소>/`)**를 동시에 생성하는 중앙 아카이브입니다.
+[`~/central-docs`](file:///Users/coralstay/central-docs)는 [`central-docs-collector.py`](file:///Users/coralstay/githubs/dev-tools/central-docs-collector/central-docs-collector.py)가 `~/githubs`, 형제 폴더 `~/github-gardenning`, 그리고 4대 글로벌 AI 경로(`~/.claude`, `~/.gemini`, `~/.codex`, `~/.cursor`)를 스캔해 **루트 평탄(flat) 사본**과 <strong>저장소별 구조화 디렉터리(`by-repo/<저장소>/`)</strong>를 동시에 생성하는 중앙 아카이브입니다.
 
 - **최종 갱신 시각 (`MANIFEST.json` 기준)**: `2026-11-29T19:26:10.652432`
 - **총 수집 파일 수 (`MANIFEST.json`)**: **2,920개** (마크다운 `.md` **2,500개** + 비-MD 설정·스크립트·형식명세·로그 **420개**) + 메타 인덱스 3종(`INDEX.md`, `DECISIONS_INDEX.md`, `MANIFEST.json`)
@@ -219,7 +219,7 @@
 
 ### 2-2. `.github-profile/README.md` vs 실제 현재 워크스페이스 차이·누락 메모
 
-`README.md`의 최종 수정일이 **`2026-10-30`**이므로, 그 이후(10월 31일~11월 22일) 추가·개편된 아래 항목들이 반영되지 않은 상태입니다.
+`README.md`의 최종 수정일이 <strong>`2026-10-30`</strong>이므로, 그 이후(10월 31일~11월 22일) 추가·개편된 아래 항목들이 반영되지 않은 상태입니다.
 
 | 구분 | `README.md` 기재 내용 (`2026-10-30`) | 실제 현재 `~/githubs` 상태 (`2026-11-22`) | 차이 · 누락 요약 |
 | :--- | :--- | :--- | :--- |
@@ -312,7 +312,7 @@
 
 ### 3-3. `~/githubs/bin/` 55종 전수 상세 표 (타입 · 타겟 · 상태 · 역할 · 동작 · 입력 · 출력)
 
-> **타겟 래퍼 스크립트 확인 메모**: `bin/` 자체는 55개 모두 심링크이지만, 그중 **`omnivim`**, **`omnivim-ai`**는 동일한 14줄짜리 Bash 래퍼(`dev-tools/omnivim/bin/{omnivim,omnivim-ai}`)로 `exec python3 "$PROJECT_ROOT/scripts/omnivim_ai.py" "$@"`를 호출하며, **`practice`**, **`check`**, **`reset`**도 각각 14줄짜리 Bash 래퍼(`dev-tools/omnivim/bin/*`)로 심링크를 역참조한 뒤 `scripts/{practice,check,reset}.sh`를 `exec bash`합니다. **`agent-orchestrator`**는 Gradle이 생성한 250줄 POSIX sh 런처(`#!/bin/sh`), **`doctree`**는 `.venv` 콘솔 진입점 Python 래퍼(8줄)입니다.
+> **타겟 래퍼 스크립트 확인 메모**: `bin/` 자체는 55개 모두 심링크이지만, 그중 **`omnivim`**, <strong>`omnivim-ai`</strong>는 동일한 14줄짜리 Bash 래퍼(`dev-tools/omnivim/bin/{omnivim,omnivim-ai}`)로 `exec python3 "$PROJECT_ROOT/scripts/omnivim_ai.py" "$@"`를 호출하며, **`practice`**, **`check`**, <strong>`reset`</strong>도 각각 14줄짜리 Bash 래퍼(`dev-tools/omnivim/bin/*`)로 심링크를 역참조한 뒤 `scripts/{practice,check,reset}.sh`를 `exec bash`합니다. <strong>`agent-orchestrator`</strong>는 Gradle이 생성한 250줄 POSIX sh 런처(`#!/bin/sh`), <strong>`doctree`</strong>는 `.venv` 콘솔 진입점 Python 래퍼(8줄)입니다.
 
 | # | 명령어 (`~/githubs/bin/`) | 분류 | 링크/실체 타입 & 상태 | 심링크 타겟 → 최종 해소 경로 | 역할 | 동작 | 입력 (In) | 출력 (Out) |
 | :-: | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |

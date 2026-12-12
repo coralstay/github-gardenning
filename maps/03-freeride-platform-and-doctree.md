@@ -459,7 +459,7 @@ runtime_env/  ──► workspace_settings · boundary_errors · layout_profile_
 
 ## 5. `doctree/tests/` 테스트 구조 및 34개 말단 파일 맵
 
-`tests/`는 `src/doctree/`의 6개 도메인·24개 기능 모듈과 **정확히 1:1 대칭되는 24개 테스트 모듈**(`test_*.py`, `def test_*` **250개** + Hypothesis `@given`/`RuleBasedStateMachine` 속성·상태기계 퍼징 + `pytest-bdd` Gherkin 시나리오 5건), **6개 `__init__.py`** *(참고: `tests/pipeline/`에는 `__init__.py`가 없음)*, 그리고 **4개 선언형 테스트 명세 파일**(`.yaml` 3개, `.feature` 1개) = **총 34개 말단 파일**로 구성된다. `pyproject.toml`은 라인·분기 커버리지 **100% (`fail_under = 100`)**를 강제한다.
+`tests/`는 `src/doctree/`의 6개 도메인·24개 기능 모듈과 **정확히 1:1 대칭되는 24개 테스트 모듈**(`test_*.py`, `def test_*` **250개** + Hypothesis `@given`/`RuleBasedStateMachine` 속성·상태기계 퍼징 + `pytest-bdd` Gherkin 시나리오 5건), **6개 `__init__.py`** *(참고: `tests/pipeline/`에는 `__init__.py`가 없음)*, 그리고 **4개 선언형 테스트 명세 파일**(`.yaml` 3개, `.feature` 1개) = **총 34개 말단 파일**로 구성된다. `pyproject.toml`은 라인·분기 커버리지 <strong>100% (`fail_under = 100`)</strong>를 강제한다.
 
 | 경로 | 역할 | 동작 | 입력 (In) | 출력 (Out) |
 | :--- | :--- | :--- | :--- | :--- |
