@@ -74,6 +74,7 @@ LIVE_LINT_FILES: tuple[str, ...] = (
     "ref/README.md",
     "ref/PEP_REFERENCE.md",
     "ref/CI_CD_GATE_REFERENCE.md",
+    "ref/AGENT_SE_PROCESS_REFERENCE.md",
 )
 
 LINT_DATED_NOTES_SINCE = "2026-12-01"

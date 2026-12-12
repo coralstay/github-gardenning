@@ -27,13 +27,13 @@ END_RE = re.compile(r"^\s*<!--\s*AUTO:END\s+([A-Z0-9_:-]+)\s*-->\s*$")
 _FENCE_OPEN_RE = re.compile(r"^[ \t>]*(`{3,}|~{3,})(.*)$")
 
 LIVING_DOC_ROLES: dict[str, str] = {
-    "README.md": "운영 헌장 · 대문형 통합 인덱스 · 자동 동기화 게이트 안내",
-    "METRICS_DESIGN.md": "지표 설계 메모 (1장) — `3×3 + α`(코드 성숙도 후보) · 코리코프 · DORA · SPACE 아이디어 및 열린 질문",
-    "PROJECT_LIMITS_AND_IDEAS.md": "30개 저장소 통합 할 일 · 아키텍처 분기점 · 3×3 매트릭스 · 실측 Record (SSOT)",
+    "README.md": "이 저장소의 대문이자 전체 안내서",
+    "METRICS_DESIGN.md": "지표 설계 메모 (1장) — `3×3 + C`(미정 상수 C 탐색), 코리코프, DORA 아이디어와 열린 질문",
+    "PROJECT_LIMITS_AND_IDEAS.md": "30개 저장소 통합 Record (SSOT) — `3×3` 매트릭스, 실측 데이터, 할 일과 한계",
     "GITHUB_PROFILE_README.md": "`github.com/coralstay` 프로필 대문 미러 원고",
-    "CLAUDE_HANDOFF.md": "`owner: claude` / `claude-other` 저장소 인계서 및 커밋 기준 상태 표",
-    "TECH_STACK_CATALOG.md": "워크스페이스 · `github-gardenning` 런타임·라이브러리 통합 카탈로그 Record (`PURL` · CycloneDX · 선택 이유)",
-    "WORKSPACE_TREE_MAP.md": "`maps/00~06` 단일 통합 지도 (시점 고정 스냅샷 합본)",
+    "CLAUDE_HANDOFF.md": "`claude` · `claude-other` 담당 저장소 인계 현황표",
+    "TECH_STACK_CATALOG.md": "29개 저장소의 런타임·라이브러리 기술 스택 Record (`PURL` · CycloneDX · 선택 이유)",
+    "WORKSPACE_TREE_MAP.md": "워크스페이스 전체 지도 통합본 (`maps/00~06` 시점 고정 합본)",
 }
 
 
@@ -262,10 +262,10 @@ def render_readme_maps_table(catalog: GardenCatalog) -> str:
     total_map_lines = sum(m.line_count for m in catalog.maps)
     tree_lines = dict(catalog.root_living_docs).get("WORKSPACE_TREE_MAP.md", 0)
     lines.append(
-        f"> **시점 고정 스냅샷 아카이브** — 아래 7개 분할 맵(합계 `{total_map_lines:,}줄`)과 "
+        f"> **시점 고정 스냅샷 아카이브** — 아래 분할 지도 7편(합계 `{total_map_lines:,}줄`)과 "
         f"통합본 [`WORKSPACE_TREE_MAP.md`](./WORKSPACE_TREE_MAP.md)(`{tree_lines:,}줄`)은 "
-        "실측 기준일 스냅샷으로 보존되며, 현재 실시간 수치·지표는 상단 자동 스냅샷과 "
-        "[`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md)를 정본으로 삼습니다."
+        "실측 기준일 당시의 구조를 그대로 보존한 기록입니다. 최신 수치와 현황은 위의 자동 스냅샷과 "
+        "[`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md)에서 확인하세요."
     )
     lines.append("")
     lines.append("| 번호 | 분할 맵 파일 | 스냅샷 기준일 | 제목 | 줄 수 |")
@@ -281,13 +281,13 @@ def render_readme_maps_table(catalog: GardenCatalog) -> str:
 def render_readme_garden_inventory(catalog: GardenCatalog) -> str:
     """Render AUTO:README_GARDEN_INVENTORY listing all living docs, code packages, and dated notes."""
     lines: list[str] = []
-    lines.append("### 상시 갱신 정본 · 프로그래머블 패키지 · 보조 자산")
+    lines.append("### 상시 갱신 Record · Python 패키지 · 보조 자산")
     lines.append("")
     lines.append("| 구분 | 경로 | 역할 / 현황 |")
     lines.append("| :--- | :--- | :--- |")
     for name, _ in catalog.root_living_docs:
         role = LIVING_DOC_ROLES.get(name, "문서")
-        lines.append(f"| 상시 정본 | [`{name}`](./{name}) | {role} |")
+        lines.append(f"| 상시 Record | [`{name}`](./{name}) | {role} |")
     for pkg, py_cnt in catalog.code_packages:
         lines.append(f"| Python 패키지 | [`{pkg}`](./{pkg}) | Python 표준 라이브러리 모듈 `{py_cnt}개` |")
     if catalog.todo_items:
@@ -302,7 +302,7 @@ def render_readme_garden_inventory(catalog: GardenCatalog) -> str:
     if catalog.has_ref_index:
         lines.append(
             "| 학술 근거 색인 | [`ref/README.md`](./ref/README.md) | "
-            "`3×3` 매트릭스 · DORA · 에이전트 하네스 근거 문헌 색인 *(PDF는 `.gitignore` 격리)* |"
+            "`3×3 + C` · DORA · 에이전트 스케일링 · SE 프로세스 근거 문헌 색인 *(PDF는 `.gitignore` 격리)* |"
         )
     if catalog.has_prompt_methods:
         lines.append(

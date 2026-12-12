@@ -16,5 +16,6 @@ ref/*
 !ref/README.md
 !ref/PEP_REFERENCE.md
 !ref/CI_CD_GATE_REFERENCE.md
+!ref/AGENT_SE_PROCESS_REFERENCE.md
 *.pdf
 *.epub
