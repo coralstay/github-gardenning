@@ -144,6 +144,38 @@ class TestStackHexagonalCoreAndParsers(unittest.TestCase):
         ):
             self.assertIn(expected, cids, msg=f"missing parsed canonical ID: {expected}")
 
+    def test_red_team_pyproject_pep508_extras_and_workflow_parser_obfuscations(self) -> None:
+        registry = build_default_registry()
+        manifests = (
+            RawManifestFile(
+                "demo",
+                "demo",
+                "pyproject.toml",
+                '[project]\ndependencies = [\n  "httpx[http2]>=0.27.0",\n  "pydantic>=2.0",\n]\n',
+            ),
+            RawManifestFile(
+                "demo",
+                "demo",
+                ".github/workflows/hardened.yaml",
+                "jobs:\n  j:\n    steps:\n"
+                "      - {uses: 'actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}\n"
+                "      - run: |\n"
+                "          pip3 install \\\n"
+                "            --quiet ruff==0.17.7 \\\n"
+                "            mypy==2.4.1\n"
+                "          uvx zizmor==1.33.1 .github/workflows\n",
+            ),
+        )
+        facts = parse_manifests(manifests, registry)
+        purls = {f.purl for f in facts}
+        cids = {canonical_package_id(f.purl) for f in facts}
+        self.assertIn("pkg:pypi/httpx", cids)
+        self.assertIn("pkg:pypi/pydantic", cids)
+        self.assertIn("pkg:github/actions/checkout", cids)
+        self.assertIn("pkg:pypi/ruff@0.17.7", purls)
+        self.assertIn("pkg:pypi/mypy@2.4.1", purls)
+        self.assertIn("pkg:pypi/zizmor@1.33.1", purls)
+
     def test_functional_core_join_detects_drift_curates_and_renders_cyclonedx(self) -> None:
         facts = (
             DependencyFact("pkg:pypi/ruff@0.16.5", "ruff", "pypi", "ci-tool", "0.16.5", "github-gardenning", "pyproject.toml"),

@@ -22,6 +22,7 @@ import ast
 import importlib.util
 import pathlib
 import sys
+import sysconfig
 import tempfile
 import unittest
 from unittest import mock
@@ -55,6 +56,12 @@ NO_PROCESS_OR_NET_MODULES = (
 FORBIDDEN_IO_MODULES = frozenset(
     {
         "os",
+        "io",
+        "posix",
+        "pty",
+        "importlib",
+        "signal",
+        "resource",
         "pathlib",
         "subprocess",
         "urllib",
@@ -76,6 +83,8 @@ FORBIDDEN_IO_MODULES = frozenset(
 FORBIDDEN_PROCESS_OR_NET_MODULES = frozenset(
     {
         "subprocess",
+        "posix",
+        "pty",
         "urllib",
         "http",
         "socket",
@@ -91,10 +100,15 @@ FORBIDDEN_ATTR_CALLS = frozenset(
     {
         ("os", "system"),
         ("os", "popen"),
+        ("posix", "system"),
+        ("pty", "spawn"),
         ("pickle", "load"),
         ("pickle", "loads"),
+        ("marshal", "load"),
+        ("marshal", "loads"),
     }
 )
+SUBPROCESS_EXEC_FUNCS = frozenset({"run", "Popen", "call", "check_call", "check_output"})
 
 
 def _iter_production_py_files() -> list[pathlib.Path]:
@@ -104,6 +118,30 @@ def _iter_production_py_files() -> list[pathlib.Path]:
         if pkg_dir.is_dir():
             files.extend(sorted(pkg_dir.rglob("*.py")))
     return files
+
+
+def _resolve_relative_import(py_path: pathlib.Path, node: ast.ImportFrom) -> tuple[str, ...]:
+    rel_parts = list(py_path.relative_to(REPO_ROOT).parts)
+    pkg_parts = rel_parts[:-1] if rel_parts else []
+    up = max(0, node.level - 1)
+    if up > len(pkg_parts):
+        base_parts: list[str] = []
+    else:
+        base_parts = pkg_parts[: len(pkg_parts) - up]
+    if node.module:
+        base_parts.extend(node.module.split("."))
+    resolved: list[str] = []
+    if base_parts:
+        base_mod = ".".join(base_parts)
+        resolved.append(base_mod)
+        for alias in node.names:
+            if alias.name != "*":
+                resolved.append(f"{base_mod}.{alias.name}")
+    else:
+        for alias in node.names:
+            if alias.name != "*":
+                resolved.append(alias.name)
+    return tuple(resolved)
 
 
 def _extract_top_level_imports(py_path: pathlib.Path) -> set[str]:
@@ -116,6 +154,9 @@ def _extract_top_level_imports(py_path: pathlib.Path) -> set[str]:
         elif isinstance(node, ast.ImportFrom):
             if node.level == 0 and node.module:
                 imports.add(node.module.split(".")[0])
+            elif node.level > 0:
+                for full_mod in _resolve_relative_import(py_path, node):
+                    imports.add(full_mod.split(".")[0])
     return imports
 
 
@@ -131,6 +172,8 @@ def _extract_full_import_paths(py_path: pathlib.Path) -> set[str]:
                 paths.add(node.module)
                 for alias in node.names:
                     paths.add(f"{node.module}.{alias.name}")
+            elif node.level > 0:
+                paths.update(_resolve_relative_import(py_path, node))
     return paths
 
 
@@ -138,13 +181,20 @@ def _is_stdlib_module(name: str) -> bool:
     stdlib_names = getattr(sys, "stdlib_module_names", None)
     if stdlib_names is not None:
         return name in stdlib_names
-    if name in sys.builtin_module_names or name == "__future__":
+    if name in sys.builtin_module_names or name in ("__future__", "tomllib"):
         return True
     spec = importlib.util.find_spec(name)
-    if spec is None:
+    if spec is None or not spec.origin or spec.origin in ("built-in", "frozen"):
+        return bool(spec is not None and spec.origin in ("built-in", "frozen"))
+    origin_resolved = str(pathlib.Path(spec.origin).resolve())
+    if "site-packages" in origin_resolved or "dist-packages" in origin_resolved:
         return False
-    origin = str(spec.origin or "")
-    return "site-packages" not in origin and "dist-packages" not in origin
+    std_roots = tuple(
+        str(pathlib.Path(p).resolve())
+        for p in (sysconfig.get_path("stdlib"), sysconfig.get_path("platstdlib"))
+        if p
+    )
+    return any(origin_resolved.startswith(root) for root in std_roots)
 
 
 class ArchitectureFitnessTests(unittest.TestCase):
@@ -157,6 +207,10 @@ class ArchitectureFitnessTests(unittest.TestCase):
             imports = _extract_top_level_imports(path)
             leaks = sorted(imports & FORBIDDEN_IO_MODULES)
             self.assertEqual(leaks, [], f"pure core module {rel} imported forbidden I/O module(s): {leaks}")
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Name) and node.id == "open" and isinstance(node.ctx, ast.Load):
+                    self.fail(f"pure core module {rel}:{node.lineno} references forbidden builtin `open`")
 
         for rel in NO_PROCESS_OR_NET_MODULES:
             path = REPO_ROOT / rel
@@ -196,25 +250,47 @@ class ArchitectureFitnessTests(unittest.TestCase):
         for py_path in _iter_production_py_files():
             rel = str(py_path.relative_to(REPO_ROOT))
             tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=rel)
+            mod_aliases: dict[str, str] = {}
+            sym_aliases: dict[str, tuple[str, str]] = {}
             for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        mod_aliases[alias.asname or alias.name.split(".")[0]] = alias.name
+                elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                    for alias in node.names:
+                        sym_aliases[alias.asname or alias.name] = (node.module, alias.name)
+
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Name) and node.id in FORBIDDEN_DYNAMIC_CALLS and isinstance(node.ctx, ast.Load):
+                    self.fail(f"{rel}:{node.lineno} references forbidden dynamic builtin `{node.id}`")
                 if not isinstance(node, ast.Call):
                     continue
+                is_subprocess_call = False
                 if isinstance(node.func, ast.Name):
-                    self.assertNotIn(
-                        node.func.id,
-                        FORBIDDEN_DYNAMIC_CALLS,
-                        f"{rel}:{node.lineno} calls forbidden builtin `{node.func.id}`",
-                    )
+                    target = sym_aliases.get(node.func.id)
+                    if target is not None:
+                        self.assertNotIn(
+                            target,
+                            FORBIDDEN_ATTR_CALLS,
+                            f"{rel}:{node.lineno} calls forbidden aliased `{target[0]}.{target[1]}`",
+                        )
+                        if target[0] == "subprocess" and target[1] in SUBPROCESS_EXEC_FUNCS:
+                            is_subprocess_call = True
                 elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
-                    pair = (node.func.value.id, node.func.attr)
+                    base_mod = mod_aliases.get(node.func.value.id, node.func.value.id)
+                    pair = (base_mod, node.func.attr)
                     self.assertNotIn(
                         pair,
                         FORBIDDEN_ATTR_CALLS,
                         f"{rel}:{node.lineno} calls forbidden `{pair[0]}.{pair[1]}`",
                     )
+                    if base_mod == "subprocess" and node.func.attr in SUBPROCESS_EXEC_FUNCS:
+                        is_subprocess_call = True
                 for kw in node.keywords:
-                    if kw.arg == "shell" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
-                        self.fail(f"{rel}:{node.lineno} uses forbidden `shell=True`")
+                    if is_subprocess_call and kw.arg is None:
+                        self.fail(f"{rel}:{node.lineno} passes opaque **kwargs into subprocess execution")
+                    if kw.arg == "shell" and not (isinstance(kw.value, ast.Constant) and kw.value.value is False):
+                        self.fail(f"{rel}:{node.lineno} uses non-False `shell` argument")
 
 
 class CoreInvariantMutationSelfCheckTests(unittest.TestCase):
@@ -423,9 +499,15 @@ class CoreInvariantMutationSelfCheckTests(unittest.TestCase):
                 strict_upstream=True,
             )
             self.assertEqual(mut_a.exit_code, 1, "SURVIVED: XXE SVG badge mutant was not caught")
+            mut_a_badge = next(r for r in mut_a.results if r.check_id == "badges.drift")
+            self.assertEqual(mut_a_badge.status, "FAIL", f"expected badges.drift FAIL, got {mut_a_badge}")
+            self.assertTrue(
+                any("DOCTYPE/ENTITY" in d or "unsafe" in d.lower() for d in mut_a_badge.details),
+                f"expected XXE detail on badges.drift, got {mut_a_badge.details}",
+            )
             badge_path.write_text(orig_badge, encoding="utf-8")
 
-            # Mutant B: Corrupt managed AUTO block in README.md -> auto.sync_drift MUST catch it
+            # Mutant B: Corrupt managed AUTO block in README.md -> markers.drift MUST catch it
             readme = garden / "README.md"
             orig_readme = readme.read_text(encoding="utf-8")
             mutated_readme = orig_readme.replace("<!-- AUTO:END ", "STALE_MUTATION\n<!-- AUTO:END ", 1)
@@ -440,6 +522,8 @@ class CoreInvariantMutationSelfCheckTests(unittest.TestCase):
                 strict_upstream=True,
             )
             self.assertEqual(mut_b.exit_code, 1, "SURVIVED: AUTO block drift mutant was not caught")
+            mut_b_marker = next(r for r in mut_b.results if r.check_id == "markers.drift")
+            self.assertEqual(mut_b_marker.status, "FAIL", f"expected markers.drift FAIL, got {mut_b_marker}")
             readme.write_text(orig_readme, encoding="utf-8")
 
 

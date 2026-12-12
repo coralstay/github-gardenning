@@ -31,26 +31,37 @@ on:
       - "scripts/**"
       - "pyproject.toml"
       - ".github/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "garden-cli.py"
+      - "garden/**"
+      - "metrics/**"
+      - "stack/**"
+      - "scripts/**"
+      - "pyproject.toml"
+      - ".github/**"
 
 permissions:
   contents: read
 
 concurrency:
-  group: security-${{ github.ref }}
-  cancel-in-progress: true
+  group: security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   scorecard:
     name: OpenSSF Scorecard supply-chain audit (G9)
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      security-events: write
-      id-token: write
-      contents: read
-      actions: read
-      checks: read
-      statuses: read
+      security-events: write  # required to upload OpenSSF Scorecard SARIF results to GitHub Code Scanning
+      id-token: write  # required by ossf/scorecard-action to publish signed results to the Scorecard REST API
+      contents: read  # required to check out repository source and inspect security files
+      actions: read  # required by Scorecard Token-Permissions and Pinned-Dependencies checks
+      checks: read  # required by Scorecard CI-Tests check
+      statuses: read  # required by Scorecard CI-Tests check
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,9 +92,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      security-events: write
-      actions: read
-      contents: read
+      security-events: write  # required by github/codeql-action/analyze to upload Python SAST SARIF alerts
+      actions: read  # required by github/codeql-action for workflow/job metadata
+      contents: read  # required to check out repository Python source for semantic analysis
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

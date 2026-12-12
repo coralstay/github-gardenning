@@ -8,18 +8,22 @@
 # updated_date: '2026-12-12'
 # ---
 # [왜] GitHub Pages 정적 CD(G2-a)를 커밋 생성 없이(SSH 서명 정책 무충돌) 오프라인 스냅샷만으로
-#   결정론적 빌드해 3×3 매트릭스·3대 관측 지표·배지·트레이스 대시보드를 공개 발행한다.
-# [동작] 입력: garden_dir·GardenCatalog·WorkspaceSnapshot·출력 디렉터리 → 처리: HTML 이스케이프 기반
-#   index.html 생성 + badges/*.svg·trace_dashboard.html·.nojekyll 복사 → 출력: 생성 파일 목록.
-# [확인] tests/test_garden.py 정적 사이트 빌드·HTML 이스케이프·/Users/ 미노출 테스트 및 pages.yml로 확인.
+#   결정론적 빌드해 3×3 매트릭스·3대 관측 지표·배지·트레이스 대시보드를 안전하게(CSP·심볼릭 링크·SVG XSS 차단) 발행한다.
+# [동작] 입력: garden_dir·GardenCatalog·WorkspaceSnapshot·출력 디렉터리 → 처리: 엄격 CSP + HTML 이스케이프 기반
+#   index.html 원자 생성 + 심볼릭 링크·XSS/XXE 검증된 badges/*.svg·trace_dashboard.html·.nojekyll 복사 → 출력: 생성 파일 목록.
+# [확인] tests/test_garden.py 정적 사이트 빌드·심볼릭 링크/XSS 차단·/Users/ 미노출 테스트 및 pages.yml로 확인.
 # [한계] 외부 CDN·JavaScript 프레임워크를 쓰지 않는 순수 정적 HTML이며, 실시간 서버 API는 제공하지 않는다.
 """Deterministic static GitHub Pages site builder for github-gardenning (G2-a)."""
 
 from __future__ import annotations
 
 import html
+import os
 import pathlib
+import re
 import shutil
+import tempfile
+from xml.etree import ElementTree
 
 from garden.catalog import GardenCatalog
 from metrics.models import MatrixAssignment, WorkspaceSnapshot
@@ -42,6 +46,9 @@ _CELL_TITLES: dict[str, str] = {
     "⑨": "일상 애자일 실행",
 }
 
+_SAFE_BADGE_REL_RE = re.compile(r"^badges/[A-Za-z0-9._-]+\.svg$")
+_UNSAFE_SVG_RE = re.compile(r"(?:<!DOCTYPE|<!ENTITY|<\s*script\b|\bon[a-z]+\s*=|javascript\s*:|/Users/[A-Za-z0-9._-]+)", re.IGNORECASE)
+
 
 def _esc(val: object) -> str:
     return html.escape(str(val), quote=True)
@@ -53,13 +60,49 @@ def _fmt_pct(val: float | None, decimals: int = 2) -> str:
     return f"{val:.{decimals}f}%"
 
 
+def _ensure_safe_local_file(path: pathlib.Path, root: pathlib.Path) -> None:
+    """Reject symlinks and paths escaping garden_dir before copying into public Pages _site/."""
+    if path.is_symlink():
+        raise ValueError(f"refusing to copy symlink into public Pages site: {path.name}")
+    resolved_root = root.resolve()
+    resolved_path = path.resolve()
+    try:
+        resolved_path.relative_to(resolved_root)
+    except ValueError as exc:
+        raise ValueError(f"refusing to copy path outside garden_dir: {path}") from exc
+
+
+def validate_svg_safe(svg_path: pathlib.Path) -> None:
+    """Reject unsafe SVG badges containing XXE DOCTYPE/ENTITY, <script>, on*= handlers, javascript:, or /Users/."""
+    text = svg_path.read_text(encoding="utf-8", errors="ignore")
+    if _UNSAFE_SVG_RE.search(text):
+        raise ValueError(f"unsafe SVG content rejected for Pages publication: {svg_path.name}")
+    try:
+        ElementTree.fromstring(text)
+    except ElementTree.ParseError as exc:
+        raise ValueError(f"invalid XML in SVG badge {svg_path.name}: {exc}") from exc
+
+
+def _atomic_write_utf8(path: pathlib.Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=".pages-", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(content)
+        os.replace(tmp_name, path)
+    except BaseException:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+
+
 def render_pages_index_html(
     catalog: GardenCatalog,
     snapshot: WorkspaceSnapshot,
     *,
     has_trace_dashboard: bool = False,
 ) -> str:
-    """Render deterministic standalone HTML5 dashboard for GitHub Pages."""
+    """Render deterministic standalone HTML5 dashboard for GitHub Pages with strict CSP."""
     by_cell: dict[str, list[MatrixAssignment]] = {cid: [] for cid in _CELL_TITLES}
     for assign in snapshot.assignments:
         by_cell.setdefault(assign.cell_id, []).append(assign)
@@ -74,9 +117,10 @@ def render_pages_index_html(
     e = snapshot.ebpf_metrics
     c = snapshot.central_docs
 
+    safe_badges = [rel for rel in catalog.badge_files if _SAFE_BADGE_REL_RE.match(rel)]
     badge_imgs = "".join(
         f'<img src="{_esc(rel)}" alt="{_esc(rel)}" height="20">'
-        for rel in catalog.badge_files
+        for rel in safe_badges
     )
 
     matrix_rows_html: list[str] = []
@@ -119,7 +163,7 @@ def render_pages_index_html(
 
     cd_summary = (
         f"{c.clean_files:,} docs · {c.extracted_prompt_count:,} prompts · {c.trajectory_session_count:,} sessions"
-        if (c is not None and c.status == "live")
+        if (c is not None and c.status in ("live", "warn"))
         else "unavailable"
     )
 
@@ -128,6 +172,8 @@ def render_pages_index_html(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'">
+  <meta name="garden-snapshot-at" content="{_esc(snapshot.generated_at)}">
   <title>coralstay · github-gardenning Observatory</title>
   <style>
     :root {{ color-scheme: light dark; --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #8b949e;
@@ -172,7 +218,7 @@ def render_pages_index_html(
       <div>
         <h1>coralstay · github-gardenning Observatory</h1>
         <div class="meta">Deterministic Snapshot: <code>{_esc(snapshot.generated_at)}</code> ·
-          Repos: <strong>{catalog.repos_total}</strong> · CLI: <strong>{catalog.bin_symlink_count}</strong></div>
+          Repos: <strong>{int(catalog.repos_total)}</strong> · CLI: <strong>{int(catalog.bin_symlink_count)}</strong></div>
         <div class="badges">{badge_imgs}</div>
       </div>
       <div>{trace_cta}</div>
@@ -180,7 +226,7 @@ def render_pages_index_html(
 
     <section class="grid">
       <div class="card">
-        <h3>Pillar A · git log ({snapshot.long_window_days}d)</h3>
+        <h3>Pillar A · git log ({int(snapshot.long_window_days)}d)</h3>
         <div class="val">{tot_work:,} work / {tot_long:,} total</div>
         <div class="meta">Global Q_fix={qfix_pct:.1f}% · 3×3 warnings={warns}</div>
       </div>
@@ -191,7 +237,7 @@ def render_pages_index_html(
       </div>
       <div class="card">
         <h3>Pillar C · eBPF Runtime ({_esc(e.status)})</h3>
-        <div class="val">traced={e.traced_requests:,}</div>
+        <div class="val">traced={int(e.traced_requests):,}</div>
         <div class="meta">R_net={_fmt_pct(e.net_drop_retransmit_rate_pct, 3)} · R_tail={_fmt_pct(e.tail_latency_exceed_rate_pct, 3)}</div>
       </div>
       <div class="card">
@@ -201,14 +247,14 @@ def render_pages_index_html(
       </div>
     </section>
 
-    <h2>3×3 Operating Matrix (Scope × Work Frequency W{snapshot.short_window_days})</h2>
+    <h2>3×3 Operating Matrix (Scope × Work Frequency W{int(snapshot.short_window_days)})</h2>
     <table>
       <thead>
         <tr>
           <th>Scope \\ Frequency</th>
-          <th>Slow (0–2 / {snapshot.short_window_days}d)</th>
-          <th>Medium (3–10 / {snapshot.short_window_days}d)</th>
-          <th>Fast (11+ / {snapshot.short_window_days}d)</th>
+          <th>Slow (0–2 / {int(snapshot.short_window_days)}d)</th>
+          <th>Medium (3–10 / {int(snapshot.short_window_days)}d)</th>
+          <th>Fast (11+ / {int(snapshot.short_window_days)}d)</th>
         </tr>
       </thead>
       <tbody>
@@ -245,16 +291,23 @@ def build_static_site(
     *,
     dry_run: bool = False,
 ) -> tuple[str, ...]:
-    """Build static GitHub Pages artifacts into out_dir and return relative output paths."""
+    """Build static GitHub Pages artifacts into out_dir (rejecting symlinks & unsafe SVGs)."""
     trace_src = garden_dir / "trace_dashboard.html"
-    has_trace = trace_src.is_file()
+    has_trace = trace_src.is_file() or trace_src.is_symlink()
+    if has_trace:
+        _ensure_safe_local_file(trace_src, garden_dir)
     planned: list[str] = ["index.html", ".nojekyll"]
 
     badges_dir = garden_dir / "badges"
     badge_sources: list[pathlib.Path] = []
     if badges_dir.is_dir():
         for p in sorted(badges_dir.iterdir(), key=lambda x: x.name):
-            if p.is_file() and p.suffix.lower() == ".svg" and not p.name.lower().endswith(".bak"):
+            low = p.name.lower()
+            if ".bak" in low or p.suffix.lower() != ".svg":
+                continue
+            if p.is_file() or p.is_symlink():
+                _ensure_safe_local_file(p, garden_dir)
+                validate_svg_safe(p)
                 badge_sources.append(p)
                 planned.append(f"badges/{p.name}")
 
@@ -266,16 +319,16 @@ def build_static_site(
 
     out_dir.mkdir(parents=True, exist_ok=True)
     html_text = render_pages_index_html(catalog, snapshot, has_trace_dashboard=has_trace)
-    (out_dir / "index.html").write_text(html_text, encoding="utf-8")
-    (out_dir / ".nojekyll").write_text("", encoding="utf-8")
+    _atomic_write_utf8(out_dir / "index.html", html_text)
+    _atomic_write_utf8(out_dir / ".nojekyll", "")
 
     if badge_sources:
         out_badges = out_dir / "badges"
         out_badges.mkdir(parents=True, exist_ok=True)
         for src in badge_sources:
-            shutil.copy2(src, out_badges / src.name)
+            shutil.copy2(src, out_badges / src.name, follow_symlinks=False)
 
     if has_trace:
-        shutil.copy2(trace_src, out_dir / "trace_dashboard.html")
+        shutil.copy2(trace_src, out_dir / "trace_dashboard.html", follow_symlinks=False)
 
     return tuple(planned)

@@ -775,7 +775,13 @@ def build_parser(prog: str = TOOL_NAME) -> argparse.ArgumentParser:
     p_gate.add_argument(
         "--self-test",
         action="store_true",
-        help="Run 20-fault adversarial watch-the-watchmen canary self-test proving gate-audit detects every breach",
+        help="Run adversarial watch-the-watchmen canary self-test proving gate-audit detects every breach",
+    )
+    p_gate.add_argument(
+        "--markdown-out",
+        type=pathlib.Path,
+        default=None,
+        help="Optional path to also write rendered Markdown scorecard in the same single invocation",
     )
 
     return parser
@@ -820,7 +826,10 @@ def _cmd_gate_audit(args: argparse.Namespace) -> int:
     use_json = args.json or args.format == "json"
     if args.self_test:
         st_report = run_gate_audit_self_test()
-        sys.stdout.write(render_self_test_json(st_report) if use_json else render_self_test_markdown(st_report))
+        md_text = render_self_test_markdown(st_report)
+        if args.markdown_out is not None:
+            atomic_write_text(args.markdown_out, md_text)
+        sys.stdout.write(render_self_test_json(st_report) if use_json else md_text)
         return 0 if st_report.verdict == "PASS" else 1
 
     as_of = parse_as_of(args.as_of) if args.as_of else None
@@ -835,7 +844,10 @@ def _cmd_gate_audit(args: argparse.Namespace) -> int:
         with_tools=args.with_tools,
         timeout=args.timeout,
     )
-    sys.stdout.write(render_gate_audit_json(report) if use_json else render_gate_audit_markdown(report))
+    md_text = render_gate_audit_markdown(report)
+    if args.markdown_out is not None:
+        atomic_write_text(args.markdown_out, md_text)
+    sys.stdout.write(render_gate_audit_json(report) if use_json else md_text)
     if args.fail_on_escape and report.verdict == "BREACH":
         return 1
     if args.fail_on_posture_breach:

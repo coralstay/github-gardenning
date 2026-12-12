@@ -37,10 +37,14 @@ from garden.markers import (
     iter_lines_with_fence_state,
     patch_markers,
 )
+from garden.pages import validate_svg_safe
 from metrics.matrix import verify_monotonicity
 from metrics.models import WorkspaceSnapshot
 
-LOCAL_ABS_PATH_RE = re.compile(r"(?:file:///Users/[^\s)>\"'`]+|/Users/[A-Za-z0-9._-]+(?:/[^\s)>\"'`]*)?)")
+LOCAL_ABS_PATH_RE = re.compile(
+    r"(?:file:///Users/[^\s)>\"'`]+|/Users/[A-Za-z0-9._-]+(?:/[^\s)>\"'`]*)?)",
+    re.IGNORECASE,
+)
 INLINE_CODE_RE = re.compile(r"(`+)(?:(?!\1).)*?\1")
 
 LIVE_MANAGED_FILES: tuple[str, ...] = (
@@ -130,11 +134,11 @@ def _collect_lint_files(garden_dir: pathlib.Path, base_files: Sequence[str] = LI
         if m and m.group(1) >= LINT_DATED_NOTES_SINCE and p.name not in seen:
             files.append(p.name)
             seen.add(p.name)
-    for sub in ("todo", "runbooks", "catalog/tech-stack"):
+    for sub in ("todo", "runbooks", "ref", "catalog/tech-stack"):
         sub_dir = garden_dir / sub
         if sub_dir.is_dir():
             for p in sorted(sub_dir.iterdir(), key=lambda x: x.name):
-                if p.is_file() and p.suffix.lower() == ".md" and not p.name.lower().endswith(".bak"):
+                if p.is_file() and p.suffix.lower() == ".md" and ".bak" not in p.name.lower():
                     rel = f"{sub}/{p.name}"
                     if rel not in seen:
                         files.append(rel)
@@ -305,7 +309,10 @@ def _check_relative_links(
                 continue
             cleaned = _strip_inline_code(line)
             for raw_target in _iter_markdown_link_targets(cleaned):
-                if not raw_target or raw_target.startswith(("#", "http://", "https://", "mailto:", "file://")):
+                if not raw_target or raw_target.startswith(("#", "http://", "https://", "mailto:")):
+                    continue
+                if raw_target.lower().startswith("file://"):
+                    broken.append(f"{rel}:{lineno}: forbidden file:// link `{raw_target}`")
                     continue
                 target_no_frag = raw_target.split("#", 1)[0]
                 target_path_part = target_no_frag.split("?", 1)[0]
@@ -313,6 +320,9 @@ def _check_relative_links(
                     continue
                 decoded = unquote(target_path_part)
                 checked += 1
+                if ".bak" in decoded.lower():
+                    broken.append(f"{rel}:{lineno}: link to quarantined .bak file `{target_path_part}`")
+                    continue
                 if pathlib.PurePosixPath(decoded).is_absolute():
                     broken.append(f"{rel}:{lineno}: absolute OS path link `{target_path_part}`")
                     continue
@@ -458,6 +468,22 @@ def _check_badges_drift(
             continue
         if actual != want:
             drifted.append(f"{rel}: SVG out of sync with live metrics (run `garden sync`)")
+
+    # Also security-validate ALL unmanaged badges/*.svg (no symlinks, XXE, <script>, on*=, or /Users/)
+    badges_dir = garden_dir / "badges"
+    if badges_dir.is_dir():
+        for svg in sorted(badges_dir.iterdir(), key=lambda x: x.name):
+            if svg.suffix.lower() != ".svg" or ".bak" in svg.name.lower():
+                continue
+            rel_svg = f"badges/{svg.name}"
+            if svg.is_symlink():
+                drifted.append(f"{rel_svg}: symlink SVG badge rejected")
+                continue
+            if rel_svg not in expected:
+                try:
+                    validate_svg_safe(svg)
+                except ValueError as exc:
+                    drifted.append(f"{rel_svg}: {exc}")
     if drifted:
         return CheckResult(
             check_id="badges.drift",

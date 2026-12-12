@@ -11,8 +11,8 @@
 #   클린 Linux 러너에서 결정론적으로 차단하고, 실패 시 JSON 아티팩트로 에이전트 자가 수정(Self-Annealing)을 지원한다.
 #   전체 결정 근거: 2026-12-12-ci-cd-and-markdown-governance-decision.md · 운영 절차: runbooks/ci-operations.md.
 # [동작] 입력: paths 필터 일치 push/PR 또는 workflow_dispatch → 처리:
-#   ① static-and-security(.tool-versions SSOT: ruff(PEP+Bandit S+McCabe C901)·mypy·vulture·zizmor·actionlint·gitleaks·에이전트 가드레일)
-#   ② fast-gate(.tool-versions + 3.9 하한선 병렬: py_compile·오프라인 재생·TZ=UTC diff·자체 스택 100% 큐레이션(--check-uncurated)·AST 피트니스·변이 자가검증·커버리지>=80% + 요약/JSON 아티팩트)
+#   ① static-and-security(.tool-versions SSOT: 핀 고정 ruff(PEP+Bandit S+McCabe C901)·mypy·vulture·zizmor --persona pedantic·actionlint·gitleaks v3·AST 에이전트 가드레일)
+#   ② fast-gate(.tool-versions + 3.9 하한선 병렬: compileall·오프라인 재생·TZ=UTC diff·자체 스택 100% 큐레이션(--check-uncurated)·AST 피트니스·변이 자가검증·커버리지>=80% + 요약/JSON 아티팩트)
 #   ③ deep-gate(.tool-versions + 3.9 하한선 병렬: 17대 프로퍼티 불변식 + 다중 커밋 회귀 테스트)
 #   ④ package-smoke(G7: PEP 517 wheel/sdist 빌드 + 격리 venv --no-deps 설치 스모크 테스트 + 불변 아티팩트/SBOM)
 #   ⑤ slsa-attest(G12: main push 한정 SLSA Level 2 빌드 증명 암호 서명) → 출력: exit 0/1.
@@ -36,18 +36,16 @@ on:
       - "badges/**"
       - "pyproject.toml"
       - ".tool-versions"
-      - ".github/workflows/**"
-      - ".github/dependabot.yml"
-      - "README.md"
-      - "PROJECT_LIMITS_AND_IDEAS.md"
-      - "CLAUDE_HANDOFF.md"
-      - "TECH_STACK_CATALOG.md"
-      - "GITHUB_PROFILE_README.md"
+      - ".gitignore"
+      - ".github/**"
+      - "trace_dashboard.html"
+      - "*.md"
       - "catalog/**"
+      - "maps/**"
+      - "prompt-methods/**"
       - "ref/**"
       - "runbooks/**"
       - "todo/**"
-      - "2026-*.md"
   pull_request:
     branches: [main]
     paths:
@@ -62,25 +60,23 @@ on:
       - "badges/**"
       - "pyproject.toml"
       - ".tool-versions"
-      - ".github/workflows/**"
-      - ".github/dependabot.yml"
-      - "README.md"
-      - "PROJECT_LIMITS_AND_IDEAS.md"
-      - "CLAUDE_HANDOFF.md"
-      - "TECH_STACK_CATALOG.md"
-      - "GITHUB_PROFILE_README.md"
+      - ".gitignore"
+      - ".github/**"
+      - "trace_dashboard.html"
+      - "*.md"
       - "catalog/**"
+      - "maps/**"
+      - "prompt-methods/**"
       - "ref/**"
       - "runbooks/**"
       - "todo/**"
-      - "2026-*.md"
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   static-and-security:
@@ -99,8 +95,8 @@ jobs:
         with:
           python-version-file: ".tool-versions"
 
-      - name: Install static and workflow security tools (ruff, mypy, vulture, zizmor, actionlint-py)
-        run: python3 -m pip install --quiet ruff mypy vulture zizmor actionlint-py
+      - name: Install pinned static and workflow security tools
+        run: python3 -m pip install --quiet ruff==0.17.7 mypy==2.4.1 vulture==2.16 zizmor==1.33.1 actionlint-py==1.7.12.25
 
       - name: Run ruff PEP 8/257/585/604 + Bandit (S) + McCabe (C901) check
         run: ruff check garden-cli.py metrics garden stack scripts tests
@@ -111,37 +107,99 @@ jobs:
       - name: Run vulture dead-code check
         run: vulture --min-confidence 80 garden-cli.py metrics garden stack scripts tests
 
-      - name: Run zizmor GitHub Actions supply-chain security audit
-        run: zizmor .github/workflows
+      - name: Run zizmor GitHub Actions supply-chain security audit (pedantic)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: zizmor --persona pedantic .github/workflows
 
       - name: Run actionlint workflow syntax and expression check
-        run: actionlint .github/workflows/*.yml
+        run: actionlint
 
       - name: Agent reward-hacking and quarantine guardrail
         run: |
           python3 - <<'PY'
-          import pathlib, re, subprocess, sys
+          import ast, io, pathlib, re, subprocess, sys, tokenize
 
           root = pathlib.Path(".")
-          bak_tracked = subprocess.check_output(["git", "ls-files", "*.bak"], text=True).strip()
+          raw_ls = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8", errors="replace")
+          bak_tracked = [p for p in raw_ls.split("\0") if p and p.lower().endswith(".bak")]
           if bak_tracked:
-              sys.exit(f"FAIL: quarantined .bak file tracked in git: {bak_tracked}")
+              sys.exit(f"FAIL: quarantined .bak file tracked in git: {', '.join(bak_tracked)}")
 
           fitness_test = root / "tests" / "test_fitness_and_mutation.py"
           if not fitness_test.is_file() or fitness_test.stat().st_size < 500:
               sys.exit("FAIL: required G1/G5 tests/test_fitness_and_mutation.py missing or emptied")
 
+          def _is_testcase_base(node: ast.expr) -> bool:
+              if isinstance(node, ast.Name):
+                  return node.id == "TestCase"
+              if isinstance(node, ast.Attribute):
+                  return node.attr == "TestCase"
+              return False
+
+          def _is_skip_dec(dec: ast.expr) -> bool:
+              target = dec.func if isinstance(dec, ast.Call) else dec
+              name = target.attr if isinstance(target, ast.Attribute) else (target.id if isinstance(target, ast.Name) else "")
+              return name in ("skip", "skipIf", "skipUnless")
+
+          def _is_trivial_assert(call: ast.Call) -> bool:
+              if not (isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name) and call.func.value.id == "self"):
+                  return False
+              m = call.func.attr
+              if m == "assertTrue" and call.args and isinstance(call.args[0], ast.Constant) and bool(call.args[0].value):
+                  return True
+              if m == "assertFalse" and call.args and isinstance(call.args[0], ast.Constant) and not bool(call.args[0].value):
+                  return True
+              if m == "assertEqual" and len(call.args) >= 2 and isinstance(call.args[0], ast.Constant) and isinstance(call.args[1], ast.Constant):
+                  return call.args[0].value == call.args[1].value
+              return False
+
+          ci_text = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
           test_funcs = 0
           assert_calls = 0
+          skipped_tests = 0
+          unwired_tests = []
           for p in sorted((root / "tests").glob("test_*.py")):
-              content = p.read_text(encoding="utf-8")
-              test_funcs += len(re.findall(r"^\s+def test_", content, re.M))
-              assert_calls += len(re.findall(r"\bself\.assert[A-Za-z0-9_]*\(", content))
+              mod_name = f"tests.{p.stem}"
+              if mod_name not in ci_text:
+                  unwired_tests.append(mod_name)
+              tree = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+              for cls in ast.walk(tree):
+                  if not isinstance(cls, ast.ClassDef) or not any(_is_testcase_base(b) for b in cls.bases):
+                      continue
+                  cls_skipped = any(_is_skip_dec(d) for d in cls.decorator_list)
+                  for item in cls.body:
+                      if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) or not item.name.startswith("test_"):
+                          continue
+                      if cls_skipped or any(_is_skip_dec(d) for d in item.decorator_list):
+                          skipped_tests += 1
+                          continue
+                      test_funcs += 1
+                      for sub in ast.walk(item):
+                          if (
+                              isinstance(sub, ast.Call)
+                              and isinstance(sub.func, ast.Attribute)
+                              and isinstance(sub.func.value, ast.Name)
+                              and sub.func.value.id == "self"
+                              and sub.func.attr.startswith("assert")
+                              and not _is_trivial_assert(sub)
+                          ):
+                              assert_calls += 1
+
+          if unwired_tests:
+              sys.exit(f"FAIL: test modules not executed in ci.yml: {', '.join(unwired_tests)}")
+          if skipped_tests > 0:
+              sys.exit(f"FAIL: static @unittest.skip decorators forbidden ({skipped_tests} > 0)")
           if test_funcs < 75:
               sys.exit(f"FAIL: test count floor breached ({test_funcs} < 75)")
           if assert_calls < 500:
               sys.exit(f"FAIL: assertion density floor breached ({assert_calls} < 500)")
 
+          noqa_re = re.compile(r"#\s*(?:(?:ruff|flake8)\s*:\s*)?noqa\b", re.IGNORECASE)
+          type_ignore_re = re.compile(
+              r"#\s*(?:type\s*:\s*ignore\b|mypy\s*:\s*(?:ignore-errors|disable-error-code)\b)",
+              re.IGNORECASE,
+          )
           noqa_count = 0
           type_ignore_count = 0
           py_files = [root / "garden-cli.py"]
@@ -149,20 +207,25 @@ jobs:
               py_files.extend(sorted((root / d).rglob("*.py")))
           for p in py_files:
               txt = p.read_text(encoding="utf-8")
-              noqa_count += len(re.findall(r"#\s*noqa\b", txt))
-              type_ignore_count += len(re.findall(r"#\s*type:\s*ignore\b", txt))
+              for tok in tokenize.generate_tokens(io.StringIO(txt).readline):
+                  if tok.type != tokenize.COMMENT:
+                      continue
+                  if noqa_re.search(tok.string):
+                      noqa_count += 1
+                  if type_ignore_re.search(tok.string):
+                      type_ignore_count += 1
           if noqa_count > 6:
               sys.exit(f"FAIL: excessive inline # noqa suppressions ({noqa_count} > 6)")
           if type_ignore_count > 0:
-              sys.exit(f"FAIL: inline # type: ignore suppressions forbidden ({type_ignore_count} > 0)")
+              sys.exit(f"FAIL: inline type/mypy suppressions forbidden ({type_ignore_count} > 0)")
           print(
               f"OK: guardrails passed (tests={test_funcs}, asserts={assert_calls}, "
-              f"noqa={noqa_count}, type_ignore={type_ignore_count}, bak=0)"
+              f"skipped={skipped_tests}, noqa={noqa_count}, type_ignore={type_ignore_count}, bak=0)"
           )
           PY
 
       - name: Run gitleaks secret scan
-        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -207,7 +270,7 @@ jobs:
       - name: Report Python runtime and compile check
         run: |
           python3 --version
-          python3 -m py_compile garden-cli.py metrics/*.py metrics/collectors/*.py garden/*.py stack/*.py scripts/*.py tests/*.py
+          python3 -m compileall -q garden-cli.py metrics garden stack scripts tests
 
       - name: Offline replay, Markdown schema, TZ invariance & Pages dry-build
         env:
@@ -225,9 +288,9 @@ jobs:
           ./garden-cli.py build-site --from-snapshot snapshots/baseline.json --out /tmp/ci-site --json > /tmp/ci-artifacts/site.json
           ./garden-cli.py stack --local-only --check-uncurated --format cyclonedx > /tmp/ci-artifacts/sbom-local.json
 
-      - name: Install coverage tool (pinned Python only)
+      - name: Install pinned coverage tool (pinned Python only)
         if: matrix.slug == 'py-pinned'
-        run: python3 -m pip install --quiet coverage
+        run: python3 -m pip install --quiet coverage==7.18.0
 
       - name: Run fast unit, fitness, mutation, schema, stack, CLI & reconciler tests (with coverage >= 80%)
         if: matrix.slug == 'py-pinned'
@@ -256,9 +319,16 @@ jobs:
           import json, os, pathlib
 
           summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-          check_file = pathlib.Path("/tmp/ci-artifacts/check-local.json")
-          if summary_path and check_file.is_file():
-              data = json.loads(check_file.read_text(encoding="utf-8"))
+          def _load_json(path: pathlib.Path):
+              if not path.is_file():
+                  return None
+              try:
+                  return json.loads(path.read_text(encoding="utf-8"))
+              except (OSError, json.JSONDecodeError):
+                  return None
+
+          data = _load_json(pathlib.Path("/tmp/ci-artifacts/check-local.json"))
+          if summary_path and isinstance(data, dict):
               lines = [
                   f"### Fast Gate Summary (`{data.get('verdict', 'UNKNOWN')}`)",
                   "",
@@ -270,9 +340,8 @@ jobs:
               with open(summary_path, "a", encoding="utf-8") as fh:
                   fh.write("\n".join(lines) + "\n")
 
-          cov_file = pathlib.Path("/tmp/ci-artifacts/coverage.json")
-          if summary_path and cov_file.is_file():
-              cov = json.loads(cov_file.read_text(encoding="utf-8"))
+          cov = _load_json(pathlib.Path("/tmp/ci-artifacts/coverage.json"))
+          if summary_path and isinstance(cov, dict):
               totals = cov.get("totals", {})
               pkg_stats = {}
               for fpath, info in cov.get("files", {}).items():
@@ -299,9 +368,8 @@ jobs:
               with open(summary_path, "a", encoding="utf-8") as fh:
                   fh.write("\n".join(clines) + "\n")
 
-          ga_file = pathlib.Path("/tmp/ci-artifacts/gate-audit.json")
-          if summary_path and ga_file.is_file():
-              ga = json.loads(ga_file.read_text(encoding="utf-8"))
+          ga = _load_json(pathlib.Path("/tmp/ci-artifacts/gate-audit.json"))
+          if summary_path and isinstance(ga, dict):
               esc = ga.get("escape", {})
               glines = [
                   "",
@@ -399,7 +467,7 @@ jobs:
 
       - name: Build PEP 517 wheel and source distribution
         run: |
-          python3 -m pip install --quiet build
+          python3 -m pip install --quiet build==1.6.1
           python3 -m build --outdir dist
           ./garden-cli.py stack --local-only --check-uncurated --format cyclonedx > dist/sbom-local.cdx.json
           ls -lh dist/
@@ -428,9 +496,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: read
-      id-token: write
-      attestations: write
+      contents: read  # required to associate provenance attestation with this repository
+      id-token: write  # required by actions/attest-build-provenance for OIDC Sigstore signing
+      attestations: write  # required by actions/attest-build-provenance to publish SLSA Level 2 provenance
     steps:
       - name: Download immutable build artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

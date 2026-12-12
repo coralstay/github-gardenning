@@ -822,8 +822,69 @@ class TestGardenPipeline(unittest.TestCase):
             self.assertTrue((out_dir / "badges" / "repos.svg").is_file())
             html_body = (out_dir / "index.html").read_text(encoding="utf-8")
             self.assertIn("<!DOCTYPE html>", html_body)
+            self.assertIn("Content-Security-Policy", html_body)
+            self.assertIn("garden-snapshot-at", html_body)
             self.assertIn("trace_dashboard.html", html_body)
             self.assertNotIn("/Users/", html_body)
+
+            # Red-Team: SVG XSS (<script> / onload=) in unmanaged badge MUST fail both check and build-site
+            (garden / "badges" / "runtime.svg").write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(1)</script></svg>\n',
+                encoding="utf-8",
+            )
+            out_xss_chk = io.StringIO()
+            with redirect_stdout(out_xss_chk):
+                rc_xss_chk = main(["check", *common])
+            self.assertEqual(rc_xss_chk, 1)
+            self.assertIn("[FAIL] badges.drift", out_xss_chk.getvalue())
+            with self.assertRaises(ValueError):
+                from garden.cli import load_or_build_bundle
+                from garden.pages import build_static_site
+
+                b = load_or_build_bundle(
+                    garden_dir=garden,
+                    workspace_dir=ws,
+                    hooks_logs_dir=hooks,
+                    central_docs_dir=cd,
+                    ebpf_snapshot=None,
+                    as_of_raw=None,
+                    short_days=7,
+                    long_days=30,
+                    from_snapshot=garden / "snapshots" / "baseline.json",
+                    local_only=False,
+                    timeout=30.0,
+                )
+                build_static_site(garden, b.catalog, b.snapshot, root / "site_xss", dry_run=False)
+
+            # Red-Team: symlinked trace_dashboard.html outside garden root MUST be rejected by build_static_site
+            (garden / "badges" / "runtime.svg").unlink()
+            secret_file = root / "outside_secret.txt"
+            secret_file.write_text("SECRET\n", encoding="utf-8")
+            (garden / "trace_dashboard.html").unlink()
+            (garden / "trace_dashboard.html").symlink_to(secret_file)
+            with self.assertRaises(ValueError):
+                build_static_site(garden, b.catalog, b.snapshot, root / "site_sym", dry_run=False)
+
+    def test_red_team_markdown_unclosed_fence_yaml_list_confusion_and_bak_link(self) -> None:
+        from garden.markdown_schema import validate_markdown_document
+
+        bad_fm = (
+            "---\n"
+            "doc_type: todo\n"
+            "id: TODO-999\n"
+            "title: Type confusion\n"
+            "status: [open, bogus]\n"
+            "priority: high\n"
+            "owner: antigravity\n"
+            "target_repo: demo\n"
+            "created_date: '2026-12-12'\n"
+            "updated_date: '2026-12-12'\n"
+            "---\n\n# Title\n\n## 1. Why\n\n```sh\necho unclosed\n"
+        )
+        violations = validate_markdown_document("todo/999-bad.md", bad_fm, strict_since="2026-12-12")
+        rules = {v.rule for v in violations}
+        self.assertIn("fm.type", rules)
+        self.assertIn("md.fence_unclosed", rules)
 
     def test_ci_pages_dependabot_governance_meta_contract(self) -> None:
         import re
@@ -865,21 +926,26 @@ class TestGardenPipeline(unittest.TestCase):
             'python-version: "3.9"',
             "workflow_dispatch:",
             "paths:",
+            '".github/**"',
+            '"*.md"',
             "permissions:\n  contents: read",
             "persist-credentials: false",
             "concurrency:",
-            "cancel-in-progress: true",
+            "cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}",
             "static-and-security:",
             "fast-gate:",
             "deep-gate:",
             "package-smoke:",
             "slsa-attest:",
+            "ruff==",
+            "mypy==",
             "ruff check",
             "mypy ",
             "vulture ",
-            "zizmor ",
-            "actionlint ",
-            "gitleaks",
+            "zizmor --persona pedantic",
+            "run: actionlint",
+            "gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e",
+            "compileall",
             "--check-uncurated",
             "tests.test_fitness_and_mutation",
             "tests.test_doc_commands",
@@ -898,25 +964,48 @@ class TestGardenPipeline(unittest.TestCase):
             self.assertIn(token, ci_text, f"ci.yml missing required governance token: {token}")
         self.assertNotIn('"3.13"', ci_text)
 
-        # Pages CD least-privilege + post-deploy smoke test (G8)
-        self.assertIn("permissions:\n  contents: read", pages_text)
-        self.assertIn("persist-credentials: false", pages_text)
-        self.assertIn("pages: write", pages_text)
-        self.assertIn("id-token: write", pages_text)
-        self.assertIn("build-site", pages_text)
-        self.assertIn("smoke-test:", pages_text)
-        self.assertIn("permissions: {}", pages_text)
+        # Pages CD least-privilege + post-deploy freshness/CSP/4-badge/trace smoke test (G8)
+        for token in (
+            "permissions:\n  contents: read",
+            "persist-credentials: false",
+            "pages: write",
+            "id-token: write",
+            "build-site",
+            "smoke-test:",
+            "permissions: {}",
+            "Content-Security-Policy",
+            "garden-snapshot-at",
+            "trace_dashboard.html",
+        ):
+            self.assertIn(token, pages_text, f"pages.yml missing required token: {token}")
 
-        # Continuous Security posture workflow (G9: Scorecard + CodeQL + weekly schedule)
-        for token in ("schedule:", "ossf/scorecard-action@", "github/codeql-action/init@", "github/codeql-action/analyze@", "persist-credentials: false"):
+        # Continuous Security posture workflow (G9: Scorecard + CodeQL + weekly schedule + PR scan)
+        for token in (
+            "schedule:",
+            "pull_request:",
+            "if: github.event_name != 'pull_request'",
+            "ossf/scorecard-action@",
+            "github/codeql-action/init@",
+            "github/codeql-action/analyze@",
+            "persist-credentials: false",
+        ):
             self.assertIn(token, sec_text, f"security.yml missing required token: {token}")
 
-        # Daily Scheduled Gate Audit workflow (watch-the-watchmen self-test + live --online --fail-on-escape)
-        for token in ("schedule:", "workflow_dispatch:", "gate-audit --self-test", "gate-audit --online", "--fail-on-escape", "persist-credentials: false"):
+        # Daily Scheduled Gate Audit workflow (watch-the-watchmen 26-fault self-test + single-invocation --online)
+        for token in (
+            "schedule:",
+            "workflow_dispatch:",
+            "gate-audit --self-test",
+            "gate-audit --online",
+            "--fail-on-escape",
+            "--markdown-out",
+            "persist-credentials: false",
+        ):
             self.assertIn(token, ga_text, f"gate-audit.yml missing required token: {token}")
 
-        # Dependabot monitors github-actions weekly
+        # Dependabot monitors github-actions weekly with supply-chain cooldown
         self.assertIn('package-ecosystem: "github-actions"', dep_text)
+        self.assertIn("cooldown:", dep_text)
 
 
 if __name__ == "__main__":

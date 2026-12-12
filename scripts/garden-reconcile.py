@@ -28,12 +28,14 @@ import json
 import math
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -215,20 +217,38 @@ def save_state(
     atomic_write_text(state_file, json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
 
 
+_SAFE_BRANCH_RE = re.compile(r"^[a-z0-9._-]+(?:/[a-z0-9._-]+)*$")
+_FORBIDDEN_BRANCHES = frozenset({"main", "master", "head"})
+
+
+def validate_branch_name(branch: str) -> str | None:
+    """Reject option injection, path traversal, and direct pushes to protected default branches."""
+    raw = branch.strip()
+    if not raw or raw.startswith("-") or ".." in raw or "//" in raw or raw.endswith("."):
+        return f"invalid branch name: {branch!r}"
+    low = raw.lower()
+    if low in _FORBIDDEN_BRANCHES or low.startswith("refs/"):
+        return f"refusing protected or ref-qualified branch: {branch!r}"
+    if not _SAFE_BRANCH_RE.match(raw):
+        return f"branch contains disallowed characters: {branch!r}"
+    return None
+
+
 def render_launchd_plist(
     repo_root: pathlib.Path = REPO_ROOT,
     interval_seconds: int = 21600,
     open_pr: bool = False,
     with_gate_audit: bool = False,
 ) -> str:
-    """Render macOS LaunchAgent plist template for periodic quiet reconciliation."""
+    """Render XML-escaped macOS LaunchAgent plist template for periodic quiet reconciliation."""
     script = str(repo_root / "scripts" / "garden-reconcile.py")
     args = ["/usr/bin/python3", script]
     if open_pr:
         args.append("--open-pr")
     if with_gate_audit:
         args.append("--with-gate-audit")
-    arg_xml = "\n".join(f"    <string>{a}</string>" for a in args)
+    arg_xml = "\n".join(f"    <string>{xml_escape(a)}</string>" for a in args)
+    log_dir = xml_escape(str(pathlib.Path.home() / ".cache" / "github-gardenning"))
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
@@ -242,13 +262,13 @@ def render_launchd_plist(
         f"{arg_xml}\n"
         "  </array>\n"
         "  <key>StartInterval</key>\n"
-        f"  <integer>{interval_seconds}</integer>\n"
+        f"  <integer>{int(interval_seconds)}</integer>\n"
         "  <key>RunAtLoad</key>\n"
         "  <false/>\n"
         "  <key>StandardOutPath</key>\n"
-        "  <string>/tmp/github-gardenning-reconcile.out.log</string>\n"
+        f"  <string>{log_dir}/reconcile.out.log</string>\n"
         "  <key>StandardErrorPath</key>\n"
-        "  <string>/tmp/github-gardenning-reconcile.err.log</string>\n"
+        f"  <string>{log_dir}/reconcile.err.log</string>\n"
         "</dict>\n"
         "</plist>\n"
     )
@@ -273,23 +293,36 @@ def _open_or_update_quiet_pr(
     garden_dir: pathlib.Path,
     branch: str,
     timeout: float,
+    *,
+    workspace_dir: pathlib.Path | None = None,
+    local_only: bool = False,
+    from_snapshot: pathlib.Path | None = None,
 ) -> tuple[str, str]:
     """Run sync in an isolated git worktree, commit signed, and open/update one single PR."""
+    branch_err = validate_branch_name(branch)
+    if branch_err is not None:
+        return "failed", branch_err
+
     with tempfile.TemporaryDirectory(prefix="garden-reconcile-") as tmp:
         wt_dir = pathlib.Path(tmp) / "wt"
-        add_res = _run_cmd(["git", "worktree", "add", "-B", branch, str(wt_dir), "HEAD"], garden_dir, timeout)
+        add_res = _run_cmd(["git", "worktree", "add", "-B", branch, "--", str(wt_dir), "HEAD"], garden_dir, timeout)
         if add_res.returncode != 0:
             return "failed", f"git worktree add failed: {add_res.stderr.strip()}"
         try:
-            sync_res = _run_cmd(
-                [sys.executable, str(wt_dir / "garden-cli.py"), "sync", "--garden-dir", str(wt_dir), "--update-baseline"],
-                wt_dir,
-                timeout,
-            )
+            sync_cmd = [sys.executable, str(wt_dir / "garden-cli.py"), "sync", "--garden-dir", str(wt_dir), "--update-baseline"]
+            if workspace_dir is not None:
+                sync_cmd.extend(["--workspace", str(workspace_dir)])
+            if local_only:
+                sync_cmd.append("--local-only")
+            if from_snapshot is not None:
+                sync_cmd.extend(["--from-snapshot", str(from_snapshot)])
+            sync_res = _run_cmd(sync_cmd, wt_dir, timeout)
             if sync_res.returncode != 0:
                 return "failed", f"garden sync failed in worktree: {sync_res.stderr.strip()}"
 
             status_res = _run_cmd(["git", "status", "--porcelain"], wt_dir, timeout)
+            if status_res.returncode != 0:
+                return "failed", f"git status failed: {status_res.stderr.strip()}"
             if not status_res.stdout.strip():
                 return "none", "worktree sync produced 0 changes"
 
@@ -302,7 +335,11 @@ def _open_or_update_quiet_pr(
             if commit_res.returncode != 0:
                 return "failed", f"signed commit failed: {commit_res.stderr.strip()}"
 
-            push_res = _run_cmd(["git", "push", "--force-with-lease", "-u", "origin", branch], wt_dir, timeout)
+            push_res = _run_cmd(
+                ["git", "push", "--force-with-lease", "-u", "origin", "--", f"refs/heads/{branch}:refs/heads/{branch}"],
+                wt_dir,
+                timeout,
+            )
             if push_res.returncode != 0:
                 return "failed", f"git push {branch} failed: {push_res.stderr.strip()}"
 
@@ -347,7 +384,11 @@ def _open_or_update_quiet_pr(
                 return "failed", f"gh pr create failed: {create_res.stderr.strip()}"
             return "opened", f"opened quiet PR: {create_res.stdout.strip()}"
         finally:
-            _run_cmd(["git", "worktree", "remove", "--force", str(wt_dir)], garden_dir, timeout)
+            try:
+                _run_cmd(["git", "worktree", "remove", "--force", str(wt_dir)], garden_dir, min(timeout, 30.0))
+                _run_cmd(["git", "worktree", "prune"], garden_dir, min(timeout, 30.0))
+            except OSError:
+                pass
 
 
 def _run_local_gate_audit_checks(
@@ -355,15 +396,18 @@ def _run_local_gate_audit_checks(
     workspace_dir: pathlib.Path,
     from_snapshot: pathlib.Path | None,
     timeout: float,
-) -> tuple[str, ...]:
-    failures: list[str] = []
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Run --self-test and --with-tools --fail-on-escape and return (failed_ids, granular_fingerprint_parts)."""
+    failed_ids: list[str] = []
+    fp_parts: list[str] = []
     st_proc = _run_cmd(
         [sys.executable, str(REPO_ROOT / "garden-cli.py"), "gate-audit", "--self-test", "--json"],
         REPO_ROOT,
         timeout,
     )
     if st_proc.returncode != 0:
-        failures.append("gate_audit.self_test")
+        failed_ids.append("gate_audit.self_test")
+        fp_parts.append(f"gate_audit.self_test:exit={st_proc.returncode}")
 
     ga_cmd = [
         sys.executable,
@@ -375,14 +419,35 @@ def _run_local_gate_audit_checks(
         str(workspace_dir),
         "--with-tools",
         "--fail-on-posture-breach",
+        "--fail-on-escape",
         "--json",
     ]
     if from_snapshot is not None:
         ga_cmd.extend(["--from-snapshot", str(from_snapshot)])
     ga_proc = _run_cmd(ga_cmd, REPO_ROOT, timeout)
     if ga_proc.returncode != 0:
-        failures.append("gate_audit.posture_or_tools")
-    return tuple(failures)
+        try:
+            ga_data = json.loads(ga_proc.stdout or "{}")
+            for chk in ga_data.get("checks", []):
+                if isinstance(chk, dict) and chk.get("status") == "FAIL":
+                    gid = f"gate_audit.{chk.get('gate_id', 'unknown')}"
+                    failed_ids.append(gid)
+                    fp_parts.append(f"{gid}:{chk.get('metric', '')}")
+            for probe in ga_data.get("tool_probes", []):
+                if isinstance(probe, dict) and probe.get("status") == "FAIL":
+                    tid = f"gate_audit.tool.{probe.get('tool', 'unknown')}"
+                    failed_ids.append(tid)
+                    fp_parts.append(f"{tid}:{probe.get('detail', '')}")
+            for finding in ga_data.get("findings", []):
+                if isinstance(finding, str) and finding.startswith("[BREACH]"):
+                    fp_parts.append(finding)
+            if not failed_ids:
+                failed_ids.append("gate_audit.breach")
+                fp_parts.append(f"gate_audit.breach:exit={ga_proc.returncode}")
+        except json.JSONDecodeError:
+            failed_ids.append("gate_audit.corrupt_json")
+            fp_parts.append(f"gate_audit.corrupt_json:exit={ga_proc.returncode}")
+    return (tuple(sorted(set(failed_ids))), tuple(sorted(set(fp_parts))))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -423,6 +488,47 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _validate_cli_args(args: argparse.Namespace) -> str | None:
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        return format_actionable_error("--timeout must be positive", fix="Pass `--timeout 60`.")
+    if not math.isfinite(args.cooldown_hours) or args.cooldown_hours < 0:
+        return format_actionable_error("--cooldown-hours must be >= 0", fix="Pass `--cooldown-hours 24`.")
+    branch_err = validate_branch_name(args.branch)
+    if branch_err is not None:
+        return format_actionable_error(branch_err, fix="Use a non-default branch like `chore/garden-sync`.")
+    return None
+
+
+def _resolve_pr_action(
+    args: argparse.Namespace,
+    decision: ReconcileDecision,
+    failed_checks: tuple[str, ...],
+    syncable_only: bool,
+) -> tuple[str, str]:
+    pr_action = decision.pr_action
+    detail = decision.detail
+    if not (args.open_pr and failed_checks):
+        return pr_action, detail
+    if decision.suppressed:
+        return "suppressed_cooldown", detail
+    if not syncable_only:
+        return (
+            "skipped_non_syncable",
+            f"{detail}; auto-PR skipped because non-syncable checks failed ({', '.join(failed_checks)})",
+        )
+    if args.dry_run:
+        return "dry_run_pr", f"{detail}; would open/update quiet PR on branch `{args.branch}`"
+    pr_action, pr_detail = _open_or_update_quiet_pr(
+        args.garden_dir,
+        args.branch,
+        args.timeout,
+        workspace_dir=args.workspace,
+        local_only=args.local_only,
+        from_snapshot=args.from_snapshot,
+    )
+    return pr_action, f"{detail}; {pr_detail}"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run G2-c quiet semi-GitOps reconciliation."""
     parser = build_parser()
@@ -432,11 +538,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         code = exc.code
         return code if isinstance(code, int) else (0 if code is None else 1)
 
-    if not math.isfinite(args.timeout) or args.timeout <= 0:
-        sys.stderr.write(format_actionable_error("--timeout must be positive", fix="Pass `--timeout 60`."))
-        return 2
-    if not math.isfinite(args.cooldown_hours) or args.cooldown_hours < 0:
-        sys.stderr.write(format_actionable_error("--cooldown-hours must be >= 0", fix="Pass `--cooldown-hours 24`."))
+    arg_err = _validate_cli_args(args)
+    if arg_err is not None:
+        sys.stderr.write(arg_err)
         return 2
 
     if args.print_launchd_plist:
@@ -477,13 +581,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
 
         payload = json.loads(proc.stdout)
+        if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+            sys.stderr.write(format_actionable_error("garden check emitted malformed JSON without `results` list"))
+            return 1
         failed_checks, fingerprint, syncable_only = compute_failure_fingerprint(payload)
+        if proc.returncode not in (0, 1) or (proc.returncode != 0 and not failed_checks):
+            sys.stderr.write(format_actionable_error(f"garden check failed unexpectedly (exit={proc.returncode})"))
+            return 1
         if args.with_gate_audit:
-            ga_failures = _run_local_gate_audit_checks(args.garden_dir, args.workspace, args.from_snapshot, args.timeout)
+            ga_failures, ga_fp_parts = _run_local_gate_audit_checks(args.garden_dir, args.workspace, args.from_snapshot, args.timeout)
             if ga_failures:
                 merged = sorted(set(failed_checks) | set(ga_failures))
                 failed_checks = tuple(merged)
-                fingerprint = hashlib.sha256("|".join(failed_checks).encode("utf-8")).hexdigest()[:16]
+                fp_basis = f"{fingerprint}|{'|'.join(ga_fp_parts)}"
+                fingerprint = hashlib.sha256(fp_basis.encode("utf-8")).hexdigest()[:16]
                 syncable_only = False
         now_utc = datetime.datetime.now(datetime.timezone.utc)
         prev_state = load_state(args.state_file)
@@ -495,19 +606,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             now_utc=now_utc,
             cooldown_hours=args.cooldown_hours,
         )
-
-        pr_action = decision.pr_action
-        detail = decision.detail
-        if args.open_pr and failed_checks:
-            if not syncable_only:
-                pr_action = "skipped_non_syncable"
-                detail = f"{detail}; auto-PR skipped because non-syncable checks failed ({', '.join(failed_checks)})"
-            elif args.dry_run:
-                pr_action = "dry_run_pr"
-                detail = f"{detail}; would open/update quiet PR on branch `{args.branch}`"
-            else:
-                pr_action, pr_detail = _open_or_update_quiet_pr(args.garden_dir, args.branch, args.timeout)
-                detail = f"{detail}; {pr_detail}"
+        pr_action, detail = _resolve_pr_action(args, decision, failed_checks, syncable_only)
 
         final_decision = ReconcileDecision(
             status=decision.status,

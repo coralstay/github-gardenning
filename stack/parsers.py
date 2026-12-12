@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import shlex
 from collections.abc import Sequence
 from typing import ClassVar
 
@@ -41,13 +42,44 @@ _TF_PROVIDER_BLOCK_RE = re.compile(
     r'([A-Za-z0-9_-]+)\s*=\s*\{[^}]*?source\s*=\s*"([^"]+)"[^}]*?(?:version\s*=\s*"([^"]+)")?[^}]*\}',
     re.DOTALL,
 )
-_GHA_USES_RE = re.compile(r"^\s*-?\s*uses:\s*([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)(?:/[^\s@]+)?@([^\s#]+)(?:\s*#\s*(\S+))?")
-_GHA_PIP_RE = re.compile(r"pip\s+install\b[^\n]*")
+_GHA_USES_RE = re.compile(
+    r"""(?:^|\{|,)\s*-?\s*["']?uses["']?\s*:\s*["']?([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)(?:/[^\s@,"'}]+)?@([^\s#,"'}]+)["']?(?:\s*#\s*(\S+))?"""
+)
+_GHA_PIP_INSTALL_RE = re.compile(
+    r"\b(?:pip3?(?:\.\d+)?(?:\s+-[^\s]+)*\s+install|uv\s+pip\s+install|uv\s+tool\s+(?:install|run)|uvx|pipx\s+(?:install|run))\b[^\n]*"
+)
+_GHA_SHELL_STOP = frozenset({"&&", "||", ";", "|"})
+_GHA_OPT_WITH_ARG = frozenset({"-r", "-c", "-t", "-e", "-i", "-f", "--requirement", "--constraint", "--target", "--index-url", "--extra-index-url", "--python", "--from"})
 _MAKE_LIB_RE = re.compile(r"(?:^|\s)-l(bpf|elf|z|pthread|ssl|crypto|curl|sqlite3)\b")
 
 
 def _norm_pypi(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name.strip().lower())
+
+
+def _bracket_balance(text: str) -> int:
+    """Count unquoted square-bracket nesting delta so extras like `httpx[http2]` do not close arrays."""
+    depth = 0
+    in_quote = ""
+    escaped = False
+    for ch in text:
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\" and in_quote:
+            escaped = True
+            continue
+        if in_quote:
+            if ch == in_quote:
+                in_quote = ""
+            continue
+        if ch in ('"', "'"):
+            in_quote = ch
+        elif ch == "[":
+            depth += 1
+        elif ch == "]":
+            depth -= 1
+    return depth
 
 
 def _filename(rel_path: str) -> str:
@@ -210,6 +242,7 @@ class PyprojectParser:
         facts: list[DependencyFact] = []
         section = ""
         in_array_key = ""
+        array_depth = 0
         array_buf: list[str] = []
         seen_tools: set[str] = set()
 
@@ -259,12 +292,14 @@ class PyprojectParser:
 
             if in_array_key:
                 array_buf.append(stripped)
-                if "]" in stripped:
+                array_depth += _bracket_balance(stripped)
+                if array_depth <= 0:
                     joined = " ".join(array_buf)
                     quoted = re.findall(r"""["']([^"']+)["']""", joined)
                     cat = "library" if in_array_key == "dependencies" else "ci-tool"
                     _flush_dep_items(quoted, cat)
                     in_array_key = ""
+                    array_depth = 0
                     array_buf = []
                 continue
 
@@ -290,12 +325,14 @@ class PyprojectParser:
                 key = key_part.strip()
                 val = val_part.strip()
                 if key in ("dependencies", "requires") and val.startswith("["):
-                    if "]" in val:
+                    bal = _bracket_balance(val)
+                    if bal <= 0:
                         quoted = re.findall(r"""["']([^"']+)["']""", val)
                         cat = "library" if key == "dependencies" else "ci-tool"
                         _flush_dep_items(quoted, cat)
                     else:
                         in_array_key = key
+                        array_depth = bal
                         array_buf = [val]
         return tuple(facts)
 
@@ -667,12 +704,15 @@ class GitHubWorkflowParser:
         return norm.startswith(".github/workflows/") and norm.endswith((".yml", ".yaml"))
 
     def parse(self, manifest: RawManifestFile) -> tuple[DependencyFact, ...]:
-        """Extract GitHub Actions `uses:` references and `pip install` CI tools."""
+        """Extract GitHub Actions `uses:` references and pip/uv/uvx/pipx CI tool installs."""
         facts: list[DependencyFact] = []
         seen: set[str] = set()
-        for raw_line in manifest.content.splitlines():
-            m = _GHA_USES_RE.match(raw_line)
-            if m:
+        # Join backslash-continued shell lines so multi-line pip install \ blocks are never truncated
+        joined_content = re.sub(r"\\\r?\n[ \t]*", " ", manifest.content)
+        for raw_line in joined_content.splitlines():
+            if raw_line.lstrip().startswith("#"):
+                continue
+            for m in _GHA_USES_RE.finditer(raw_line):
                 owner, repo, ref, tag_comment = m.group(1), m.group(2), m.group(3), m.group(4)
                 ver = f"{tag_comment} ({ref[:7]})" if (tag_comment and len(ref) == 40) else ref
                 key = f"gha:{owner.lower()}/{repo.lower()}:{ver}"
@@ -690,29 +730,60 @@ class GitHubWorkflowParser:
                             source_url=f"https://github.com/{owner}/{repo}",
                         )
                     )
-                continue
-            m_pip = _GHA_PIP_RE.search(raw_line)
-            if m_pip:
-                tokens = m_pip.group(0).split()[2:]
-                for tok in tokens:
-                    if tok.startswith(("-", ".")) or tok in ("install",) or "/" in tok or tok.endswith((".whl", ".tar.gz")):
-                        continue
-                    norm = _norm_pypi(tok.split("==")[0].split(">=")[0])
-                    if not norm or norm in seen:
-                        continue
-                    seen.add(norm)
-                    facts.append(
-                        DependencyFact(
-                            purl=f"pkg:pypi/{norm}",
-                            name=norm,
-                            ecosystem="pypi",
-                            category="ci-tool",
-                            version_spec="ci-latest",
-                            repo_name=manifest.repo_name,
-                            source_file=manifest.file_rel_path,
-                        )
-                    )
+            for m_pip in _GHA_PIP_INSTALL_RE.finditer(raw_line):
+                snippet = m_pip.group(0)
+                try:
+                    lexer = shlex.shlex(snippet, posix=True, punctuation_chars=";&|")
+                    lexer.whitespace_split = True
+                    lexer.commenters = "#"
+                    tokens = list(lexer)
+                except ValueError:
+                    tokens = snippet.split()
+                self._consume_pip_tokens(tokens, manifest, facts, seen)
         return tuple(facts)
+
+    def _consume_pip_tokens(
+        self,
+        tokens: Sequence[str],
+        manifest: RawManifestFile,
+        facts: list[DependencyFact],
+        seen: set[str],
+    ) -> None:
+        # Advance past tool prefix (pip/pip3/uv pip/uv tool/uvx/pipx + install/run)
+        idx = 0
+        while idx < len(tokens) and tokens[idx] in ("pip", "pip3", "uv", "uvx", "pipx", "tool", "install", "run"):
+            idx += 1
+        skip_next = False
+        for tok in tokens[idx:]:
+            if tok in _GHA_SHELL_STOP:
+                break
+            if skip_next:
+                skip_next = False
+                continue
+            if tok in _GHA_OPT_WITH_ARG:
+                skip_next = True
+                continue
+            if tok.startswith(("-", ".")) or "/" in tok or tok.endswith((".whl", ".tar.gz")):
+                continue
+            m_spec = _PEP508_RE.match(tok)
+            if not m_spec:
+                continue
+            norm = _norm_pypi(m_spec.group(1))
+            ver = (m_spec.group(2) or "ci-latest").strip().lstrip("=") or "ci-latest"
+            if not norm or norm in seen:
+                continue
+            seen.add(norm)
+            facts.append(
+                DependencyFact(
+                    purl=f"pkg:pypi/{norm}@{ver}" if ver != "ci-latest" else f"pkg:pypi/{norm}",
+                    name=norm,
+                    ecosystem="pypi",
+                    category="ci-tool",
+                    version_spec=ver,
+                    repo_name=manifest.repo_name,
+                    source_file=manifest.file_rel_path,
+                )
+            )
 
 
 class ParserRegistry:

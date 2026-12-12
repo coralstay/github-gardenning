@@ -163,15 +163,31 @@ class TestGardenReconcile(unittest.TestCase):
             self.assertFalse(state_file.exists())
 
             # Usage validation returns exit 2
-            res_bad = subprocess.run(
-                [sys.executable, str(RECONCILE_SCRIPT), "--cooldown-hours", "-5"],
-                stdin=subprocess.DEVNULL,
-                text=True,
-                capture_output=True,
-                check=False,
-                env=env,
-            )
-            self.assertEqual(res_bad.returncode, 2)
+            for bad_args in (
+                ["--cooldown-hours", "-5"],
+                ["--branch", "main"],
+                ["--branch", "master"],
+                ["--branch", "--all"],
+                ["--branch", "../evil"],
+            ):
+                res_bad = subprocess.run(
+                    [sys.executable, str(RECONCILE_SCRIPT), *bad_args],
+                    stdin=subprocess.DEVNULL,
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                    env=env,
+                )
+                self.assertEqual(res_bad.returncode, 2, msg=f"expected exit 2 for {bad_args}, got {res_bad.returncode}")
+
+    def test_launchd_plist_xml_escapes_special_chars_and_avoids_world_writable_tmp_logs(self) -> None:
+        weird_root = pathlib.Path("/opt/garden & <test>")
+        xml_text = RECONCILE.render_launchd_plist(weird_root, interval_seconds=21600, open_pr=False, with_gate_audit=False)
+        parsed = ElementTree.fromstring(xml_text)
+        self.assertEqual(parsed.tag, "plist")
+        self.assertIn("&amp;", xml_text)
+        self.assertIn("&lt;test&gt;", xml_text)
+        self.assertIn(".cache/github-gardenning/reconcile.out.log", xml_text)
 
 
 if __name__ == "__main__":

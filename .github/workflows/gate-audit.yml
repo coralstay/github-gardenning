@@ -1,6 +1,6 @@
 # ---
 # title: github-gardenning-gate-audit-schedule
-# description: 일일 주기 CI/CD 게이트 태세(G1-G12)·누출(E1-E8)·20종 카나리아 자가검증(--self-test) 무소음 자동 감시
+# description: 일일 주기 CI/CD 게이트 태세(G1-G12)·누출(E1-E8)·26종 적대적 카나리아 자가검증(--self-test) 무소음 자동 감시
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
@@ -10,8 +10,8 @@
 # [왜] 커밋이 없는 날에도 Pages 다운·신규 CodeQL/Scorecard 경고·Flaky 재실행·감시자 자체 결함을
 #   매일 자동으로 탐지하고, 정상(HEALTHY) 시 무소음·이상(BREACH) 시에만 상태 전이 알림을 발생시킨다.
 # [동작] 입력: 매일 UTC 00:30(KST 09:30) cron 또는 workflow_dispatch → 처리:
-#   ① gate-audit --self-test(20/20 적대적 카나리아 Kill 검증)
-#   ② gate-audit --online --fail-on-escape(원격 gh run·Code Scanning·라이브 Pages HTTP 200 실측)
+#   ① gate-audit --self-test(26/26 적대적 카나리아 Kill 검증, 단일 실행 --json + --markdown-out)
+#   ② gate-audit --online --fail-on-escape(원격 gh run·Code Scanning·라이브 Pages HTTP 200 실측, 단일 실행)
 #   ③ $GITHUB_STEP_SUMMARY 게시 + 30일 JSON 아티팩트 보존 → 출력: exit 0(HEALTHY/WATCH) 또는 1(BREACH).
 # [확인] zizmor 0건, actionlint 0건, tests/test_garden.py 메타 계약 테스트 및 workflow_dispatch 실실행으로 확인.
 # [한계] 읽기 전용 최소 권한(contents/actions/security-events: read)으로 실행하며 자동 수정 커밋은 생성하지 않는다.
@@ -31,13 +31,13 @@ concurrency:
 
 jobs:
   daily-gate-audit:
-    name: Daily scheduled Gate Audit & 20-fault Canary Self-Test
+    name: Daily scheduled Gate Audit & 26-fault Canary Self-Test
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: read
-      actions: read
-      security-events: read
+      contents: read  # required to check out repository and inspect git signature history
+      actions: read  # required by gh run list to measure E5/E6 remote CI failure and flaky rates
+      security-events: read  # required by gh api code-scanning/alerts to measure E7 open high alerts
     steps:
       - name: Checkout repository (full history for 30d escape telemetry)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,24 +50,32 @@ jobs:
         with:
           python-version-file: ".tool-versions"
 
-      - name: Run 20-fault Watch-the-Watchmen canary self-test
+      - name: Run 26-fault Watch-the-Watchmen canary self-test (single invocation)
         env:
           NO_COLOR: "1"
         run: |
           mkdir -p /tmp/gate-audit-artifacts
-          ./garden-cli.py gate-audit --self-test --json > /tmp/gate-audit-artifacts/selftest.json
-          ./garden-cli.py gate-audit --self-test --format markdown >> "$GITHUB_STEP_SUMMARY"
+          set +e
+          ./garden-cli.py gate-audit --self-test --json --markdown-out /tmp/gate-audit-artifacts/selftest.md > /tmp/gate-audit-artifacts/selftest.json
+          rc=$?
+          set -e
+          if [ -s /tmp/gate-audit-artifacts/selftest.md ]; then
+            cat /tmp/gate-audit-artifacts/selftest.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$rc"
 
-      - name: Run live online Gate Audit (G1-G12 posture + E1-E8 escape telemetry)
+      - name: Run live online Gate Audit (G1-G12 posture + E1-E8 escape telemetry, single invocation)
         env:
           NO_COLOR: "1"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
-          ./garden-cli.py gate-audit --online --from-snapshot snapshots/baseline.json --fail-on-escape --json > /tmp/gate-audit-artifacts/gate-audit-live.json
+          ./garden-cli.py gate-audit --online --from-snapshot snapshots/baseline.json --fail-on-escape --json --markdown-out /tmp/gate-audit-artifacts/live.md > /tmp/gate-audit-artifacts/gate-audit-live.json
           rc=$?
           set -e
-          ./garden-cli.py gate-audit --online --from-snapshot snapshots/baseline.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+          if [ -s /tmp/gate-audit-artifacts/live.md ]; then
+            cat /tmp/gate-audit-artifacts/live.md >> "$GITHUB_STEP_SUMMARY"
+          fi
           exit "$rc"
 
       - name: Upload 30-day Gate Audit JSON history artifact

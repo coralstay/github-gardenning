@@ -8,12 +8,12 @@
 # updated_date: '2026-12-12'
 # ---
 # [왜] README·런북·기준 문서의 운영 CLI 명령 예시가 수기 작성에만 의존하면 플래그 변경 시 문서가 조용히 깨진다.
-#   문서 내 모든 저장소 CLI 명령을 실제 argparse 파서로 자동 검증하고 공식 명령표를 자동 생성해 드리프트를 원천 차단한다.
-# [동작] 입력: garden_dir의 마크다운 문서 셸 코드 블록 → 처리: 명령 토큰화·플레이스홀더 치환 후
-#   실제 garden/garden-sync/garden-reconcile build_parser().parse_args()로 검증 및 공식 명령표 렌더링 →
+#   문서 내 모든 저장소 CLI 명령을 실제 argparse 파서 + 의미 검증기(_validate_args)로 자동 검증하고 공식 명령표를 자동 생성한다.
+# [동작] 입력: garden_dir의 마크다운 문서 셸 코드 블록(인용문 `> ```sh` 포함) → 처리:
+#   토큰화(닫히지 않은 따옴표 실패 처리)·플레이스홀더 치환 후 garden/metrics/garden-sync/garden-reconcile 파서+의미 검증 →
 #   출력: DocCommandReport(검증 수·위반 목록) 및 Markdown 표.
 # [확인] tests/test_doc_commands.py, `garden check --strict-upstream`(9/9 PASS) 및 CI fast-gate 실행으로 확인.
-# [한계] 저장소 소속 CLI(garden·garden-cli.py·garden-sync.py·garden-reconcile.py)의 문법·플래그를 검증하며,
+# [한계] 저장소 소속 CLI(garden·garden-cli.py·garden-metrics·garden-sync.py·garden-reconcile.py)의 문법·플래그를 검증하며,
 #   외부 OS 명령(launchctl·curl·gh)은 부작용 방지를 위해 실행하지 않는다.
 """Executable Docs-as-Code validator (lint.doc_commands) and AUTO:CLI_COMMANDS_REFERENCE renderer."""
 
@@ -25,6 +25,7 @@ import io
 import pathlib
 import re
 import shlex
+import sys
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import dataclass
@@ -34,6 +35,7 @@ from garden.markers import _FENCE_OPEN_RE
 _SHELL_FENCE_LANGS = frozenset({"sh", "bash", "zsh", "shell", "console"})
 _ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=.*$")
 _PLACEHOLDER_RE = re.compile(r"<([^<>]+)>")
+_BLOCKQUOTE_PREFIX_RE = re.compile(r"^[ \t>]+")
 _SHELL_OPS = frozenset({"&&", "||", ";", "|"})
 _REDIRECT_OPS = frozenset({">", ">>", "<", "2>", "2>>", "1>", "&>"})
 
@@ -74,23 +76,31 @@ def _substitute_placeholder(token: str) -> str:
             return "snapshots/baseline.json"
         if "url" in key:
             return "https://example.org/docs"
-        if "id" in key or "num" in key or "days" in key:
+        if key in ("id", "run-id", "days", "num", "seconds"):
             return "10"
+        if key == "format":
+            return "json"
+        if key == "priority":
+            return "medium"
         return "sample-slug"
 
     return _PLACEHOLDER_RE.sub(_rep, token)
 
 
+def _strip_quote_prefix(line: str, quoted: bool) -> str:
+    return _BLOCKQUOTE_PREFIX_RE.sub("", line) if quoted else line
+
+
 def _iter_shell_commands(text: str) -> Iterator[tuple[int, str]]:
-    """Yield (start_line, logical_command) pairs from fenced sh/bash/zsh blocks."""
+    """Yield (start_line, logical_command) pairs from fenced sh/bash/zsh blocks (including blockquotes)."""
     in_shell = False
+    is_quoted = False
     fence_char = ""
     fence_len = 0
     buf: list[str] = []
     buf_start = 0
 
     for lineno, raw in enumerate(text.splitlines(), start=1):
-        stripped = raw.strip()
         if not in_shell:
             m = _FENCE_OPEN_RE.match(raw)
             if m:
@@ -98,19 +108,21 @@ def _iter_shell_commands(text: str) -> Iterator[tuple[int, str]]:
                 lang = info.split()[0].lower() if info else ""
                 if lang in _SHELL_FENCE_LANGS:
                     in_shell = True
+                    is_quoted = ">" in raw[: m.start(1)]
                     fence_char = marker[0]
                     fence_len = len(marker)
             continue
 
-        # Check fence close
-        if stripped and set(stripped) == {fence_char} and len(stripped) >= fence_len:
+        cleaned = _strip_quote_prefix(raw, is_quoted).strip()
+        if cleaned and set(cleaned) == {fence_char} and len(cleaned) >= fence_len:
             if buf:
                 yield buf_start, " ".join(buf)
                 buf = []
             in_shell = False
+            is_quoted = False
             continue
 
-        if not stripped or stripped.startswith("#"):
+        if not cleaned or cleaned.startswith("#"):
             if buf:
                 yield buf_start, " ".join(buf)
                 buf = []
@@ -118,10 +130,10 @@ def _iter_shell_commands(text: str) -> Iterator[tuple[int, str]]:
 
         if not buf:
             buf_start = lineno
-        if stripped.endswith("\\"):
-            buf.append(stripped[:-1].rstrip())
+        if cleaned.endswith("\\"):
+            buf.append(cleaned[:-1].rstrip())
         else:
-            buf.append(stripped)
+            buf.append(cleaned)
             yield buf_start, " ".join(buf)
             buf = []
 
@@ -129,15 +141,15 @@ def _iter_shell_commands(text: str) -> Iterator[tuple[int, str]]:
         yield buf_start, " ".join(buf)
 
 
-def _split_shell_segments(command: str) -> list[list[str]]:
-    """Split a shell line on &&, ||, ;, | while honoring quotes and stripping redirections."""
-    lexer = shlex.shlex(command, posix=True)
+def _split_shell_segments(command: str) -> tuple[list[list[str]], str | None]:
+    """Split a shell line on &&, ||, ;, | while honoring quotes; return parse error on unclosed quotes."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|")
     lexer.whitespace_split = True
     lexer.commenters = "#"
     try:
         raw_tokens = list(lexer)
-    except ValueError:
-        return []
+    except ValueError as exc:
+        return ([], f"malformed shell quoting: {exc}")
 
     segments: list[list[str]] = []
     current: list[str] = []
@@ -159,7 +171,7 @@ def _split_shell_segments(command: str) -> list[list[str]]:
         current.append(tok)
     if current:
         segments.append(current)
-    return segments
+    return (segments, None)
 
 
 def _extract_repo_cli_invocation(tokens: Sequence[str]) -> tuple[str, list[str]] | None:
@@ -174,10 +186,19 @@ def _extract_repo_cli_invocation(tokens: Sequence[str]) -> tuple[str, list[str]]
 
     if head in ("garden", "./garden-cli.py", "garden-cli.py"):
         return ("garden", rest)
-    if head in ("python3", "python", "/usr/bin/python3") and len(rest) >= 2 and rest[0] == "-m" and rest[1] == "garden":
-        return ("garden", rest[2:])
-    if head in ("python3", "python", "/usr/bin/python3") and rest and rest[0] in ("./garden-cli.py", "garden-cli.py"):
-        return ("garden", rest[1:])
+    if head in ("garden-metrics",):
+        return ("metrics", rest)
+    if head in ("python3", "python", "/usr/bin/python3") and rest:
+        if len(rest) >= 2 and rest[0] == "-m" and rest[1] == "garden":
+            return ("garden", rest[2:])
+        if len(rest) >= 2 and rest[0] == "-m" and rest[1] == "metrics":
+            return ("metrics", rest[2:])
+        if rest[0] in ("./garden-cli.py", "garden-cli.py"):
+            return ("garden", rest[1:])
+        if rest[0] in ("./scripts/garden-sync.py", "scripts/garden-sync.py"):
+            return ("garden-sync", rest[1:])
+        if rest[0] in ("./scripts/garden-reconcile.py", "scripts/garden-reconcile.py"):
+            return ("garden-reconcile", rest[1:])
     if head in ("./scripts/garden-sync.py", "scripts/garden-sync.py", "garden-sync"):
         return ("garden-sync", rest)
     if head in ("./scripts/garden-reconcile.py", "scripts/garden-reconcile.py", "garden-reconcile"):
@@ -193,7 +214,15 @@ def _load_script_parser(script_path: pathlib.Path, mod_name: str) -> argparse.Ar
         if spec is None or spec.loader is None:
             return None
         mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
+        prev = sys.modules.get(mod_name)
+        sys.modules[mod_name] = mod
+        try:
+            spec.loader.exec_module(mod)
+        finally:
+            if prev is None:
+                sys.modules.pop(mod_name, None)
+            else:
+                sys.modules[mod_name] = prev
         builder = getattr(mod, "build_parser", None)
         if callable(builder):
             parser = builder()
@@ -205,15 +234,23 @@ def _load_script_parser(script_path: pathlib.Path, mod_name: str) -> argparse.Ar
 
 
 def build_repo_cli_parsers(garden_dir: pathlib.Path) -> dict[str, argparse.ArgumentParser]:
-    """Build live ArgumentParser instances for garden and any present repository CLI scripts."""
+    """Build live ArgumentParser instances for garden, metrics, and any present repository CLI scripts."""
     from garden.cli import build_parser as build_garden_parser
+    from metrics.cli import build_parser as build_metrics_parser
 
-    parsers: dict[str, argparse.ArgumentParser] = {"garden": build_garden_parser()}
+    parsers: dict[str, argparse.ArgumentParser] = {
+        "garden": build_garden_parser(),
+        "metrics": build_metrics_parser(),
+    }
+    repo_root = pathlib.Path(__file__).resolve().parent.parent
     for key, rel, mod_name in (
         ("garden-sync", "scripts/garden-sync.py", "_doc_cmd_garden_sync"),
         ("garden-reconcile", "scripts/garden-reconcile.py", "_doc_cmd_garden_reconcile"),
     ):
-        p = _load_script_parser(garden_dir / rel, mod_name)
+        candidate = garden_dir / rel
+        if not candidate.is_file():
+            candidate = repo_root / rel
+        p = _load_script_parser(candidate, mod_name)
         if p is not None:
             parsers[key] = p
     return parsers
@@ -225,15 +262,47 @@ def collect_doc_command_files(garden_dir: pathlib.Path) -> tuple[str, ...]:
     for name in ("README.md", "PROJECT_LIMITS_AND_IDEAS.md", "TECH_STACK_CATALOG.md", "CLAUDE_HANDOFF.md"):
         if (garden_dir / name).is_file():
             candidates.append(name)
-    runbooks_dir = garden_dir / "runbooks"
-    if runbooks_dir.is_dir():
-        for p in sorted(runbooks_dir.glob("*.md"), key=lambda x: x.name):
-            if not p.name.lower().endswith(".bak"):
-                candidates.append(f"runbooks/{p.name}")
-    ref_gate = garden_dir / "ref" / "CI_CD_GATE_REFERENCE.md"
-    if ref_gate.is_file():
-        candidates.append("ref/CI_CD_GATE_REFERENCE.md")
+    for sub in ("runbooks", "ref"):
+        sdir = garden_dir / sub
+        if not sdir.is_dir():
+            continue
+        for p in sorted(sdir.glob("*.md"), key=lambda x: x.name):
+            if ".bak" not in p.name.lower():
+                candidates.append(f"{sub}/{p.name}")
     return tuple(candidates)
+
+
+def _validate_parsed_command(
+    tool_key: str,
+    parser: argparse.ArgumentParser,
+    argv: list[str],
+) -> str | None:
+    # Reject trailing unknown flags hidden behind --help/--version early exit
+    for help_flag in ("--help", "-h", "--version"):
+        if help_flag in argv:
+            idx = argv.index(help_flag)
+            trailing = [tok for tok in argv[idx + 1 :] if tok not in ("--help", "-h", "--version")]
+            if trailing:
+                return f"unexpected trailing tokens after {help_flag}: {' '.join(trailing)}"
+
+    err_buf = io.StringIO()
+    out_buf = io.StringIO()
+    try:
+        with redirect_stderr(err_buf), redirect_stdout(out_buf):
+            ns = parser.parse_args(argv)
+    except SystemExit as exc:
+        if exc.code in (0, None):
+            return None
+        lines = err_buf.getvalue().strip().splitlines()
+        return lines[-1] if lines else f"exit {exc.code}"
+
+    if tool_key == "garden":
+        from garden.cli import _validate_args
+
+        semantic_err = _validate_args(ns)
+        if semantic_err is not None:
+            return semantic_err.strip().splitlines()[0]
+    return None
 
 
 def validate_doc_commands(
@@ -242,7 +311,7 @@ def validate_doc_commands(
     parsers: Mapping[str, argparse.ArgumentParser] | None = None,
     files: Sequence[str] | None = None,
 ) -> DocCommandReport:
-    """Validate every documented repository CLI command against live ArgumentParser definitions."""
+    """Validate every documented repository CLI command against live ArgumentParser + semantic rules."""
     live_parsers = dict(parsers) if parsers is not None else build_repo_cli_parsers(garden_dir)
     target_files = tuple(files) if files is not None else collect_doc_command_files(garden_dir)
 
@@ -255,7 +324,13 @@ def validate_doc_commands(
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         for lineno, raw_cmd in _iter_shell_commands(text):
-            for seg in _split_shell_segments(raw_cmd):
+            segments, lex_err = _split_shell_segments(raw_cmd)
+            if lex_err is not None:
+                if any(tok in raw_cmd for tok in ("garden", "garden-cli.py", "garden-sync.py", "garden-reconcile.py")):
+                    commands_checked += 1
+                    violations.append(DocCommandViolation(rel, lineno, raw_cmd, lex_err))
+                continue
+            for seg in segments:
                 inv = _extract_repo_cli_invocation(seg)
                 if inv is None:
                     continue
@@ -265,15 +340,9 @@ def validate_doc_commands(
                     continue
                 commands_checked += 1
                 argv = [_substitute_placeholder(tok) for tok in raw_argv]
-                err_buf = io.StringIO()
-                out_buf = io.StringIO()
-                try:
-                    with redirect_stderr(err_buf), redirect_stdout(out_buf):
-                        parser.parse_args(argv)
-                except SystemExit as exc:
-                    if exc.code not in (0, None):
-                        reason = err_buf.getvalue().strip().splitlines()[-1] if err_buf.getvalue().strip() else f"exit {exc.code}"
-                        violations.append(DocCommandViolation(rel, lineno, " ".join(seg), reason))
+                err_msg = _validate_parsed_command(tool_key, parser, argv)
+                if err_msg is not None:
+                    violations.append(DocCommandViolation(rel, lineno, " ".join(seg), err_msg))
 
     return DocCommandReport(
         files_checked=len(target_files),

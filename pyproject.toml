@@ -19,7 +19,7 @@ garden = "garden.cli:main"
 garden-metrics = "metrics.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["garden*", "metrics*", "stack*"]
+include = ["garden", "garden.*", "metrics", "metrics.*", "stack", "stack.*"]
 
 [tool.ruff]
 # Keep target-version compatible with system Python 3.9+ while allowing PEP 585/604 via PEP 563 (`from __future__ import annotations`).
@@ -75,7 +75,7 @@ convention = "pep257"
 "garden/gate_audit_core.py" = ["E501"]
 "garden/gate_audit_selftest.py" = ["E501"]
 "garden/markdown_schema.py" = ["E501"]
-"garden/pages.py" = ["E501"]
+"garden/pages.py" = ["E501", "S314"]  # Guarded by explicit <!DOCTYPE/<!ENTITY/<script rejection before ElementTree.fromstring
 "stack/parsers.py" = ["E501"]
 "stack/core.py" = ["E501"]
 "stack/adapters.py" = ["E501"]

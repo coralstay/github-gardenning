@@ -25,7 +25,10 @@ on:
       - "snapshots/baseline.json"
       - "badges/**"
       - "trace_dashboard.html"
-      - "garden/pages.py"
+      - "garden/**"
+      - "metrics/**"
+      - "todo/**"
+      - "runbooks/**"
       - "garden-cli.py"
       - ".tool-versions"
       - ".github/workflows/pages.yml"
@@ -42,6 +45,8 @@ jobs:
     name: Build static observatory site
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      snapshot_at: ${{ steps.build_site.outputs.snapshot_at }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,11 +65,20 @@ jobs:
           ./garden-cli.py check --from-snapshot snapshots/baseline.json --strict-upstream
 
       - name: Build static site into _site
+        id: build_site
         env:
           NO_COLOR: "1"
         run: |
           ./garden-cli.py build-site --from-snapshot snapshots/baseline.json --out _site --json
-          ! grep -E '/Users/[A-Za-z0-9._-]+' _site/index.html
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, pathlib
+          snap = json.loads(pathlib.Path("snapshots/baseline.json").read_text(encoding="utf-8"))
+          print(f"snapshot_at={snap['snapshot']['generated_at']}")
+          PY
+          if grep -rniE '(/Users/|/home/)[A-Za-z0-9._-]+' _site/; then
+            echo "FAIL: local path leaked into _site/" >&2
+            exit 1
+          fi
 
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
@@ -80,8 +94,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      pages: write
-      id-token: write
+      pages: write  # required by actions/deploy-pages to publish the built static observatory
+      id-token: write  # required by actions/deploy-pages for GitHub Pages OIDC deployment verification
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -94,41 +108,58 @@ jobs:
 
   smoke-test:
     name: Post-deploy live HTTP 200 smoke test (G8)
-    needs: deploy
+    needs: [build, deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions: {}
     steps:
-      - name: Verify live Pages index, SVG badge, trace dashboard & zero /Users/ leak
+      - name: Verify live Pages index, CSP, freshness, all SVG badges, trace dashboard & zero local path leak
         env:
           TARGET_URL: ${{ needs.deploy.outputs.page_url }}
+          EXPECTED_SNAPSHOT_AT: ${{ needs.build.outputs.snapshot_at }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           BASE="${TARGET_URL%/}"
-          echo "Smoke-testing live deployment: ${BASE}/"
+          echo "Smoke-testing live deployment: ${BASE}/ (expect snapshot_at=${EXPECTED_SNAPSHOT_AT})"
           ok=0
-          for attempt in 1 2 3 4 5 6; do
-            code=$(curl -sS -L -o /tmp/live-index.html -w "%{http_code}" "${BASE}/" || echo "000")
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            code=$(curl -sS -L --connect-timeout 10 --max-time 20 -o /tmp/live-index.html -w "%{http_code}" "${BASE}/?v=${COMMIT_SHA}-${attempt}") || code="000"
             echo "Attempt ${attempt}: GET ${BASE}/ -> HTTP ${code}"
-            if [ "${code}" = "200" ] && grep -q "<!DOCTYPE html>" /tmp/live-index.html && grep -q "github-gardenning" /tmp/live-index.html; then
+            if [ "${code}" = "200" ] \
+              && grep -q "<!DOCTYPE html>" /tmp/live-index.html \
+              && grep -q "github-gardenning" /tmp/live-index.html \
+              && grep -q "Content-Security-Policy" /tmp/live-index.html \
+              && grep -qF "name=\"garden-snapshot-at\" content=\"${EXPECTED_SNAPSHOT_AT}\"" /tmp/live-index.html; then
               ok=1
               break
             fi
             sleep 5
           done
           if [ "${ok}" -ne 1 ]; then
-            echo "FAIL: live Pages index smoke test failed" >&2
+            echo "FAIL: live Pages index freshness/CSP smoke test failed" >&2
             exit 1
           fi
-          if grep -E '/Users/[A-Za-z0-9._-]+' /tmp/live-index.html; then
-            echo "FAIL: local /Users/ path leaked into deployed Pages HTML" >&2
+          if grep -niE '(/Users/|/home/)[A-Za-z0-9._-]+' /tmp/live-index.html; then
+            echo "FAIL: local path leaked into deployed Pages HTML" >&2
             exit 1
           fi
-          badge_code=$(curl -sS -L -o /tmp/live-badge.svg -w "%{http_code}" "${BASE}/badges/repos.svg")
-          echo "GET ${BASE}/badges/repos.svg -> HTTP ${badge_code}"
-          test "${badge_code}" = "200"
-          grep -q "<svg" /tmp/live-badge.svg
-          trace_code=$(curl -sS -L -o /dev/null -w "%{http_code}" "${BASE}/trace_dashboard.html")
+          for badge in repos.svg archive.svg languages.svg runtime.svg; do
+            badge_code=$(curl -sS -L --connect-timeout 10 --max-time 20 -o /tmp/live-badge.svg -w "%{http_code}" "${BASE}/badges/${badge}?v=${COMMIT_SHA}") || badge_code="000"
+            echo "GET ${BASE}/badges/${badge} -> HTTP ${badge_code}"
+            test "${badge_code}" = "200"
+            grep -q "<svg" /tmp/live-badge.svg
+            if grep -qiE '(<script|<!DOCTYPE|<!ENTITY)' /tmp/live-badge.svg; then
+              echo "FAIL: unsafe SVG construct in deployed badges/${badge}" >&2
+              exit 1
+            fi
+          done
+          trace_code=$(curl -sS -L --connect-timeout 10 --max-time 20 -o /tmp/live-trace.html -w "%{http_code}" "${BASE}/trace_dashboard.html?v=${COMMIT_SHA}") || trace_code="000"
           echo "GET ${BASE}/trace_dashboard.html -> HTTP ${trace_code}"
           test "${trace_code}" = "200"
-          echo "OK: live GitHub Pages smoke test passed"
+          test -s /tmp/live-trace.html
+          if grep -niE '(/Users/|/home/)[A-Za-z0-9._-]+' /tmp/live-trace.html; then
+            echo "FAIL: local path leaked into deployed trace_dashboard.html" >&2
+            exit 1
+          fi
+          echo "OK: live GitHub Pages smoke test passed (freshness + CSP + 4 badges + trace_dashboard)"

@@ -64,6 +64,37 @@ class TestDocCommandsContract(unittest.TestCase):
             self.assertIn("--nonexistent-typo-flag", joined)
             self.assertIn("bogus-subcmd", joined)
 
+    def test_red_team_blockquote_fence_quotes_metrics_semantic_and_help_bypass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "ref").mkdir()
+            (root / "ref" / "ops.md").write_text(
+                "# Ops\n\n"
+                "> ```sh\n"
+                "> garden gate-audit --days 0\n"
+                "> garden check --help --bogus-after-help\n"
+                "> garden check --as-of \"unterminated\n"
+                "> garden-metrics --bad-metrics-flag\n"
+                "> python3 scripts/garden-reconcile.py --bogus-reconcile\n"
+                "> ```\n"
+                "\n"
+                "```sh\n"
+                "garden check --strict-upstream\n"
+                "garden-metrics --short-days 7 --long-days 30\n"
+                "python3 scripts/garden-reconcile.py --dry-run --json\n"
+                "```\n",
+                encoding="utf-8",
+            )
+            report = validate_doc_commands(root)
+            self.assertEqual(report.commands_checked, 8)
+            self.assertEqual(len(report.violations), 5, msg="\n".join(v.format_line() for v in report.violations))
+            joined = "\n".join(v.format_line() for v in report.violations)
+            self.assertIn("--days", joined)
+            self.assertIn("--bogus-after-help", joined)
+            self.assertIn("no closing quotation", joined.lower())
+            self.assertIn("--bad-metrics-flag", joined)
+            self.assertIn("--bogus-reconcile", joined)
+
     def test_render_cli_commands_reference_lists_all_garden_subcommands(self) -> None:
         table = render_cli_commands_reference(build_garden_parser())
         for subcmd in ("sync", "check", "report", "metrics", "verify", "diff", "new", "stack", "build-site", "gate-audit"):

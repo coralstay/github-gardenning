@@ -163,20 +163,41 @@ def _norm_rel(path_str: str) -> str:
     return norm
 
 
+_BAD_SIG_STATUSES = frozenset({"", "N", "B", "E", "X", "Y", "R"})
+_FAILURE_CONCLUSIONS = frozenset({"failure", "timed_out", "startup_failure", "action_required"})
+_GATE_WATCH_FILES = frozenset(
+    {
+        "pyproject.toml",
+        ".tool-versions",
+        "tests/test_fitness_and_mutation.py",
+        "garden/gate_audit.py",
+        "garden/gate_audit_core.py",
+        "garden/gate_audit_selftest.py",
+        "garden/checker.py",
+        "garden/markdown_schema.py",
+        "garden/doc_commands.py",
+    }
+)
+
+
 def closes_escape_loop(changed_files: Sequence[str]) -> bool:
-    """Return True iff a fix commit also updated tests/, .github/, or pyproject.toml rules."""
+    """Return True iff a fix commit also updated real test files, workflows, or pyproject.toml rules."""
     for rel in changed_files:
         norm = _norm_rel(rel)
-        if norm.startswith(("tests/", ".github/")) or norm == "pyproject.toml":
+        if norm.startswith("tests/test_") and norm.endswith(".py"):
+            return True
+        if norm.startswith(".github/workflows/") and norm.endswith((".yml", ".yaml")):
+            return True
+        if norm == "pyproject.toml":
             return True
     return False
 
 
 def touches_gate_config(changed_files: Sequence[str]) -> bool:
-    """Return True iff a commit modified CI/CD workflows or lint/type gate configuration."""
+    """Return True iff a commit modified CI/CD workflows, security policies, or gate enforcement code."""
     for rel in changed_files:
         norm = _norm_rel(rel)
-        if norm.startswith(".github/workflows/") or norm == "pyproject.toml":
+        if norm.startswith((".github/", "catalog/tech-stack/")) or norm in _GATE_WATCH_FILES:
             return True
     return False
 
@@ -200,7 +221,7 @@ def compute_escape_metrics(
     unsigned_commits = 0
 
     for ev in commits:
-        if ev.sig_status == "N":
+        if ev.sig_status in _BAD_SIG_STATUSES:
             unsigned_commits += 1
         if touches_gate_config(ev.changed_files):
             gate_changes.append(f"{ev.sha[:7]} {ev.subject}")
@@ -268,11 +289,11 @@ def compute_remote_run_metrics(
     runs: Sequence[WorkflowRunRecord],
 ) -> tuple[int, int, float | None, int, float | None, int]:
     """Compute (runs_analyzed, loud_breaches, pass_rate_pct, flaky_reruns, mttr_minutes, slsa_ci_successes)."""
-    completed = [r for r in runs if r.status == "completed" and r.conclusion in ("success", "failure")]
+    completed = [r for r in runs if r.status == "completed" and (r.conclusion == "success" or r.conclusion in _FAILURE_CONCLUSIONS)]
     if not completed:
         return (0, 0, None, 0, None, 0)
 
-    loud_breaches = sum(1 for r in completed if r.conclusion == "failure")
+    loud_breaches = sum(1 for r in completed if r.conclusion in _FAILURE_CONCLUSIONS)
     successes = sum(1 for r in completed if r.conclusion == "success")
     pass_rate = round(100.0 * successes / len(completed), 2)
     flaky_reruns = sum(1 for r in completed if r.attempt > 1)
@@ -291,7 +312,7 @@ def compute_remote_run_metrics(
         items.sort(key=lambda pair: (pair[0], pair[1].run_id))
         first_fail_ts: datetime.datetime | None = None
         for dt, rec in items:
-            if rec.conclusion == "failure":
+            if rec.conclusion in _FAILURE_CONCLUSIONS:
                 if first_fail_ts is None:
                     first_fail_ts = dt
             elif rec.conclusion == "success" and first_fail_ts is not None:
@@ -301,6 +322,30 @@ def compute_remote_run_metrics(
 
     mttr = round(sum(recovery_minutes) / len(recovery_minutes), 2) if recovery_minutes else None
     return (len(completed), loud_breaches, pass_rate, flaky_reruns, mttr, ci_successes)
+
+
+def _evaluate_remote_findings(remote: RemoteTelemetry) -> list[str]:
+    """Return fail-closed breach findings for live or unavailable remote telemetry."""
+    if remote.status == "unavailable":
+        return [f"[BREACH] E5-E8 remote online telemetry unavailable (fail-closed): {remote.detail}"]
+    if remote.status != "live":
+        return []
+    findings: list[str] = []
+    if remote.runs_analyzed == 0:
+        findings.append("[BREACH] E5 zero completed workflow runs returned in live telemetry")
+    if remote.flaky_reruns > 0:
+        findings.append(f"[BREACH] E6 flaky workflow reruns detected: {remote.flaky_reruns}")
+    if remote.open_codeql_high_alerts is None:
+        findings.append("[BREACH] E7 Code Scanning API unavailable (fail-closed)")
+    elif remote.open_codeql_high_alerts > 0:
+        findings.append(f"[BREACH] E7 open high/critical CodeQL alerts: {remote.open_codeql_high_alerts}")
+    if remote.pages_http_status is None:
+        findings.append("[BREACH] E8 live GitHub Pages probe unreachable (fail-closed)")
+    elif remote.pages_http_status != 200:
+        findings.append(f"[BREACH] E8 live GitHub Pages HTTP {remote.pages_http_status} != 200")
+    if remote.pages_has_users_leak is True:
+        findings.append("[BREACH] E8 live GitHub Pages HTML leaked /Users/ path")
+    return findings
 
 
 def evaluate_gate_verdict(
@@ -344,19 +389,10 @@ def evaluate_gate_verdict(
             f"({escape.closed_loop_fixes}/{escape.fix_commits} fix commits added tests/rules)"
         )
 
-    if remote.status == "live":
-        if remote.flaky_reruns > 0:
-            breach = True
-            findings.append(f"[BREACH] E6 flaky workflow reruns detected: {remote.flaky_reruns}")
-        if remote.open_codeql_high_alerts is not None and remote.open_codeql_high_alerts > 0:
-            breach = True
-            findings.append(f"[BREACH] E7 open high/critical CodeQL alerts: {remote.open_codeql_high_alerts}")
-        if remote.pages_http_status is not None and remote.pages_http_status != 200:
-            breach = True
-            findings.append(f"[BREACH] E8 live GitHub Pages HTTP {remote.pages_http_status} != 200")
-        if remote.pages_has_users_leak is True:
-            breach = True
-            findings.append("[BREACH] E8 live GitHub Pages HTML leaked /Users/ path")
+    remote_findings = _evaluate_remote_findings(remote)
+    if remote_findings:
+        breach = True
+        findings.extend(remote_findings)
 
     if breach:
         return ("BREACH", tuple(findings))

@@ -306,6 +306,67 @@ def _is_table_separator(cells: list[str]) -> bool:
     return bool(cells) and all(_TABLE_SEP_CELL_RE.match(c.replace(" ", "")) for c in cells)
 
 
+def _has_unclosed_fence(text: str) -> bool:
+    """Return True if a fenced code block remains open past the final line of text."""
+    sentinel_in_fence = False
+    for _, _, _, in_fence in iter_lines_with_fence_state(text + "\n__EOF__\n"):
+        sentinel_in_fence = in_fence
+    return sentinel_in_fence
+
+
+def _validate_pipe_tables(
+    rel_path: str,
+    lines_outside: list[tuple[int, str]],
+) -> tuple[list[SchemaViolation], bool]:
+    """Validate Markdown pipe-table column consistency and return (violations, has_table)."""
+    violations: list[SchemaViolation] = []
+    has_table = False
+    idx = 0
+    n = len(lines_outside)
+    while idx + 1 < n:
+        ln_hdr, txt_hdr = lines_outside[idx]
+        ln_sep, txt_sep = lines_outside[idx + 1]
+        s_hdr = txt_hdr.strip()
+        s_sep = txt_sep.strip()
+        if s_hdr.startswith("|") and s_sep.startswith("|") and ln_sep == ln_hdr + 1:
+            hdr_cells = _split_table_cells(s_hdr)
+            sep_cells = _split_table_cells(s_sep)
+            if _is_table_separator(sep_cells):
+                has_table = True
+                expected_cols = len(hdr_cells)
+                if len(sep_cells) != expected_cols:
+                    violations.append(
+                        SchemaViolation(
+                            rel_path,
+                            ln_sep,
+                            "md.table_cols",
+                            f"table separator has {len(sep_cells)} columns, header has {expected_cols}",
+                        )
+                    )
+                j = idx + 2
+                prev_ln = ln_sep
+                while j < n:
+                    ln_row, txt_row = lines_outside[j]
+                    if ln_row != prev_ln + 1 or not txt_row.strip().startswith("|"):
+                        break
+                    row_cells = _split_table_cells(txt_row.strip())
+                    if len(row_cells) != expected_cols:
+                        violations.append(
+                            SchemaViolation(
+                                rel_path,
+                                ln_row,
+                                "md.table_cols",
+                                f"table row has {len(row_cells)} columns, expected {expected_cols}",
+                            )
+                        )
+                    prev_ln = ln_row
+                    j += 1
+                idx = j
+                continue
+        idx += 1
+    return violations, has_table
+
+
 def _validate_hygiene(
     rel_path: str,
     text: str,
@@ -315,7 +376,6 @@ def _validate_hygiene(
     violations: list[SchemaViolation] = []
     h1_lines: list[int] = []
     h2_headings: list[str] = []
-    has_table = False
 
     if "\r\n" in text:
         violations.append(SchemaViolation(rel_path, 1, "md.eol", "CRLF line endings forbidden; use LF (`\\n`)"))
@@ -365,6 +425,11 @@ def _validate_hygiene(
                 )
             prev_heading_level = level
 
+    if _has_unclosed_fence(text):
+        violations.append(
+            SchemaViolation(rel_path, len(text.splitlines()), "md.fence_unclosed", "unclosed fenced code block at EOF")
+        )
+
     if len(h1_lines) != 1:
         violations.append(
             SchemaViolation(
@@ -375,51 +440,8 @@ def _validate_hygiene(
             )
         )
 
-    # Validate Markdown pipe-table column consistency
-    idx = 0
-    n = len(lines_outside)
-    while idx + 1 < n:
-        ln_hdr, txt_hdr = lines_outside[idx]
-        ln_sep, txt_sep = lines_outside[idx + 1]
-        s_hdr = txt_hdr.strip()
-        s_sep = txt_sep.strip()
-        if s_hdr.startswith("|") and s_sep.startswith("|") and ln_sep == ln_hdr + 1:
-            hdr_cells = _split_table_cells(s_hdr)
-            sep_cells = _split_table_cells(s_sep)
-            if _is_table_separator(sep_cells):
-                has_table = True
-                expected_cols = len(hdr_cells)
-                if len(sep_cells) != expected_cols:
-                    violations.append(
-                        SchemaViolation(
-                            rel_path,
-                            ln_sep,
-                            "md.table_cols",
-                            f"table separator has {len(sep_cells)} columns, header has {expected_cols}",
-                        )
-                    )
-                j = idx + 2
-                prev_ln = ln_sep
-                while j < n:
-                    ln_row, txt_row = lines_outside[j]
-                    if ln_row != prev_ln + 1 or not txt_row.strip().startswith("|"):
-                        break
-                    row_cells = _split_table_cells(txt_row.strip())
-                    if len(row_cells) != expected_cols:
-                        violations.append(
-                            SchemaViolation(
-                                rel_path,
-                                ln_row,
-                                "md.table_cols",
-                                f"table row has {len(row_cells)} columns, expected {expected_cols}",
-                            )
-                        )
-                    prev_ln = ln_row
-                    j += 1
-                idx = j
-                continue
-        idx += 1
-
+    table_violations, has_table = _validate_pipe_tables(rel_path, lines_outside)
+    violations.extend(table_violations)
     return violations, h2_headings, has_table
 
 
@@ -596,6 +618,29 @@ def validate_markdown_document(
         violations.append(
             SchemaViolation(norm, 1, "fm.doc_type", f"expected `doc_type: {doc_type}`, found {declared_type!r}")
         )
+
+    # 1b) Reject YAML list values for scalar frontmatter keys (type-confusion defense)
+    scalar_keys = (
+        "doc_type",
+        "title",
+        "status",
+        "created_date",
+        "updated_date",
+        "owner",
+        "id",
+        "priority",
+        "target_repo",
+        "name",
+        "category",
+        "radar_ring",
+        "docs_url",
+        "github_url",
+    )
+    for sk in scalar_keys:
+        if sk in meta and isinstance(meta[sk], list):
+            violations.append(
+                SchemaViolation(norm, 1, "fm.type", f"frontmatter key `{sk}` must be a scalar string, not a list")
+            )
 
     # 2) Common required frontmatter keys + status enum
     for req_key in ("title", "status", "created_date", "updated_date"):

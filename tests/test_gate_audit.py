@@ -128,6 +128,43 @@ class TestGateAuditCore(unittest.TestCase):
         parsed = json.loads(render_gate_audit_json(rep))
         self.assertEqual(parsed["verdict"], "BREACH")
 
+    def test_online_remote_telemetry_fails_closed_on_outage_or_missing_probes(self) -> None:
+        ok_check = (GateCheck("G1", "AST", ("SRC-05",), "PASS", "ok", "clean"),)
+        clean_esc = compute_escape_metrics(
+            (CommitEvent("a1", "2026-12-12T00:00:00Z", "feat: x", "G", ("tests/test_a.py",)),),
+            window_days=30,
+        )
+        for label, rem in (
+            ("unavailable", RemoteTelemetry("unavailable", 0, 0, None, 0, None, None, None, None, 0, None, None, "err")),
+            ("zero_runs", RemoteTelemetry("live", 0, 0, None, 0, None, 0, 0, 0, 0, 200, False, "empty")),
+            ("null_codeql", RemoteTelemetry("live", 3, 0, 100.0, 0, None, None, None, None, 3, 200, False, "403")),
+            ("null_pages", RemoteTelemetry("live", 3, 0, 100.0, 0, None, 0, 0, 0, 3, None, None, "timeout")),
+        ):
+            verdict, findings = evaluate_gate_verdict(ok_check, clean_esc, rem, ())
+            self.assertEqual(verdict, "BREACH", f"fail-open detected for {label}: findings={findings}")
+            self.assertGreaterEqual(len(findings), 1)
+
+    def test_bad_signatures_and_timed_out_runs_are_counted_as_breaches(self) -> None:
+        commits = (
+            CommitEvent("bad1", "2026-12-12T01:00:00Z", "feat: bad sig", "B", ("garden/cli.py",)),
+            CommitEvent("exp1", "2026-12-12T02:00:00Z", "feat: expired", "X", ("garden/cli.py",)),
+            CommitEvent("ok1", "2026-12-12T03:00:00Z", "feat: ok", "G", ("garden/cli.py",)),
+        )
+        esc = compute_escape_metrics(commits)
+        self.assertEqual(esc.unsigned_commits, 2)
+
+        runs = (
+            WorkflowRunRecord(1, "CI", "completed", "timed_out", 1, "2026-12-12T00:00:00Z", "2026-12-12T00:00:00Z", "s1"),
+            WorkflowRunRecord(2, "CI", "completed", "startup_failure", 1, "2026-12-12T00:05:00Z", "2026-12-12T00:05:00Z", "s2"),
+            WorkflowRunRecord(3, "CI", "completed", "success", 1, "2026-12-12T00:20:00Z", "2026-12-12T00:20:00Z", "s3"),
+        )
+        analyzed, breaches, pass_rate, _, mttr, ci_ok = compute_remote_run_metrics(runs)
+        self.assertEqual(analyzed, 3)
+        self.assertEqual(breaches, 2)
+        self.assertEqual(ci_ok, 1)
+        self.assertEqual(mttr, 20.0)
+        self.assertEqual(pass_rate, round(100.0 / 3.0, 2))
+
 
 class TestCodeQLClosedLoopRegressions(unittest.TestCase):
     """Closed-loop regression tests for the 4 high-severity CodeQL findings fixed on 2026-12-12."""
@@ -207,6 +244,16 @@ class TestGateAuditLiveIntegration(unittest.TestCase):
             self.assertEqual(g6.status, "FAIL")
             self.assertIn("62.5%", g6.metric)
 
+            # Missing coverage JSON MUST fail closed
+            rep_miss = run_gate_audit(
+                garden_dir=REPO_ROOT,
+                workspace_dir=REPO_ROOT.parent,
+                coverage_json=pathlib.Path(tmp) / "does-not-exist.json",
+            )
+            g6_miss = next(c for c in rep_miss.checks if c.gate_id == "G6")
+            self.assertEqual(g6_miss.status, "FAIL")
+            self.assertEqual(g6_miss.metric, "missing_coverage_json")
+
         # Invalid --days returns POSIX usage error exit 2
         err = io.StringIO()
         with redirect_stderr(err):
@@ -259,20 +306,38 @@ class TestGateAuditLiveIntegration(unittest.TestCase):
         self.assertEqual(len(u_events), 1)
         self.assertEqual(u_events[0].sig_status, "N")
 
-    def test_adversarial_twenty_fault_canary_self_test_kills_all(self) -> None:
-        out = io.StringIO()
-        with redirect_stdout(out):
-            rc = garden_main(["gate-audit", "--self-test", "--json"])
-        self.assertEqual(rc, 0, msg=out.getvalue())
-        data = json.loads(out.getvalue())
-        self.assertEqual(data["verdict"], "PASS")
-        self.assertEqual(data["total"], 20)
-        self.assertEqual(data["killed"], 20)
-        out_md = io.StringIO()
-        with redirect_stdout(out_md):
-            rc_md = garden_main(["gate-audit", "--self-test", "--format", "markdown"])
-        self.assertEqual(rc_md, 0)
-        self.assertIn("20/20", out_md.getvalue())
+    def test_adversarial_twenty_six_fault_canary_self_test_kills_all_and_supports_markdown_out(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            md_out = pathlib.Path(tmp) / "selftest.md"
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = garden_main(["gate-audit", "--self-test", "--json", "--markdown-out", str(md_out)])
+            self.assertEqual(rc, 0, msg=out.getvalue())
+            data = json.loads(out.getvalue())
+            self.assertEqual(data["verdict"], "PASS")
+            self.assertEqual(data["total"], 26)
+            self.assertEqual(data["killed"], 26)
+            self.assertTrue(md_out.is_file())
+            self.assertIn("26/26", md_out.read_text(encoding="utf-8"))
+
+            live_md = pathlib.Path(tmp) / "live.md"
+            out_live = io.StringIO()
+            with redirect_stdout(out_live):
+                rc_live = garden_main(
+                    [
+                        "gate-audit",
+                        "--garden-dir",
+                        str(REPO_ROOT),
+                        "--from-snapshot",
+                        str(REPO_ROOT / "snapshots" / "baseline.json"),
+                        "--json",
+                        "--markdown-out",
+                        str(live_md),
+                    ]
+                )
+            self.assertEqual(rc_live, 0, msg=out_live.getvalue())
+            self.assertTrue(live_md.is_file())
+            self.assertIn("12/12", live_md.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
