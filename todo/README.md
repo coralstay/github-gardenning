@@ -20,10 +20,11 @@ updated_date: '2026-12-12'
   3. 정식 요구사항 명세(EARS/RTM)가 필요한 규모로 커지면 대상 저장소의 `backlog/drafts/` 또는 `requirements-engineering` 템플릿으로 승격합니다.
 
 <!-- AUTO:BEGIN TODO_INDEX -->
-> 총 **`2건`** (진행 대기 `open 2건` · 완료 `0건`)
+> 총 **`3건`** (진행 대기 `open 3건` · 완료 `0건`)
 
 | ID | 상태 | 우선순위 | 담당 | 대상 저장소 | 제목 |
 | :---: | :---: | :---: | :---: | :--- | :--- |
 | [`TODO-001`](./001-ebpf-pillar-c-snapshot.md) | `open` | `high` | `antigravity` | `dev-tools/ebpf-wire-to-code-tracer` | 기둥 C eBPF 런타임 스냅샷(krayctl) 연동 |
 | [`TODO-002`](./002-hypothesis-shrinking-and-b-hook.md) | `open` | `medium` | `antigravity+claude` | `coralstay-software-factory/components/claude-code-agile-hooks` | Hypothesis 슈링킹 실증 및 기둥 B 물리 차단률(B_hook) 활성화 |
+| [`TODO-003`](./003-metrics-design-3x3-alpha-khorikov-dora.md) | `open` | `high` | `antigravity` | `github-gardenning` | 3×3+α(코드 성숙도)·코리코프·DORA 지표 체계 설계 및 실험 검증 |
 <!-- AUTO:END TODO_INDEX -->

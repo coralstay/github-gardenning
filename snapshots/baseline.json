@@ -237,7 +237,11 @@
     "root_living_docs": [
       [
         "README.md",
-        170
+        175
+      ],
+      [
+        "METRICS_DESIGN.md",
+        108
       ],
       [
         "PROJECT_LIMITS_AND_IDEAS.md",
@@ -286,6 +290,15 @@
         "status": "open",
         "target_repo": "coralstay-software-factory/components/claude-code-agile-hooks",
         "title": "Hypothesis 슈링킹 실증 및 기둥 B 물리 차단률(B_hook) 활성화"
+      },
+      {
+        "item_id": "TODO-003",
+        "owner": "antigravity",
+        "priority": "high",
+        "rel_path": "todo/003-metrics-design-3x3-alpha-khorikov-dora.md",
+        "status": "open",
+        "target_repo": "github-gardenning",
+        "title": "3×3+α(코드 성숙도)·코리코프·DORA 지표 체계 설계 및 실험 검증"
       }
     ],
     "tools_external_count": 39,
@@ -556,6 +569,15 @@
         "scope": "global"
       },
       {
+        "cell_id": "⑤",
+        "cell_label": "설계 분기점 대기실 (핵심 실험)",
+        "frequency_band": "medium",
+        "is_warning": false,
+        "quality_status": "watch",
+        "repo_name": "ebpf-wire-to-code-tracer",
+        "scope": "pipeline"
+      },
+      {
         "cell_id": "②",
         "cell_label": "전역 진화 (계획적 개편)",
         "frequency_band": "medium",
@@ -574,13 +596,13 @@
         "scope": "global"
       },
       {
-        "cell_id": "⑤",
-        "cell_label": "설계 분기점 대기실 (핵심 실험)",
+        "cell_id": "②",
+        "cell_label": "전역 진화 (계획적 개편)",
         "frequency_band": "medium",
         "is_warning": false,
         "quality_status": "watch",
-        "repo_name": "ebpf-wire-to-code-tracer",
-        "scope": "pipeline"
+        "repo_name": "requirements-engineering",
+        "scope": "global"
       },
       {
         "cell_id": "②",
@@ -592,13 +614,13 @@
         "scope": "global"
       },
       {
-        "cell_id": "②",
-        "cell_label": "전역 진화 (계획적 개편)",
+        "cell_id": "⑧",
+        "cell_label": "저장소 마일스톤 (기능·실험 단위)",
         "frequency_band": "medium",
         "is_warning": false,
-        "quality_status": "watch",
-        "repo_name": "requirements-engineering",
-        "scope": "global"
+        "quality_status": "healthy",
+        "repo_name": "omnivim",
+        "scope": "vertical"
       },
       {
         "cell_id": "⑧",
@@ -606,7 +628,7 @@
         "frequency_band": "medium",
         "is_warning": false,
         "quality_status": "healthy",
-        "repo_name": "omnivim",
+        "repo_name": "handcrafted-python",
         "scope": "vertical"
       },
       {
@@ -652,15 +674,6 @@
         "is_warning": false,
         "quality_status": "healthy",
         "repo_name": "coding-style-refactoring-principles",
-        "scope": "vertical"
-      },
-      {
-        "cell_id": "⑦",
-        "cell_label": "성숙 · 보관 (안정)",
-        "frequency_band": "slow",
-        "is_warning": false,
-        "quality_status": "healthy",
-        "repo_name": "handcrafted-python",
         "scope": "vertical"
       },
       {
@@ -934,7 +947,7 @@
       "traced_requests": 0,
       "verdict_fault_rate_pct": null
     },
-    "generated_at": "2026-12-12 14:18 +0900",
+    "generated_at": "2026-12-12 16:37 +0900",
     "hook_metrics": {
       "config_watch_records": 98,
       "context_hogs_records": 1616,
@@ -991,18 +1004,18 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 61,
-        "commits_short": 60,
+        "commits_long": 62,
+        "commits_short": 61,
         "fix_long": 8,
         "last_commit_date": "2026-12-12",
         "name": "github-gardenning",
         "process_long": 0,
         "process_overhead_pct": 0.0,
-        "quality_fix_pct": 13.1,
+        "quality_fix_pct": 12.9,
         "scope": "global",
-        "total_commits": 61,
-        "work_long": 61,
-        "work_short": 60
+        "total_commits": 62,
+        "work_long": 62,
+        "work_short": 61
       },
       {
         "active_dates_long": [
@@ -1037,7 +1050,7 @@
           "2026-12-11"
         ],
         "commits_long": 52,
-        "commits_short": 43,
+        "commits_short": 42,
         "fix_long": 0,
         "last_commit_date": "2026-12-11",
         "name": "central-docs",
@@ -1047,7 +1060,7 @@
         "scope": "global",
         "total_commits": 52,
         "work_long": 52,
-        "work_short": 43
+        "work_short": 42
       },
       {
         "active_dates_long": [
@@ -1218,6 +1231,25 @@
       {
         "active_dates_long": [
           "2026-12-10",
+          "2026-12-11",
+          "2026-12-12"
+        ],
+        "commits_long": 10,
+        "commits_short": 10,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-12",
+        "name": "ebpf-wire-to-code-tracer",
+        "process_long": 4,
+        "process_overhead_pct": 40.0,
+        "quality_fix_pct": 16.7,
+        "scope": "pipeline",
+        "total_commits": 18,
+        "work_long": 6,
+        "work_short": 6
+      },
+      {
+        "active_dates_long": [
+          "2026-12-10",
           "2026-12-11"
         ],
         "commits_long": 6,
@@ -1257,18 +1289,18 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 9,
-        "commits_short": 9,
+        "commits_long": 6,
+        "commits_short": 6,
         "fix_long": 1,
         "last_commit_date": "2026-12-12",
-        "name": "ebpf-wire-to-code-tracer",
-        "process_long": 4,
-        "process_overhead_pct": 44.4,
-        "quality_fix_pct": 20.0,
-        "scope": "pipeline",
-        "total_commits": 17,
-        "work_long": 5,
-        "work_short": 5
+        "name": "requirements-engineering",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 16.7,
+        "scope": "global",
+        "total_commits": 6,
+        "work_long": 6,
+        "work_short": 6
       },
       {
         "active_dates_long": [
@@ -1283,24 +1315,6 @@
         "process_long": 0,
         "process_overhead_pct": 0.0,
         "quality_fix_pct": 0.0,
-        "scope": "global",
-        "total_commits": 5,
-        "work_long": 5,
-        "work_short": 5
-      },
-      {
-        "active_dates_long": [
-          "2026-12-10",
-          "2026-12-11"
-        ],
-        "commits_long": 5,
-        "commits_short": 5,
-        "fix_long": 1,
-        "last_commit_date": "2026-12-11",
-        "name": "requirements-engineering",
-        "process_long": 0,
-        "process_overhead_pct": 0.0,
-        "quality_fix_pct": 20.0,
         "scope": "global",
         "total_commits": 5,
         "work_long": 5,
@@ -1325,6 +1339,28 @@
         "total_commits": 15,
         "work_long": 9,
         "work_short": 4
+      },
+      {
+        "active_dates_long": [
+          "2026-11-18",
+          "2026-11-26",
+          "2026-11-30",
+          "2026-12-04",
+          "2026-12-11",
+          "2026-12-12"
+        ],
+        "commits_long": 11,
+        "commits_short": 3,
+        "fix_long": 1,
+        "last_commit_date": "2026-12-12",
+        "name": "handcrafted-python",
+        "process_long": 0,
+        "process_overhead_pct": 0.0,
+        "quality_fix_pct": 9.1,
+        "scope": "vertical",
+        "total_commits": 15,
+        "work_long": 11,
+        "work_short": 3
       },
       {
         "active_dates_long": [
@@ -1399,17 +1435,17 @@
           "2026-12-09",
           "2026-12-11"
         ],
-        "commits_long": 123,
+        "commits_long": 105,
         "commits_short": 4,
         "fix_long": 1,
         "last_commit_date": "2026-12-11",
         "name": "source-header",
-        "process_long": 101,
-        "process_overhead_pct": 82.1,
-        "quality_fix_pct": 4.5,
+        "process_long": 92,
+        "process_overhead_pct": 87.6,
+        "quality_fix_pct": 7.7,
         "scope": "global",
         "total_commits": 244,
-        "work_long": 22,
+        "work_long": 13,
         "work_short": 2
       },
       {
@@ -1427,27 +1463,6 @@
         "name": "coding-style-refactoring-principles",
         "process_long": 3,
         "process_overhead_pct": 23.1,
-        "quality_fix_pct": 10.0,
-        "scope": "vertical",
-        "total_commits": 14,
-        "work_long": 10,
-        "work_short": 2
-      },
-      {
-        "active_dates_long": [
-          "2026-11-18",
-          "2026-11-26",
-          "2026-11-30",
-          "2026-12-04",
-          "2026-12-11"
-        ],
-        "commits_long": 10,
-        "commits_short": 2,
-        "fix_long": 1,
-        "last_commit_date": "2026-12-11",
-        "name": "handcrafted-python",
-        "process_long": 0,
-        "process_overhead_pct": 0.0,
         "quality_fix_pct": 10.0,
         "scope": "vertical",
         "total_commits": 14,

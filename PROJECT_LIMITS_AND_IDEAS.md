@@ -171,17 +171,17 @@ C_{\text{verified}} = \frac{\text{유효 토큰 또는 비용 (USD)}}{\text{검�
 > ```
 
 <!-- AUTO:BEGIN METRICS_SNAPSHOT -->
-#### 3대 에이전틱 관측 실측 스냅샷 (`2026-12-12 14:18 +0900`)
+#### 3대 에이전틱 관측 실측 스냅샷 (`2026-12-12 16:37 +0900`)
 
-> 저장소 `30개` · 최근 `30일` 총 커밋 `969건` (절차 메타 `532건` `54.9%` + 실질 작업 `437건`, `fix:`/`revert` `40건` · 전역 `Q_fix=9.2%`)
+> 저장소 `30개` · 최근 `30일` 총 커밋 `955건` (절차 메타 `523건` `54.8%` + 실질 작업 `432건`, `fix:`/`revert` `40건` · 전역 `Q_fix=9.3%`)
 
 ##### 기둥 A — `git log` 실질 변경 빈도 · 절차 비중 · 질 지표 (`3×3`)
 
 | 저장소 | 7d | `W7` | 30d | `W30` | `O_proc%` | `Fix` | `Q_fix%` | `3×3` 셀 | 질 판정 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `github-gardenning` | 60 | **60** | 61 | 61 | `0.0%` | 8 | `13.1%` | `③` ⚠️ | `healthy` |
+| `github-gardenning` | 61 | **61** | 62 | 62 | `0.0%` | 8 | `12.9%` | `③` ⚠️ | `healthy` |
 | `coralstay` | 46 | **46** | 49 | 48 | `2.0%` | 0 | `0.0%` | `③` ⚠️ | `healthy` |
-| `central-docs` | 43 | **43** | 52 | 52 | `0.0%` | 0 | `0.0%` | `③` ⚠️ | `healthy` |
+| `central-docs` | 42 | **42** | 52 | 52 | `0.0%` | 0 | `0.0%` | `③` ⚠️ | `healthy` |
 | `dev-toolchain` | 28 | **16** | 107 | 36 | `66.4%` | 1 | `2.8%` | `③` ⚠️ | `healthy` |
 | `doctree` | 10 | **10** | 15 | 14 | `6.7%` | 1 | `7.1%` | `⑤` | `healthy` |
 | `react-next-spring-postgresql-terraform-aws` | 32 | **9** | 76 | 21 | `72.4%` | 7 | `33.3%` | `⑧` | `rework_alert` |
@@ -189,18 +189,18 @@ C_{\text{verified}} = \frac{\text{유효 토큰 또는 비용 (USD)}}{\text{검�
 | `freeride` | 9 | **9** | 16 | 15 | `6.2%` | 2 | `13.3%` | `⑤` | `healthy` |
 | `claude-code-agile-hooks` | 73 | **6** | 147 | 24 | `83.7%` | 3 | `12.5%` | `⑤` | `healthy` |
 | `upkeep` | 18 | **6** | 77 | 16 | `79.2%` | 1 | `6.2%` | `②` | `healthy` |
+| `ebpf-wire-to-code-tracer` | 10 | **6** | 10 | 6 | `40.0%` | 1 | `16.7%` | `⑤` | `watch` |
 | `engineering-baselines` | 6 | **6** | 6 | 6 | `0.0%` | 1 | `16.7%` | `②` | `watch` |
 | `engineering-standards` | 6 | **6** | 6 | 6 | `0.0%` | 0 | `0.0%` | `②` | `healthy` |
-| `ebpf-wire-to-code-tracer` | 9 | **5** | 9 | 5 | `44.4%` | 1 | `20.0%` | `⑤` | `watch` |
+| `requirements-engineering` | 6 | **6** | 6 | 6 | `0.0%` | 1 | `16.7%` | `②` | `watch` |
 | `bin` | 5 | **5** | 5 | 5 | `0.0%` | 0 | `0.0%` | `②` | `healthy` |
-| `requirements-engineering` | 5 | **5** | 5 | 5 | `0.0%` | 1 | `20.0%` | `②` | `watch` |
 | `omnivim` | 4 | **4** | 10 | 9 | `10.0%` | 1 | `11.1%` | `⑧` | `healthy` |
+| `handcrafted-python` | 3 | **3** | 11 | 11 | `0.0%` | 1 | `9.1%` | `⑧` | `healthy` |
 | `databases` | 3 | **3** | 12 | 10 | `16.7%` | 2 | `20.0%` | `⑧` | `watch` |
 | `handcrafted-cpp` | 3 | **3** | 13 | 10 | `23.1%` | 2 | `20.0%` | `⑧` | `watch` |
 | `media-orchestrator` | 3 | **3** | 3 | 3 | `0.0%` | 0 | `0.0%` | `⑧` | `low_sample` |
-| `source-header` | 4 | **2** | 123 | 22 | `82.1%` | 1 | `4.5%` | `①` | `healthy` |
+| `source-header` | 4 | **2** | 105 | 13 | `87.6%` | 1 | `7.7%` | `①` | `healthy` |
 | `coding-style-refactoring-principles` | 2 | **2** | 13 | 10 | `23.1%` | 1 | `10.0%` | `⑦` | `healthy` |
-| `handcrafted-python` | 2 | **2** | 10 | 10 | `0.0%` | 1 | `10.0%` | `⑦` | `healthy` |
 | `cloud-devops` | 2 | **2** | 7 | 6 | `14.3%` | 1 | `16.7%` | `⑦` | `watch` |
 | `networking` | 2 | **2** | 2 | 2 | `0.0%` | 1 | `50.0%` | `⑦` | `low_sample` |
 | `software-architecture` | 2 | **2** | 2 | 2 | `0.0%` | 1 | `50.0%` | `⑦` | `low_sample` |
