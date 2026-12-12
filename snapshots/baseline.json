@@ -249,7 +249,7 @@
       ],
       [
         "GITHUB_PROFILE_README.md",
-        514
+        516
       ],
       [
         "CLAUDE_HANDOFF.md",
@@ -947,14 +947,14 @@
       "traced_requests": 0,
       "verdict_fault_rate_pct": null
     },
-    "generated_at": "2026-12-12 16:37 +0900",
+    "generated_at": "2026-12-12 17:53 +0900",
     "hook_metrics": {
       "config_watch_records": 98,
       "context_hogs_records": 1616,
       "date_end": "2026-12-11",
       "date_start": "2026-09-10",
       "dead_end_records": 4,
-      "dead_rules_records": 3258,
+      "dead_rules_records": 3263,
       "draft_promotion_rate_pct": 72.38,
       "drafts_created": 181,
       "drafts_promoted": 131,
@@ -1004,18 +1004,18 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 62,
-        "commits_short": 61,
+        "commits_long": 63,
+        "commits_short": 62,
         "fix_long": 8,
         "last_commit_date": "2026-12-12",
         "name": "github-gardenning",
         "process_long": 0,
         "process_overhead_pct": 0.0,
-        "quality_fix_pct": 12.9,
+        "quality_fix_pct": 12.7,
         "scope": "global",
-        "total_commits": 62,
-        "work_long": 62,
-        "work_short": 61
+        "total_commits": 63,
+        "work_long": 63,
+        "work_short": 62
       },
       {
         "active_dates_long": [
@@ -1023,20 +1023,21 @@
           "2026-12-04",
           "2026-12-08",
           "2026-12-10",
-          "2026-12-11"
+          "2026-12-11",
+          "2026-12-12"
         ],
-        "commits_long": 49,
-        "commits_short": 46,
+        "commits_long": 50,
+        "commits_short": 47,
         "fix_long": 0,
-        "last_commit_date": "2026-12-11",
+        "last_commit_date": "2026-12-12",
         "name": "coralstay",
         "process_long": 1,
         "process_overhead_pct": 2.0,
         "quality_fix_pct": 0.0,
         "scope": "global",
-        "total_commits": 50,
-        "work_long": 48,
-        "work_short": 46
+        "total_commits": 51,
+        "work_long": 49,
+        "work_short": 47
       },
       {
         "active_dates_long": [
