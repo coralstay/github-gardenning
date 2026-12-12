@@ -249,7 +249,7 @@
       ],
       [
         "GITHUB_PROFILE_README.md",
-        516
+        518
       ],
       [
         "CLAUDE_HANDOFF.md",
@@ -298,7 +298,7 @@
         "rel_path": "todo/003-metrics-design-3x3-alpha-khorikov-dora.md",
         "status": "open",
         "target_repo": "github-gardenning",
-        "title": "3×3+C(미정 상수 C 탐색)·코리코프·DORA 지표 설계 메모 유지"
+        "title": "3×3+C(상수 C 탐색)·코리코프·DORA 더 나은 SW 지표 실험 메모 유지"
       }
     ],
     "tools_external_count": 39,
@@ -672,7 +672,7 @@
         "cell_label": "성숙 · 보관 (안정)",
         "frequency_band": "slow",
         "is_warning": false,
-        "quality_status": "healthy",
+        "quality_status": "watch",
         "repo_name": "coding-style-refactoring-principles",
         "scope": "vertical"
       },
@@ -947,7 +947,7 @@
       "traced_requests": 0,
       "verdict_fault_rate_pct": null
     },
-    "generated_at": "2026-12-12 19:59 +0900",
+    "generated_at": "2026-12-12 20:19 +0900",
     "hook_metrics": {
       "config_watch_records": 98,
       "context_hogs_records": 1616,
@@ -1004,18 +1004,18 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 67,
-        "commits_short": 66,
+        "commits_long": 68,
+        "commits_short": 67,
         "fix_long": 8,
         "last_commit_date": "2026-12-12",
         "name": "github-gardenning",
         "process_long": 0,
         "process_overhead_pct": 0.0,
-        "quality_fix_pct": 11.9,
+        "quality_fix_pct": 11.8,
         "scope": "global",
-        "total_commits": 67,
-        "work_long": 67,
-        "work_short": 66
+        "total_commits": 68,
+        "work_long": 68,
+        "work_short": 67
       },
       {
         "active_dates_long": [
@@ -1026,8 +1026,8 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 50,
-        "commits_short": 47,
+        "commits_long": 51,
+        "commits_short": 48,
         "fix_long": 0,
         "last_commit_date": "2026-12-12",
         "name": "coralstay",
@@ -1035,9 +1035,9 @@
         "process_overhead_pct": 2.0,
         "quality_fix_pct": 0.0,
         "scope": "global",
-        "total_commits": 51,
-        "work_long": 49,
-        "work_short": 47
+        "total_commits": 52,
+        "work_long": 50,
+        "work_short": 48
       },
       {
         "active_dates_long": [
@@ -1456,17 +1456,17 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 12,
+        "commits_long": 9,
         "commits_short": 2,
         "fix_long": 1,
         "last_commit_date": "2026-12-12",
         "name": "coding-style-refactoring-principles",
         "process_long": 3,
-        "process_overhead_pct": 25.0,
-        "quality_fix_pct": 11.1,
+        "process_overhead_pct": 33.3,
+        "quality_fix_pct": 16.7,
         "scope": "vertical",
         "total_commits": 14,
-        "work_long": 9,
+        "work_long": 6,
         "work_short": 2
       },
       {

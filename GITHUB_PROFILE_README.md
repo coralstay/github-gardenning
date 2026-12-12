@@ -17,7 +17,9 @@
 
 > **To-do:** 우선순위 기준([`P0 · P1 · P2` 판정 기준표](https://github.com/coralstay/requirements-engineering/blob/main/docs/01-p1-lifecycle-gore-prioritization-and-traceability.md#3-우선순위-결정-p0--p1--p2-triage--정량-산정--wiegers--beatty-2013)) · 통합 할 일·분기점·한계 Record([`PROJECT_LIMITS_AND_IDEAS.md`](https://github.com/coralstay/github-gardenning/blob/main/PROJECT_LIMITS_AND_IDEAS.md) — `3×3` 매트릭스 · `git log`/훅/`eBPF` 지표·계산식 · 횡단·종단 관심사) *(저장소별 `backlog/drafts/` 11종 · Record 앵커 19종 링크는 아래 카탈로그 참조)*
 >
-> **지표 설계 (진행 중):** 1인 + 멀티 AI 에이전트 환경에서 거짓 없는 신호를 줄 공학 지표 체계(`3×3 + α` 코드 성숙도 후보 · 코리코프 `V_test` · DORA · 훅/`eBPF`)를 단일 총점으로 뭉개지 않고 다축으로 설계·실험 중입니다 ([`METRICS_DESIGN.md`](https://github.com/coralstay/github-gardenning/blob/main/METRICS_DESIGN.md)).
+> **문서 정리 (우선):** `central-docs`와 각 저장소에 형식이 제각각 쌓인 마크다운 문서의 종류와 포맷 기준을 먼저 정하고 정리 중입니다.
+>
+> **지표 설계 (진행 중):** 1인 + 멀티 AI 에이전트 환경에서 거짓 없는 신호를 줄 공학 지표 체계(`3×3 + C` 미정 상수 `C` 탐색 · 코리코프 `V_test` · DORA · 훅/`eBPF`)를 단일 총점으로 뭉개지 않고 다축으로 설계·실험 중입니다 ([`METRICS_DESIGN.md`](https://github.com/coralstay/github-gardenning/blob/main/METRICS_DESIGN.md)).
 
 이 공간의 30개 저장소는 대학 시절 만들던 **발화 의도 추론 시스템(당시 앞단 STT는 완성하지 못함)** 에서 품었던 질문—*“사람의 자연어 발화 속 의도를 어떻게 놓치지 않고 시스템 동작으로 옮길 것인가”*—의 연장선에 있습니다.
 
