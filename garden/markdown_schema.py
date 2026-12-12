@@ -48,6 +48,7 @@ ALL_DOC_TYPES: tuple[str, ...] = (
 LIVING_DOC_PATHS: frozenset[str] = frozenset(
     {
         "README.md",
+        "METRICS_DESIGN.md",
         "PROJECT_LIMITS_AND_IDEAS.md",
         "CLAUDE_HANDOFF.md",
         "TECH_STACK_CATALOG.md",

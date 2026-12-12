@@ -27,7 +27,8 @@ END_RE = re.compile(r"^\s*<!--\s*AUTO:END\s+([A-Z0-9_:-]+)\s*-->\s*$")
 _FENCE_OPEN_RE = re.compile(r"^[ \t>]*(`{3,}|~{3,})(.*)$")
 
 LIVING_DOC_ROLES: dict[str, str] = {
-    "README.md": "운영 헌장 · 통합 인덱스 · 자동 동기화 게이트 안내",
+    "README.md": "운영 헌장 · 통합 인덱스 · 지표 설계 실험실 안내 · 자동 동기화 게이트",
+    "METRICS_DESIGN.md": "지표 설계 실험실 1장 설계서 — `3×3 + α`(코드 성숙도 등) · 코리코프 · DORA · SPACE 실험 및 미결 분기점",
     "PROJECT_LIMITS_AND_IDEAS.md": "30개 저장소 통합 할 일 · 아키텍처 분기점 · 3×3 매트릭스 · 실측 Record (SSOT)",
     "GITHUB_PROFILE_README.md": "`github.com/coralstay` 프로필 대문 미러 원고",
     "CLAUDE_HANDOFF.md": "`owner: claude` / `claude-other` 저장소 인계서 및 커밋 기준 상태 표",

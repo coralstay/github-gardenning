@@ -66,6 +66,7 @@ def resolve_managed_files(garden_dir: pathlib.Path) -> tuple[str, ...]:
 
 LIVE_LINT_FILES: tuple[str, ...] = (
     "README.md",
+    "METRICS_DESIGN.md",
     "PROJECT_LIMITS_AND_IDEAS.md",
     "GITHUB_PROFILE_README.md",
     "CLAUDE_HANDOFF.md",

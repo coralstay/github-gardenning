@@ -1,21 +1,25 @@
 # github-gardenning
 
-형제 디렉터리인 `~/githubs` 아래의 저장소들을 <strong>읽기 전용(Read-Only)</strong>으로 탐구·분석하며 나눈 아키텍처 논의, 설계 아이디어, 경계면 분석, 트레이드오프 회고, **`3×3` 운영 매트릭스·3대 관측 지표·중앙 아카이브(`~/central-docs/MANIFEST.json`) 통합 집계**, 전체 지도 스냅샷, 그리고 시각화 산출물을 기록·축적하는 전용 공간입니다.
+형제 디렉터리인 `~/githubs` 아래의 저장소들을 <strong>읽기 전용(Read-Only)</strong>으로 탐구·분석하며, **1인 + 멀티 AI 에이전트 + 30개 저장소 환경에 맞는 공학 지표 체계를 설계·실험하는 전용 가드닝 저장소**입니다. 현재 **`3×3` 운영 매트릭스 + α(코드 성숙도 후보) · 코리코프(Khorikov) 테스트 가치 공식 · DORA · 에이전트 훅/eBPF 관측 지표**의 조합과 적용 경계를 실험 중이며, 아키텍처 사유·중앙 아카이브(`~/central-docs/MANIFEST.json`) 통합 집계·전체 지도 스냅샷·시각화 산출물을 함께 축적합니다.
 
-> 코드를 직접 고치는 작업장이 아니라, 여러 저장소를 한 발 떨어져 조망하며 구조적 통찰·정량 관측·개선 명세를 다듬어 두는 **설계·사유·관측 기록실**입니다.
+> **지표 설계 실험실 (Work in Progress)**: 코드를 직접 고치는 작업장이 아니라, 여러 저장소를 한 발 떨어져 조망하며 **"어떤 지표를 남기고, 어떻게 결합하고, 무엇을 버릴지"** 를 실험·반증하고 개선 명세를 다듬는 **지표 설계·사유·관측 기록실**입니다.
+> - **지표 설계 1장 요약서**: [`METRICS_DESIGN.md`](./METRICS_DESIGN.md) — `3×3 + α`(코드 성숙도 등) · 코리코프 · DORA · SPACE 현재 설계 지도, 결합 가설, 미결 질문 6선
+> - **진행 중인 실험·할 일 큐**: [`todo/README.md`](./todo/README.md) — [`TODO-003`](./todo/003-metrics-design-3x3-alpha-khorikov-dora.md) (`3×3+α`·코리코프·DORA 설계 검증) · [`TODO-001`](./todo/001-ebpf-pillar-c-snapshot.md) (기둥 C eBPF) · [`TODO-002`](./todo/002-hypothesis-shrinking-and-b-hook.md) (Hypothesis · 기둥 B `B_hook`)
 
 ---
 
 ## 1. 목적 및 운영 원칙
 
-1. **`~/githubs`와 `~/central-docs`는 항상 읽기 전용(Read-Only)으로 유지한다.**
+1. **지표 설계 실험실로서 가설·실측·미결을 정직하게 구분한다.**
+   - **`3×3 + α`(현재 `+ α` 후보: 코드 성숙도) · 코리코프 `V_test` · DORA · SPACE · 토큰 효율** 등 지표 체계 전반을 실험 중이며, 확정된 실측과 아직 답을 모르는 열린 질문은 1장 설계서 [`METRICS_DESIGN.md`](./METRICS_DESIGN.md)와 [`todo/`](./todo/README.md)에서 투명하게 추적합니다.
+2. **`~/githubs`와 `~/central-docs`는 항상 읽기 전용(Read-Only)으로 유지한다.**
    - 이 공간에서 진행하는 모든 대화·분석·자동 수집(`metrics`, `garden`)은 `~/githubs`와 `~/central-docs` 내부의 코드, 설정, Git 상태(브랜치·인덱스·워킹 트리), 캐시를 일절 수정하지 않습니다.
    - 수정 제안이나 패치 초안이 나오더라도 `~/githubs`에 직접 적용하지 않고, 이 디렉터리의 마크다운 문서 안에 명세 형태로만 기록하거나 담당 규칙에 따라 `backlog/drafts/` 초안으로 인계합니다.
-2. **사실 구간과 해석 구간을 분리해 결정론적으로 갱신한다.**
+3. **사실 구간과 해석 구간을 분리해 결정론적으로 갱신한다.**
    - [metrics/](./metrics/)(`git log` · `~/.claude/hooks-logs/` · 선택적 `eBPF` · `~/central-docs/MANIFEST.json`)와 [garden/](./garden/)이 `<!-- AUTO:BEGIN ... -->` ~ `<!-- AUTO:END ... -->` 마커 구간만 멱등 갱신하고, 마커 바깥의 수기 서술(ADR·트레이드오프·해석)은 바이트 단위로 보존합니다.
-3. **근거 중심(Evidence-First)으로 기록한다.**
+4. **근거 중심(Evidence-First)으로 기록한다.**
    - 분석과 주장은 실제 파일 경로·라인 번호, Git 이력, `~/central-docs/MANIFEST.json`, 또는 실측 CLI 출력 등 재현 가능한 근거와 함께 남깁니다.
-4. **중앙 문서 수집기와 연동되는 구조를 유지한다.**
+5. **중앙 문서 수집기와 연동되는 구조를 유지한다.**
    - [`central-docs-collector`](https://github.com/coralstay/central-docs-collector) 실행 시 형제 폴더인 `~/github-gardenning`의 마크다운 문서도 함께 스캔되어 `~/central-docs`에 `github-gardenning` 접두사로 수집됩니다.
 
 ---
@@ -105,7 +109,7 @@
 
 ### 파일 네이밍
 - **분석·사유·결정 마크다운 (9종 스키마 강제)**: `garden new <decision|note|prompt|retrospective|runbook|todo|reference> <slug>`로 표준 프론트매터·필수 섹션 생성 (`2026-12-12` 이전 노트 6편·`maps/`·`prompt-methods/`는 `L1` 보존)
-- **상시 갱신 정본 (`AUTO` 마커 관리)**: [`README.md`](./README.md), [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md), [`CLAUDE_HANDOFF.md`](./CLAUDE_HANDOFF.md), [`TECH_STACK_CATALOG.md`](./TECH_STACK_CATALOG.md), [`todo/README.md`](./todo/README.md)
+- **상시 갱신 정본 (`living` · `AUTO` 마커 관리)**: [`README.md`](./README.md), [`METRICS_DESIGN.md`](./METRICS_DESIGN.md), [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md), [`CLAUDE_HANDOFF.md`](./CLAUDE_HANDOFF.md), [`TECH_STACK_CATALOG.md`](./TECH_STACK_CATALOG.md), [`todo/README.md`](./todo/README.md)
 - **운영 런북 · 기술 스택 카드 · 할 일 큐**: [`runbooks/ci-operations.md`](./runbooks/ci-operations.md) (`runbooks/<slug>.md`) · [`catalog/tech-stack/`](./TECH_STACK_CATALOG.md) (`doc_type: tech-stack` · CycloneDX `1.6` SBOM) · [`todo/`](./todo/README.md) (`todo/NNN-<slug>.md`)
 - **프로필 미러 원고 (`SHA-256` 일치 검증)**: [`GITHUB_PROFILE_README.md`](./GITHUB_PROFILE_README.md) ↔ `~/githubs/.github-profile/README.md`
 - **자동 생성 SVG 배지 (`badges.drift` 검증)**: [`badges/repos.svg`](./badges/repos.svg), [`badges/archive.svg`](./badges/archive.svg) *(수동 배지 `runtime.svg`·`languages.svg`는 고정)*
@@ -165,6 +169,6 @@ garden diff --base snapshots/baseline.json --fail-on-regression
 ```
 
 ### 세션 시작 체크리스트
-1. 이 [`README.md`](./README.md)와 [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md)를 먼저 읽어 중복 탐색을 피합니다.
+1. 이 [`README.md`](./README.md), 지표 설계 1장 요약서 [`METRICS_DESIGN.md`](./METRICS_DESIGN.md), 그리고 실측 원장 [`PROJECT_LIMITS_AND_IDEAS.md`](./PROJECT_LIMITS_AND_IDEAS.md)와 [`todo/README.md`](./todo/README.md)를 먼저 읽어 중복 탐색을 피합니다.
 2. `~/githubs` 및 `~/central-docs` 탐색 시 **읽기 전용 도구·명령만 사용**합니다(`upkeep/local/` 등 민감 파일과 `*.bak` 격리 파일은 열람하지 않음).
 3. 문서를 추가·수정한 뒤에는 `garden verify --with-linters`로 멱등성·게이트·회귀/프로퍼티 테스트·린트·CLI 계약을 일괄 통과시킨 뒤 `docs(sync):` 커밋으로 확정합니다.

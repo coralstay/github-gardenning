@@ -259,7 +259,7 @@ def build_repo_cli_parsers(garden_dir: pathlib.Path) -> dict[str, argparse.Argum
 def collect_doc_command_files(garden_dir: pathlib.Path) -> tuple[str, ...]:
     """Return sorted relative paths of operational docs whose shell blocks are contract-validated."""
     candidates: list[str] = []
-    for name in ("README.md", "PROJECT_LIMITS_AND_IDEAS.md", "TECH_STACK_CATALOG.md", "CLAUDE_HANDOFF.md"):
+    for name in ("README.md", "METRICS_DESIGN.md", "PROJECT_LIMITS_AND_IDEAS.md", "TECH_STACK_CATALOG.md", "CLAUDE_HANDOFF.md"):
         if (garden_dir / name).is_file():
             candidates.append(name)
     for sub in ("runbooks", "ref"):

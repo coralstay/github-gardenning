@@ -43,6 +43,7 @@ class TestMarkdownSchemaAndScaffolder(unittest.TestCase):
 
     def test_classify_all_nine_types_and_legacy_cutoff(self) -> None:
         self.assertEqual(classify_document("README.md"), "living")
+        self.assertEqual(classify_document("METRICS_DESIGN.md"), "living")
         self.assertEqual(classify_document("PROJECT_LIMITS_AND_IDEAS.md"), "living")
         self.assertEqual(classify_document("CLAUDE_HANDOFF.md"), "living")
         self.assertEqual(classify_document("todo/README.md"), "living")

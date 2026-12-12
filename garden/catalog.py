@@ -592,6 +592,7 @@ def collect_garden_catalog(
 
     living_names = (
         "README.md",
+        "METRICS_DESIGN.md",
         "PROJECT_LIMITS_AND_IDEAS.md",
         "GITHUB_PROFILE_README.md",
         "CLAUDE_HANDOFF.md",

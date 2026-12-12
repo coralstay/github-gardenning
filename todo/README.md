@@ -12,7 +12,8 @@ updated_date: '2026-12-12'
 
 > **분리 원칙**: 요구사항 공학 표준·도구(`~/githubs/dev-tools/requirements-engineering`)나 소프트웨어 팩토리 구현 백로그(`Backlog.md`)와 섞지 않고, `github-gardenning` 자체의 후속 관측·연동·품질 과제를 가벼운 마크다운 카드로 관리합니다.
 
-- 상위 인덱스: [`README.md`](../README.md) · 인계 목록: [`CLAUDE_HANDOFF.md`](../CLAUDE_HANDOFF.md) · 통합 지표: [`PROJECT_LIMITS_AND_IDEAS.md`](../PROJECT_LIMITS_AND_IDEAS.md)
+- 상위 인덱스: [`README.md`](../README.md) · **지표 설계서(1장)**: [`METRICS_DESIGN.md`](../METRICS_DESIGN.md) · 인계 목록: [`CLAUDE_HANDOFF.md`](../CLAUDE_HANDOFF.md) · 통합 실측 원장: [`PROJECT_LIMITS_AND_IDEAS.md`](../PROJECT_LIMITS_AND_IDEAS.md)
+- **핵심 실험 트랙**: 현재 이 큐의 최우선 과제는 [`METRICS_DESIGN.md`](../METRICS_DESIGN.md)에 정리된 **`3×3 + α`(현재 후보: 코드 성숙도) · 코리코프 `V_test` · DORA · SPACE** 지표 체계 설계 실험([`TODO-003`](./003-metrics-design-3x3-alpha-khorikov-dora.md))과 관측 기둥 B·C 연동([`TODO-001`](./001-ebpf-pillar-c-snapshot.md) · [`TODO-002`](./002-hypothesis-shrinking-and-b-hook.md))입니다.
 - **운영 규칙**:
   1. 새 항목은 `todo/NNN-<kebab-case-slug>.md`로 추가하고 상단 YAML 머리말(`id`, `title`, `status`, `priority`, `owner`, `target_repo`)과 `Why · How · Verify · Limit` 4절을 적습니다.
   2. `garden sync` 실행 시 아래 `AUTO:TODO_INDEX` 표가 자동 갱신되며, `garden check`가 `todo/*.md`의 깨진 상대 링크와 `/Users/` 하드코딩 경로를 자동 검사합니다.
