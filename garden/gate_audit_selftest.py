@@ -13,8 +13,8 @@
 #   Red-Team 우회 카나리아(6종: RT-G1/RT-G3/RT-G4/RT-G5/RT-E4/RT-FO) + Khorikov 4대 기둥 붕괴(2종: KH-ZERO/KH-TRIV) 총 28종 결함을 주입하고
 #   전 항목이 정상(PASS/HEALTHY)에서 결함(FAIL/BREACH/WATCH)으로 전이되는지 판정 → 출력: SelfTestReport(28/28 Kill, exit 0/1).
 # [확인] `garden gate-audit --self-test --json`, tests/test_gate_audit.py 및 CI fast-gate(3.9/3.14) 실행으로 확인.
-# [한계] 사전에 정의한 26종 결함 패턴의 탐지력을 검증하며, 미지의 신규 외부 API 스키마 변경은 원격 cron 장애 알림으로 보완한다.
-"""Adversarial 26-fault canary self-test proving gate-audit itself catches every G1-G12, E1-E8, and Red-Team bypass."""
+# [한계] 사전에 정의한 28종 결함 패턴의 탐지력을 검증하며, 미지의 신규 외부 API 스키마 변경은 원격 cron 장애 알림으로 보완한다.
+"""Adversarial 28-fault canary self-test proving gate-audit itself catches every G1-G12, E1-E8, Red-Team, and Khorikov bypass."""
 
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ class CanaryCaseResult:
 
 @dataclass(frozen=True)
 class SelfTestReport:
-    """Aggregated outcome of all 26 adversarial watch-the-watchmen canary checks."""
+    """Aggregated outcome of all 28 adversarial watch-the-watchmen canary checks."""
 
     schema_version: str
     verdict: str  # "PASS" | "FAIL"
@@ -562,7 +562,7 @@ def run_gate_audit_self_test() -> SelfTestReport:
 
 
 def render_self_test_markdown(report: SelfTestReport) -> str:
-    """Render 26-fault canary self-test report as concise Markdown."""
+    """Render 28-fault canary self-test report as concise Markdown."""
     lines = [
         f"# `garden gate-audit --self-test` (`{report.verdict}` · `{report.killed}/{report.total}` Killed)",
         "",

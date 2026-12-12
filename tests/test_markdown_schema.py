@@ -1,19 +1,19 @@
 # ---
 # title: test-markdown-schema
-# description: 9종 마크다운 문서 분류·YAML 프론트매터·필수 섹션·문법 위생 검증 및 garden new 생성기 테스트
+# description: 10종 마크다운 문서 분류·YAML 프론트매터·필수 섹션·문법 위생 검증 및 garden new 생성기 테스트
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
 # updated_date: '2026-12-12'
 # ---
-# [왜] 9종 마크다운 스키마(decision·note·prompt·retrospective·runbook·todo·reference·living·snapshot)가
+# [왜] 10종 마크다운 스키마(decision·note·prompt·retrospective·runbook·todo·reference·tech-stack·living·snapshot)가
 #   로컬 생성(garden new)과 로컬·CI 동일 검증기(lint.markdown_schema)에서 누락 없이 강제됨을 보장한다.
-# [동작] 입력: 7종 템플릿 생성 결과·의도적 위반 문서·실제 저장소 루트 → 처리: 분류·검증·CLI 서브프로세스 검증 →
+# [동작] 입력: 8종 템플릿 생성 결과·의도적 위반 문서·실제 저장소 루트 → 처리: 분류·검증·CLI 서브프로세스 검증 →
 #   출력: unittest PASS/FAIL.
 # [확인] python3 -m unittest tests.test_markdown_schema -v 및 Python 3.9 양쪽 실행 통과로 확인.
 # [한계] 외부 네트워크 링크나 원문 PDF 파일 내용은 검사하지 않는다.
-"""Unit and CLI tests for the 9-type Markdown taxonomy, schema validator, and garden new."""
+"""Unit and CLI tests for the 10-type Markdown taxonomy, schema validator, and garden new."""
 
 from __future__ import annotations
 
@@ -39,9 +39,9 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 class TestMarkdownSchemaAndScaffolder(unittest.TestCase):
-    """Verify 9-type Markdown classification, validation rules, and garden new CLI."""
+    """Verify 10-type Markdown classification, validation rules, and garden new CLI."""
 
-    def test_classify_all_nine_types_and_legacy_cutoff(self) -> None:
+    def test_classify_all_ten_types_and_legacy_cutoff(self) -> None:
         self.assertEqual(classify_document("README.md"), "living")
         self.assertEqual(classify_document("METRICS_DESIGN.md"), "living")
         self.assertEqual(classify_document("PROJECT_LIMITS_AND_IDEAS.md"), "living")
@@ -286,7 +286,7 @@ class TestMarkdownSchemaAndScaffolder(unittest.TestCase):
                 tdata = json.loads(out_t.getvalue())
                 self.assertEqual(tdata["path"], f"todo/{seq:03d}-task-{seq}.md")
 
-    def test_live_repository_markdown_passes_nine_type_schema(self) -> None:
+    def test_live_repository_markdown_passes_ten_type_schema(self) -> None:
         report = validate_repository_markdown(REPO_ROOT)
         self.assertGreaterEqual(len(report.checked_files), 9)
         self.assertGreaterEqual(len(report.skipped_legacy), 6)
@@ -295,6 +295,33 @@ class TestMarkdownSchemaAndScaffolder(unittest.TestCase):
             (),
             msg="\n".join(v.format_line() for v in report.violations),
         )
+
+    def test_live_docs_unify_record_terminology_without_legacy_wonjang(self) -> None:
+        """Guard against re-introducing the retired Korean term '원장' instead of 'Record' in live docs."""
+        live_paths: list[pathlib.Path] = [
+            REPO_ROOT / name
+            for name in (
+                "README.md",
+                "METRICS_DESIGN.md",
+                "PROJECT_LIMITS_AND_IDEAS.md",
+                "GITHUB_PROFILE_README.md",
+                "CLAUDE_HANDOFF.md",
+                "TECH_STACK_CATALOG.md",
+            )
+            if (REPO_ROOT / name).is_file()
+        ]
+        for sub in ("todo", "ref", "runbooks", "catalog/tech-stack"):
+            sdir = REPO_ROOT / sub
+            if sdir.is_dir():
+                live_paths.extend(
+                    p for p in sorted(sdir.glob("*.md")) if not p.name.lower().endswith(".bak")
+                )
+        offenders: list[str] = []
+        for path in live_paths:
+            for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                if "원장" in line:
+                    offenders.append(f"{path.relative_to(REPO_ROOT)}:{lineno}: {line.strip()}")
+        self.assertEqual(offenders, [], msg="Use standard term 'Record' instead of '원장':\n" + "\n".join(offenders))
 
 
 if __name__ == "__main__":

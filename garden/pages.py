@@ -96,40 +96,53 @@ def _atomic_write_utf8(path: pathlib.Path, content: str) -> None:
         raise
 
 
-def render_pages_index_html(
-    catalog: GardenCatalog,
-    snapshot: WorkspaceSnapshot,
-    *,
-    has_trace_dashboard: bool = False,
-) -> str:
-    """Render deterministic standalone HTML5 dashboard for GitHub Pages with strict CSP."""
+_PAGES_CSS = """    :root { color-scheme: light dark; --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #8b949e;
+      --border: #30363d; --accent: #58a6ff; --warn: #d29922; --alert: #f85149; }
+    @media (prefers-color-scheme: light) {
+      :root { --bg: #ffffff; --card: #f6f8fa; --fg: #1f2328; --muted: #656d76;
+        --border: #d0d7de; --accent: #0969da; --warn: #9a6700; --alert: #cf222e; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--fg); }
+    main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    h2 { margin: 28px 0 12px; font-size: 18px; }
+    .meta { color: var(--muted); font-size: 13px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .btn { display: inline-block; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--card); color: var(--accent); text-decoration: none; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+    .card h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; }
+    .card .val { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); }
+    th, td { border: 1px solid var(--border); padding: 10px; vertical-align: top; text-align: left; }
+    th { font-size: 13px; color: var(--muted); }
+    .cell.warn { border-color: var(--warn); }
+    .cell-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+    .count { color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip { font-size: 12px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border); }
+    .chip.alert { border-color: var(--alert); color: var(--alert); font-weight: 600; }
+    .muted { color: var(--muted); }
+    footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 12px; }"""
+
+
+def _render_matrix_rows_html(assignments: tuple[MatrixAssignment, ...]) -> str:
     by_cell: dict[str, list[MatrixAssignment]] = {cid: [] for cid in _CELL_TITLES}
-    for assign in snapshot.assignments:
+    for assign in assignments:
         by_cell.setdefault(assign.cell_id, []).append(assign)
 
-    tot_long = sum(m.commits_long for m in snapshot.repo_metrics)
-    tot_work = sum(m.work_long for m in snapshot.repo_metrics)
-    tot_fix = sum(m.fix_long for m in snapshot.repo_metrics)
-    qfix_pct = (100.0 * tot_fix / tot_work) if tot_work > 0 else 0.0
-    warns = sum(1 for a in snapshot.assignments if a.is_warning)
-
-    h = snapshot.hook_metrics
-    e = snapshot.ebpf_metrics
-    c = snapshot.central_docs
-
-    safe_badges = [rel for rel in catalog.badge_files if _SAFE_BADGE_REL_RE.match(rel)]
-    badge_imgs = "".join(
-        f'<img src="{_esc(rel)}" alt="{_esc(rel)}" height="20">'
-        for rel in safe_badges
-    )
-
-    matrix_rows_html: list[str] = []
+    rows: list[str] = []
     for scope_label, cell_ids in _MATRIX_ROWS:
         tds: list[str] = [f"<th>{_esc(scope_label)}</th>"]
         for cid in cell_ids:
             items = sorted(by_cell.get(cid, []), key=lambda a: a.repo_name)
-            is_warn = cid in ("③", "⑥")
-            cls = "cell warn" if (is_warn and items) else "cell"
+            cls = "cell warn" if (cid in ("③", "⑥") and items) else "cell"
             chips = "".join(
                 f'<span class="chip {"alert" if a.quality_status == "rework_alert" else ""}">'
                 f"{_esc(a.repo_name)}</span>"
@@ -141,26 +154,47 @@ def render_pages_index_html(
                 f'<span class="count">{len(items)}</span></div>'
                 f'<div class="chips">{chips}</div></td>'
             )
-        matrix_rows_html.append("<tr>" + "".join(tds) + "</tr>")
+        rows.append("<tr>" + "".join(tds) + "</tr>")
+    return "".join(rows)
 
+
+def _render_catalog_tables_html(catalog: GardenCatalog) -> tuple[str, str]:
     todo_rows = "".join(
         f"<tr><td><code>{_esc(t.item_id)}</code></td><td><code>{_esc(t.status)}</code></td>"
         f"<td><code>{_esc(t.priority)}</code></td><td>{_esc(t.title)}</td></tr>"
         for t in catalog.todo_items
     ) or '<tr><td colspan="4" class="muted">등록된 항목 없음</td></tr>'
-
     runbook_rows = "".join(
         f"<tr><td><code>{_esc(rb.rel_path)}</code></td><td><code>{_esc(rb.status)}</code></td>"
         f"<td><code>{_esc(rb.owner)}</code></td><td>{_esc(rb.title)}</td></tr>"
         for rb in catalog.runbooks
     ) or '<tr><td colspan="4" class="muted">등록된 런북 없음</td></tr>'
+    return todo_rows, runbook_rows
 
+
+def render_pages_index_html(
+    catalog: GardenCatalog,
+    snapshot: WorkspaceSnapshot,
+    *,
+    has_trace_dashboard: bool = False,
+) -> str:
+    """Render deterministic standalone HTML5 dashboard for GitHub Pages with strict CSP."""
+    tot_long = sum(m.commits_long for m in snapshot.repo_metrics)
+    tot_work = sum(m.work_long for m in snapshot.repo_metrics)
+    tot_fix = sum(m.fix_long for m in snapshot.repo_metrics)
+    qfix_pct = (100.0 * tot_fix / tot_work) if tot_work > 0 else 0.0
+    warns = sum(1 for a in snapshot.assignments if a.is_warning)
+
+    h, e, c = snapshot.hook_metrics, snapshot.ebpf_metrics, snapshot.central_docs
+    safe_badges = [rel for rel in catalog.badge_files if _SAFE_BADGE_REL_RE.match(rel)]
+    badge_imgs = "".join(f'<img src="{_esc(rel)}" alt="{_esc(rel)}" height="20">' for rel in safe_badges)
+    matrix_html = _render_matrix_rows_html(snapshot.assignments)
+    todo_rows, runbook_rows = _render_catalog_tables_html(catalog)
     trace_cta = (
         '<a class="btn" href="./trace_dashboard.html">eBPF 7-Layer Trace Dashboard &rarr;</a>'
         if has_trace_dashboard
         else ""
     )
-
     cd_summary = (
         f"{c.clean_files:,} docs · {c.extracted_prompt_count:,} prompts · {c.trajectory_session_count:,} sessions"
         if (c is not None and c.status in ("live", "warn"))
@@ -176,40 +210,7 @@ def render_pages_index_html(
   <meta name="garden-snapshot-at" content="{_esc(snapshot.generated_at)}">
   <title>coralstay · github-gardenning Observatory</title>
   <style>
-    :root {{ color-scheme: light dark; --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #8b949e;
-      --border: #30363d; --accent: #58a6ff; --warn: #d29922; --alert: #f85149; }}
-    @media (prefers-color-scheme: light) {{
-      :root {{ --bg: #ffffff; --card: #f6f8fa; --fg: #1f2328; --muted: #656d76;
-        --border: #d0d7de; --accent: #0969da; --warn: #9a6700; --alert: #cf222e; }}
-    }}
-    * {{ box-sizing: border-box; }}
-    body {{ margin: 0; font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg); color: var(--fg); }}
-    main {{ max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }}
-    header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
-      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; }}
-    h1 {{ margin: 0 0 6px; font-size: 24px; }}
-    h2 {{ margin: 28px 0 12px; font-size: 18px; }}
-    .meta {{ color: var(--muted); font-size: 13px; }}
-    .badges {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }}
-    .btn {{ display: inline-block; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--card); color: var(--accent); text-decoration: none; font-weight: 600; }}
-    .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }}
-    .card {{ background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }}
-    .card h3 {{ margin: 0 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; }}
-    .card .val {{ font-size: 20px; font-weight: 700; margin-bottom: 4px; }}
-    table {{ width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); }}
-    th, td {{ border: 1px solid var(--border); padding: 10px; vertical-align: top; text-align: left; }}
-    th {{ font-size: 13px; color: var(--muted); }}
-    .cell.warn {{ border-color: var(--warn); }}
-    .cell-head {{ display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 13px; }}
-    .count {{ color: var(--muted); }}
-    .chips {{ display: flex; flex-wrap: wrap; gap: 5px; }}
-    .chip {{ font-size: 12px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border); }}
-    .chip.alert {{ border-color: var(--alert); color: var(--alert); font-weight: 600; }}
-    .muted {{ color: var(--muted); }}
-    footer {{ margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--border);
-      color: var(--muted); font-size: 12px; }}
+{_PAGES_CSS}
   </style>
 </head>
 <body>
@@ -258,7 +259,7 @@ def render_pages_index_html(
         </tr>
       </thead>
       <tbody>
-        {"".join(matrix_rows_html)}
+        {matrix_html}
       </tbody>
     </table>
 

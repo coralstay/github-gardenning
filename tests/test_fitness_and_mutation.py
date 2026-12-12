@@ -40,6 +40,7 @@ STRICT_PURE_MODULES = (
     "garden/markers.py",
     "garden/badges.py",
     "garden/gate_audit_core.py",
+    "garden/markdown_lint.py",
 )
 
 # Pure parsers, renderers, validators, and diff engines: ZERO subprocess or network imports.
@@ -48,7 +49,9 @@ NO_PROCESS_OR_NET_MODULES = (
     "stack/parsers.py",
     "stack/renderer.py",
     "metrics/renderer.py",
+    "garden/cli_parser.py",
     "garden/diff.py",
+    "garden/markdown_scaffold.py",
     "garden/markdown_schema.py",
     "garden/pages.py",
 )

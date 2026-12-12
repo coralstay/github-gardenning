@@ -526,6 +526,94 @@ def resolve_deterministic_as_of(
     return datetime.datetime.now(datetime.timezone.utc)
 
 
+_ROOT_LIVING_NAMES: tuple[str, ...] = (
+    "README.md",
+    "METRICS_DESIGN.md",
+    "PROJECT_LIMITS_AND_IDEAS.md",
+    "GITHUB_PROFILE_README.md",
+    "CLAUDE_HANDOFF.md",
+    "TECH_STACK_CATALOG.md",
+    "WORKSPACE_TREE_MAP.md",
+)
+
+
+def _scan_map_files(garden_dir: pathlib.Path) -> tuple[MapFileInfo, ...]:
+    maps_dir = garden_dir / "maps"
+    if not maps_dir.is_dir():
+        return ()
+    items: list[MapFileInfo] = []
+    for p in sorted(maps_dir.iterdir(), key=lambda x: x.name):
+        if p.is_file() and p.suffix.lower() == ".md" and not _has_bak_segment(p):
+            title, snap_date, lcnt = _extract_heading_and_date(p)
+            items.append(MapFileInfo(rel_path=f"maps/{p.name}", title=title, snapshot_date=snap_date, line_count=lcnt))
+    return tuple(items)
+
+
+def _scan_dated_notes(garden_dir: pathlib.Path) -> tuple[NoteFileInfo, ...]:
+    items: list[NoteFileInfo] = []
+    for p in sorted(garden_dir.iterdir(), key=lambda x: x.name):
+        if not p.is_file() or _has_bak_segment(p):
+            continue
+        match = DATED_NOTE_RE.match(p.name)
+        if match:
+            title, _, lcnt = _extract_heading_and_date(p)
+            items.append(NoteFileInfo(rel_path=p.name, date=match.group(1), title=title, line_count=lcnt))
+    return tuple(items)
+
+
+def _scan_root_living_docs(garden_dir: pathlib.Path) -> tuple[tuple[str, int], ...]:
+    docs: list[tuple[str, int]] = []
+    for name in _ROOT_LIVING_NAMES:
+        fp = garden_dir / name
+        if fp.is_file():
+            docs.append((name, len(fp.read_text(encoding="utf-8", errors="ignore").splitlines())))
+    return tuple(docs)
+
+
+def _scan_badge_files(garden_dir: pathlib.Path) -> tuple[str, ...]:
+    badges_dir = garden_dir / "badges"
+    if not badges_dir.is_dir():
+        return ()
+    return tuple(
+        f"badges/{p.name}"
+        for p in sorted(badges_dir.iterdir(), key=lambda x: x.name)
+        if p.is_file() and p.suffix.lower() == ".svg" and not _has_bak_segment(p)
+    )
+
+
+def _scan_code_packages(garden_dir: pathlib.Path) -> tuple[tuple[str, int], ...]:
+    pkg_counts: list[tuple[str, int]] = []
+    for pkg_name in ("metrics", "garden", "stack", "scripts", "tests"):
+        pdir = garden_dir / pkg_name
+        if pdir.is_dir():
+            py_cnt = sum(1 for f in pdir.rglob("*.py") if "__pycache__" not in f.parts and not _has_bak_segment(f))
+            if py_cnt > 0:
+                pkg_counts.append((f"{pkg_name}/", py_cnt))
+    return tuple(pkg_counts)
+
+
+def _scan_todo_items(garden_dir: pathlib.Path) -> tuple[TodoItemInfo, ...]:
+    todo_dir = garden_dir / "todo"
+    if not _safe_is_dir(todo_dir):
+        return ()
+    return tuple(
+        _parse_todo_card(p)
+        for p in sorted(todo_dir.iterdir(), key=lambda x: x.name)
+        if p.is_file() and p.suffix.lower() == ".md" and p.name.lower() != "readme.md" and not _has_bak_segment(p)
+    )
+
+
+def _scan_runbooks(garden_dir: pathlib.Path) -> tuple[RunbookInfo, ...]:
+    runbooks_dir = garden_dir / "runbooks"
+    if not _safe_is_dir(runbooks_dir):
+        return ()
+    return tuple(
+        _parse_runbook(p)
+        for p in sorted(runbooks_dir.iterdir(), key=lambda x: x.name)
+        if p.is_file() and p.suffix.lower() == ".md" and not _has_bak_segment(p)
+    )
+
+
 def collect_garden_catalog(
     garden_dir: pathlib.Path,
     workspace_dir: pathlib.Path,
@@ -541,9 +629,7 @@ def collect_garden_catalog(
     owner_counts = tuple(sorted(owner_counter.items(), key=lambda kv: (-kv[1], kv[0])))
 
     seen_repo_paths = {(workspace_dir / r.rel_path).resolve() for r in workspace_repos}
-    sibling_existing = sum(
-        1 for _, p in sibling_dirs if _safe_is_dir(p) and p.resolve() not in seen_repo_paths
-    )
+    sibling_existing = sum(1 for _, p in sibling_dirs if _safe_is_dir(p) and p.resolve() not in seen_repo_paths)
     repos_total = (len(workspace_repos) + sibling_existing) if workspace_live else 0
 
     bin_dir = workspace_dir / "bin"
@@ -559,94 +645,6 @@ def collect_garden_catalog(
         else ()
     )
 
-    maps_list: list[MapFileInfo] = []
-    maps_dir = garden_dir / "maps"
-    if maps_dir.is_dir():
-        for p in sorted(maps_dir.iterdir(), key=lambda x: x.name):
-            if p.is_file() and p.suffix.lower() == ".md" and not _has_bak_segment(p):
-                title, snap_date, lcnt = _extract_heading_and_date(p)
-                maps_list.append(
-                    MapFileInfo(
-                        rel_path=f"maps/{p.name}",
-                        title=title,
-                        snapshot_date=snap_date,
-                        line_count=lcnt,
-                    )
-                )
-
-    notes_list: list[NoteFileInfo] = []
-    for p in sorted(garden_dir.iterdir(), key=lambda x: x.name):
-        if not p.is_file() or _has_bak_segment(p):
-            continue
-        match = DATED_NOTE_RE.match(p.name)
-        if match:
-            title, _, lcnt = _extract_heading_and_date(p)
-            notes_list.append(
-                NoteFileInfo(
-                    rel_path=p.name,
-                    date=match.group(1),
-                    title=title,
-                    line_count=lcnt,
-                )
-            )
-
-    living_names = (
-        "README.md",
-        "METRICS_DESIGN.md",
-        "PROJECT_LIMITS_AND_IDEAS.md",
-        "GITHUB_PROFILE_README.md",
-        "CLAUDE_HANDOFF.md",
-        "TECH_STACK_CATALOG.md",
-        "WORKSPACE_TREE_MAP.md",
-    )
-    living_docs: list[tuple[str, int]] = []
-    for name in living_names:
-        fp = garden_dir / name
-        if fp.is_file():
-            living_docs.append((name, len(fp.read_text(encoding="utf-8", errors="ignore").splitlines())))
-
-    badges_dir = garden_dir / "badges"
-    badge_files = (
-        tuple(
-            f"badges/{p.name}"
-            for p in sorted(badges_dir.iterdir(), key=lambda x: x.name)
-            if p.is_file() and p.suffix.lower() == ".svg" and not _has_bak_segment(p)
-        )
-        if badges_dir.is_dir()
-        else ()
-    )
-
-    pkg_counts: list[tuple[str, int]] = []
-    for pkg_name in ("metrics", "garden", "stack", "scripts", "tests"):
-        pdir = garden_dir / pkg_name
-        if pdir.is_dir():
-            py_cnt = sum(
-                1
-                for f in pdir.rglob("*.py")
-                if "__pycache__" not in f.parts and not _has_bak_segment(f)
-            )
-            if py_cnt > 0:
-                pkg_counts.append((f"{pkg_name}/", py_cnt))
-
-    todo_list: list[TodoItemInfo] = []
-    todo_dir = garden_dir / "todo"
-    if _safe_is_dir(todo_dir):
-        for p in sorted(todo_dir.iterdir(), key=lambda x: x.name):
-            if (
-                p.is_file()
-                and p.suffix.lower() == ".md"
-                and p.name.lower() != "readme.md"
-                and not _has_bak_segment(p)
-            ):
-                todo_list.append(_parse_todo_card(p))
-
-    runbook_list: list[RunbookInfo] = []
-    runbooks_dir = garden_dir / "runbooks"
-    if _safe_is_dir(runbooks_dir):
-        for p in sorted(runbooks_dir.iterdir(), key=lambda x: x.name):
-            if p.is_file() and p.suffix.lower() == ".md" and not _has_bak_segment(p):
-                runbook_list.append(_parse_runbook(p))
-
     return GardenCatalog(
         workspace_status="live" if workspace_live else "unavailable",
         repos_total=repos_total,
@@ -656,14 +654,14 @@ def collect_garden_catalog(
         tools_repo_count=tools_repo_count,
         tools_external_count=tools_external_count,
         handoff_states=handoff_states,
-        maps=tuple(maps_list),
-        dated_notes=tuple(notes_list),
-        root_living_docs=tuple(living_docs),
-        badge_files=badge_files,
-        code_packages=tuple(pkg_counts),
+        maps=_scan_map_files(garden_dir),
+        dated_notes=_scan_dated_notes(garden_dir),
+        root_living_docs=_scan_root_living_docs(garden_dir),
+        badge_files=_scan_badge_files(garden_dir),
+        code_packages=_scan_code_packages(garden_dir),
         has_ref_index=(garden_dir / "ref" / "README.md").is_file(),
         has_prompt_methods=(garden_dir / "prompt-methods" / "README.md").is_file(),
         has_trace_dashboard=(garden_dir / "trace_dashboard.html").is_file(),
-        todo_items=tuple(todo_list),
-        runbooks=tuple(runbook_list),
+        todo_items=_scan_todo_items(garden_dir),
+        runbooks=_scan_runbooks(garden_dir),
     )

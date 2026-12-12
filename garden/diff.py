@@ -137,32 +137,21 @@ def _global_rates(snap: WorkspaceSnapshot) -> tuple[int, int, int, int, float, f
     return tot_c, tot_w, tot_p, tot_f, o_proc, q_fix
 
 
-def compute_snapshot_diff(base: WorkspaceSnapshot, target: WorkspaceSnapshot) -> SnapshotDiff:
-    """Compute exact, antisymmetric metric diff between base and target snapshots."""
-    b_c, b_w, _, b_f, b_op, b_qf = _global_rates(base)
-    t_c, t_w, _, t_f, t_op, t_qf = _global_rates(target)
-
-    b_warns = sum(1 for a in base.assignments if a.is_warning)
-    t_warns = sum(1 for a in target.assignments if a.is_warning)
-    b_rework = sum(1 for a in base.assignments if a.quality_status == "rework_alert")
-    t_rework = sum(1 for a in target.assignments if a.quality_status == "rework_alert")
-
+def _diff_repo_assignments(
+    base: WorkspaceSnapshot,
+    target: WorkspaceSnapshot,
+) -> tuple[list[CellMove], list[QualityMove], list[str], list[str]]:
     b_repos = {m.name: m for m in base.repo_metrics}
     t_repos = {m.name: m for m in target.repo_metrics}
     b_assign = {a.repo_name: a for a in base.assignments}
     t_assign = {a.repo_name: a for a in target.assignments}
-
-    repos_added = tuple(sorted(set(t_repos) - set(b_repos)))
-    repos_removed = tuple(sorted(set(b_repos) - set(t_repos)))
-
     cell_moves: list[CellMove] = []
     quality_moves: list[QualityMove] = []
     regressions: list[str] = []
     improvements: list[str] = []
 
     for name in sorted(set(b_assign) & set(t_assign)):
-        ba = b_assign[name]
-        ta = t_assign[name]
+        ba, ta = b_assign[name], t_assign[name]
         if ba.cell_id != ta.cell_id:
             cell_moves.append(
                 CellMove(
@@ -179,8 +168,7 @@ def compute_snapshot_diff(base: WorkspaceSnapshot, target: WorkspaceSnapshot) ->
                 improvements.append(f"{name}: exited warning cell ({ba.cell_id} -> {ta.cell_id})")
 
         if ba.quality_status != ta.quality_status:
-            bm = b_repos.get(name)
-            tm = t_repos.get(name)
+            bm, tm = b_repos.get(name), t_repos.get(name)
             quality_moves.append(
                 QualityMove(
                     repo_name=name,
@@ -197,30 +185,46 @@ def compute_snapshot_diff(base: WorkspaceSnapshot, target: WorkspaceSnapshot) ->
                     regressions.append(f"{name}: quality degraded ({ba.quality_status} -> {ta.quality_status})")
                 elif new_sev < old_sev:
                     improvements.append(f"{name}: quality improved ({ba.quality_status} -> {ta.quality_status})")
+    return cell_moves, quality_moves, regressions, improvements
+
+
+def _diff_central_docs(
+    base: WorkspaceSnapshot,
+    target: WorkspaceSnapshot,
+) -> tuple[int | None, int | None, int | None, int | None, list[str], list[str]]:
+    bc, tc = base.central_docs, target.central_docs
+    if bc is None or tc is None or bc.status not in ("live", "warn") or tc.status not in ("live", "warn"):
+        return None, None, None, None, [], []
+    clean_delta = tc.clean_files - bc.clean_files
+    oss_delta = tc.opensource_leak_files - bc.opensource_leak_files
+    prompts_delta = tc.extracted_prompt_count - bc.extracted_prompt_count
+    traj_delta = tc.trajectory_session_count - bc.trajectory_session_count
+    regressions = [f"central-docs: .opensource leakage increased by +{oss_delta}"] if oss_delta > 0 else []
+    improvements = [f"central-docs: .opensource leakage decreased by {oss_delta}"] if oss_delta < 0 else []
+    return clean_delta, oss_delta, prompts_delta, traj_delta, regressions, improvements
+
+
+def compute_snapshot_diff(base: WorkspaceSnapshot, target: WorkspaceSnapshot) -> SnapshotDiff:
+    """Compute exact, antisymmetric metric diff between base and target snapshots."""
+    b_c, b_w, _, b_f, b_op, b_qf = _global_rates(base)
+    t_c, t_w, _, t_f, t_op, t_qf = _global_rates(target)
+    b_warns = sum(1 for a in base.assignments if a.is_warning)
+    t_warns = sum(1 for a in target.assignments if a.is_warning)
+    b_rework = sum(1 for a in base.assignments if a.quality_status == "rework_alert")
+    t_rework = sum(1 for a in target.assignments if a.quality_status == "rework_alert")
+
+    b_names = {m.name for m in base.repo_metrics}
+    t_names = {m.name for m in target.repo_metrics}
+    repos_added = tuple(sorted(t_names - b_names))
+    repos_removed = tuple(sorted(b_names - t_names))
+
+    cell_moves, quality_moves, regressions, improvements = _diff_repo_assignments(base, target)
+    clean_delta, oss_delta, prompts_delta, traj_delta, cd_reg, cd_imp = _diff_central_docs(base, target)
+    regressions.extend(cd_reg)
+    improvements.extend(cd_imp)
 
     bh, th = base.hook_metrics, target.hook_metrics
     be, te = base.ebpf_metrics, target.ebpf_metrics
-    bc, tc = base.central_docs, target.central_docs
-
-    clean_delta: int | None = None
-    oss_delta: int | None = None
-    prompts_delta: int | None = None
-    traj_delta: int | None = None
-    if (
-        bc is not None
-        and tc is not None
-        and bc.status in ("live", "warn")
-        and tc.status in ("live", "warn")
-    ):
-        clean_delta = tc.clean_files - bc.clean_files
-        oss_delta = tc.opensource_leak_files - bc.opensource_leak_files
-        prompts_delta = tc.extracted_prompt_count - bc.extracted_prompt_count
-        traj_delta = tc.trajectory_session_count - bc.trajectory_session_count
-        if oss_delta > 0:
-            regressions.append(f"central-docs: .opensource leakage increased by +{oss_delta}")
-        elif oss_delta < 0:
-            improvements.append(f"central-docs: .opensource leakage decreased by {oss_delta}")
-
     repo_count_delta = len(target.repo_metrics) - len(base.repo_metrics)
     commits_long_delta = t_c - b_c
     work_long_delta = t_w - b_w

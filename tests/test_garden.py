@@ -991,7 +991,7 @@ class TestGardenPipeline(unittest.TestCase):
         ):
             self.assertIn(token, sec_text, f"security.yml missing required token: {token}")
 
-        # Daily Scheduled Gate Audit workflow (watch-the-watchmen 26-fault self-test + single-invocation --online)
+        # Daily Scheduled Gate Audit workflow (watch-the-watchmen 28-fault self-test + single-invocation --online)
         for token in (
             "schedule:",
             "workflow_dispatch:",

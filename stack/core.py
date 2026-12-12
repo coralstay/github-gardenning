@@ -108,6 +108,67 @@ def _has_version_drift(versions: Sequence[str]) -> bool:
     return len(concrete) > 1
 
 
+def _resolve_entry_urls(
+    cid: str,
+    pkg_facts: Sequence[DependencyFact],
+    rationale: CuratedRationale | None,
+    enrich: EnrichmentRecord | None,
+    *,
+    multi_purl_card: bool,
+) -> tuple[str | None, str | None]:
+    fact_url = next((f.source_url for f in pkg_facts if f.source_url), None)
+    docs_url = (
+        (rationale.docs_url if (rationale and rationale.docs_url) else None)
+        or (enrich.docs_url if (enrich and enrich.docs_url) else None)
+    )
+    derived_gh = _derive_github_url(cid)
+    if multi_purl_card and derived_gh:
+        github_url: str | None = derived_gh
+    else:
+        github_url = (
+            (rationale.github_url if (rationale and rationale.github_url) else None)
+            or (enrich.github_url if (enrich and enrich.github_url) else None)
+            or (fact_url if (fact_url and _is_github_http_url(fact_url)) else None)
+            or derived_gh
+        )
+    return docs_url, github_url
+
+
+def _build_stack_entry(
+    cid: str,
+    pkg_facts: Sequence[DependencyFact],
+    rationale: CuratedRationale | None,
+    enrich: EnrichmentRecord | None,
+) -> StackEntry:
+    versions = tuple(sorted({f.version_spec for f in pkg_facts if f.version_spec}))
+    repos = tuple(sorted({f.repo_name for f in pkg_facts}))
+    sources = tuple(sorted({f"{f.repo_name}:{f.source_file}" for f in pkg_facts}))
+    multi_purl_card = rationale is not None and len(rationale.purls) > 1
+    name = pkg_facts[0].name if multi_purl_card else (rationale.name if rationale is not None else pkg_facts[0].name)
+    docs_url, github_url = _resolve_entry_urls(cid, pkg_facts, rationale, enrich, multi_purl_card=multi_purl_card)
+    return StackEntry(
+        canonical_id=cid,
+        name=name,
+        ecosystem=pkg_facts[0].ecosystem,
+        category=_choose_category(pkg_facts, rationale),
+        versions=versions,
+        repos=repos,
+        source_files=sources,
+        version_drift=_has_version_drift(versions),
+        curated=rationale is not None,
+        radar_ring=rationale.radar_ring if rationale is not None else None,
+        rationale_path=rationale.rel_path if rationale is not None else None,
+        summary_features=rationale.summary_features if rationale is not None else "",
+        summary_why=rationale.summary_why if rationale is not None else "",
+        summary_tradeoffs=rationale.summary_tradeoffs if rationale is not None else "",
+        update_policy=rationale.update_policy if rationale is not None else "",
+        docs_url=docs_url,
+        github_url=github_url,
+        latest_version=enrich.latest_version if enrich is not None else None,
+        license_id=enrich.license_id if enrich is not None else None,
+    )
+
+
 def join_stack_report(
     repos_scanned: Sequence[str],
     manifests_parsed: int,
@@ -118,73 +179,15 @@ def join_stack_report(
 ) -> StackReport:
     """Pure deterministic join of L1 facts, L2 Markdown rationales, and L3 enrichment cache."""
     grouped = group_facts_by_canonical_id(facts)
-
     rationale_by_cid: dict[str, CuratedRationale] = {}
     for rat in sorted(rationales, key=lambda r: r.rel_path):
         for raw_purl in rat.purls:
-            cid = canonical_package_id(raw_purl)
-            rationale_by_cid.setdefault(cid, rat)
+            rationale_by_cid.setdefault(canonical_package_id(raw_purl), rat)
 
-    entries: list[StackEntry] = []
-    uncurated_ids: list[str] = []
-
-    for cid, pkg_facts in grouped.items():
-        rationale = rationale_by_cid.get(cid)
-        enrich = enrichments.get(cid)
-
-        versions = tuple(sorted({f.version_spec for f in pkg_facts if f.version_spec}))
-        repos = tuple(sorted({f.repo_name for f in pkg_facts}))
-        sources = tuple(sorted({f"{f.repo_name}:{f.source_file}" for f in pkg_facts}))
-        category = _choose_category(pkg_facts, rationale)
-        ecosystem = pkg_facts[0].ecosystem
-        multi_purl_card = rationale is not None and len(rationale.purls) > 1
-        name = pkg_facts[0].name if multi_purl_card else (rationale.name if rationale is not None else pkg_facts[0].name)
-
-        fact_url = next((f.source_url for f in pkg_facts if f.source_url), None)
-        docs_url = (
-            (rationale.docs_url if (rationale and rationale.docs_url) else None)
-            or (enrich.docs_url if (enrich and enrich.docs_url) else None)
-        )
-        derived_gh = _derive_github_url(cid)
-        github_url: str | None
-        if multi_purl_card and derived_gh:
-            github_url = derived_gh
-        else:
-            github_url = (
-                (rationale.github_url if (rationale and rationale.github_url) else None)
-                or (enrich.github_url if (enrich and enrich.github_url) else None)
-                or (fact_url if (fact_url and _is_github_http_url(fact_url)) else None)
-                or derived_gh
-            )
-
-        curated = rationale is not None
-        if not curated:
-            uncurated_ids.append(cid)
-
-        entries.append(
-            StackEntry(
-                canonical_id=cid,
-                name=name,
-                ecosystem=ecosystem,
-                category=category,
-                versions=versions,
-                repos=repos,
-                source_files=sources,
-                version_drift=_has_version_drift(versions),
-                curated=curated,
-                radar_ring=rationale.radar_ring if rationale is not None else None,
-                rationale_path=rationale.rel_path if rationale is not None else None,
-                summary_features=rationale.summary_features if rationale is not None else "",
-                summary_why=rationale.summary_why if rationale is not None else "",
-                summary_tradeoffs=rationale.summary_tradeoffs if rationale is not None else "",
-                update_policy=rationale.update_policy if rationale is not None else "",
-                docs_url=docs_url,
-                github_url=github_url,
-                latest_version=enrich.latest_version if enrich is not None else None,
-                license_id=enrich.license_id if enrich is not None else None,
-            )
-        )
-
+    entries = [
+        _build_stack_entry(cid, pkg_facts, rationale_by_cid.get(cid), enrichments.get(cid))
+        for cid, pkg_facts in grouped.items()
+    ]
     entries.sort(
         key=lambda e: (
             _CATEGORY_ORDER.get(e.category, 99),
@@ -194,8 +197,8 @@ def join_stack_report(
             e.canonical_id,
         )
     )
-    uncurated_ids.sort()
-    curated_cnt = sum(1 for e in entries if e.curated)
+    uncurated_ids = sorted(e.canonical_id for e in entries if not e.curated)
+    curated_cnt = len(entries) - len(uncurated_ids)
     drift_cnt = sum(1 for e in entries if e.version_drift)
 
     return StackReport(
@@ -205,7 +208,7 @@ def join_stack_report(
         manifests_parsed=manifests_parsed,
         total_entries=len(entries),
         curated_count=curated_cnt,
-        uncurated_count=len(entries) - curated_cnt,
+        uncurated_count=len(uncurated_ids),
         drift_count=drift_cnt,
         entries=tuple(entries),
         uncurated_ids=tuple(uncurated_ids),

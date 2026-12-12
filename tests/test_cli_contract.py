@@ -273,7 +273,7 @@ class TestGardenCliContract(unittest.TestCase):
 
             # Simulated failure during os.replace MUST preserve target and clean up temp file
             with (
-                mock.patch("garden.cli.os.replace", side_effect=OSError("disk full")),
+                mock.patch("os.replace", side_effect=OSError("disk full")),
                 self.assertRaises(OSError),
             ):
                 atomic_write_bytes(target, b"corrupted partial write")
