@@ -37,7 +37,7 @@
       ],
       "purl": "pkg:asdf/python",
       "type": "application",
-      "version": "3.14.11, >=3.10, >=3.11, >=3.9"
+      "version": "3.14.11, >=3.11, >=3.9"
     },
     {
       "externalReferences": [
@@ -1108,7 +1108,7 @@
       ],
       "purl": "pkg:pypi/pytest",
       "type": "library",
-      "version": ">=7.0.0, >=8.0.0, configured"
+      "version": ">=7.0.0, >=8.0.0, ci-latest, configured"
     },
     {
       "externalReferences": [
@@ -1150,6 +1150,47 @@
       "purl": "pkg:maven/org.junit.platform/junit-platform-launcher@bom-managed",
       "type": "library",
       "version": "bom-managed"
+    },
+    {
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://pytest-cov.readthedocs.io/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/pytest-dev/pytest-cov/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "pytest-cov",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "library"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks,doctree"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/pytest-cov",
+      "type": "library",
+      "version": ">=5.0.0, ci-latest"
     },
     {
       "externalReferences": [
@@ -2153,47 +2194,6 @@
       "purl": "pkg:pypi/pytest-bdd@>=8.0.0",
       "type": "library",
       "version": ">=8.0.0"
-    },
-    {
-      "externalReferences": [
-        {
-          "type": "documentation",
-          "url": "https://pytest-cov.readthedocs.io/"
-        },
-        {
-          "type": "vcs",
-          "url": "https://github.com/pytest-dev/pytest-cov/issues"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "name": "pytest-cov",
-      "properties": [
-        {
-          "name": "coralstay:ecosystem",
-          "value": "pypi"
-        },
-        {
-          "name": "coralstay:category",
-          "value": "library"
-        },
-        {
-          "name": "coralstay:repos",
-          "value": "doctree"
-        },
-        {
-          "name": "coralstay:curated",
-          "value": "false"
-        }
-      ],
-      "purl": "pkg:pypi/pytest-cov@>=5.0.0",
-      "type": "library",
-      "version": ">=5.0.0"
     },
     {
       "externalReferences": [
@@ -4983,7 +4983,7 @@
       ],
       "purl": "pkg:pypi/ruff",
       "type": "application",
-      "version": ">=0.1.0, >=0.8.0, ci-latest, configured"
+      "version": "0.17.7, >=0.1.0, >=0.8.0, ci-latest, configured"
     },
     {
       "externalReferences": [
@@ -5066,7 +5066,7 @@
       ],
       "purl": "pkg:pypi/vulture",
       "type": "application",
-      "version": ">=2.14, ci-latest, configured, managed"
+      "version": "2.16, >=2.14, configured, managed"
     },
     {
       "externalReferences": [
@@ -5111,7 +5111,7 @@
       ],
       "purl": "pkg:pypi/coverage",
       "type": "application",
-      "version": ">=7.0.0, ci-latest"
+      "version": "7.18.0, >=7.0.0"
     },
     {
       "externalReferences": [
@@ -5230,9 +5230,9 @@
           "value": "adopt"
         }
       ],
-      "purl": "pkg:pypi/actionlint-py@ci-latest",
+      "purl": "pkg:pypi/actionlint-py@1.7.12.25",
       "type": "application",
-      "version": "ci-latest"
+      "version": "1.7.12.25"
     },
     {
       "externalReferences": [
@@ -5503,9 +5503,9 @@
           "value": "adopt"
         }
       ],
-      "purl": "pkg:pypi/build@ci-latest",
+      "purl": "pkg:pypi/build@1.6.1",
       "type": "application",
-      "version": "ci-latest"
+      "version": "1.6.1"
     },
     {
       "externalReferences": [
@@ -5655,9 +5655,9 @@
           "value": "adopt"
         }
       ],
-      "purl": "pkg:github/gitleaks/gitleaks-action@v2 (ff98106)",
+      "purl": "pkg:github/gitleaks/gitleaks-action@v3.0.0 (e0c47f4)",
       "type": "application",
-      "version": "v2 (ff98106)"
+      "version": "v3.0.0 (e0c47f4)"
     },
     {
       "externalReferences": [
@@ -5702,7 +5702,7 @@
       ],
       "purl": "pkg:pypi/mypy",
       "type": "application",
-      "version": "ci-latest, configured"
+      "version": "2.4.1, configured"
     },
     {
       "externalReferences": [
@@ -5897,9 +5897,9 @@
           "value": "adopt"
         }
       ],
-      "purl": "pkg:pypi/zizmor@ci-latest",
+      "purl": "pkg:pypi/zizmor@1.33.1",
       "type": "application",
-      "version": "ci-latest"
+      "version": "1.33.1"
     },
     {
       "name": "ruff",
@@ -6643,6 +6643,30 @@
       "version": "v10.2.0"
     },
     {
+      "name": "auto",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/auto@ci-latest",
+      "type": "application",
+      "version": "ci-latest"
+    },
+    {
       "externalReferences": [
         {
           "type": "vcs",
@@ -7147,6 +7171,30 @@
       "version": "7.5.0.8588"
     },
     {
+      "name": "pytest-xdist",
+      "properties": [
+        {
+          "name": "coralstay:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "coralstay:category",
+          "value": "ci-tool"
+        },
+        {
+          "name": "coralstay:repos",
+          "value": "claude-code-agile-hooks"
+        },
+        {
+          "name": "coralstay:curated",
+          "value": "false"
+        }
+      ],
+      "purl": "pkg:pypi/pytest-xdist@ci-latest",
+      "type": "application",
+      "version": "ci-latest"
+    },
+    {
       "externalReferences": [
         {
           "type": "vcs",
@@ -7468,7 +7516,7 @@
       "type": "application",
       "version": "1.0.0"
     },
-    "timestamp": "2026-12-12 03:56 +0900",
+    "timestamp": "2026-12-12 10:49 +0900",
     "tools": [
       {
         "name": "garden-stack",

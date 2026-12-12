@@ -253,7 +253,7 @@
       ],
       [
         "TECH_STACK_CATALOG.md",
-        344
+        346
       ],
       [
         "WORKSPACE_TREE_MAP.md",
@@ -934,7 +934,7 @@
       "traced_requests": 0,
       "verdict_fault_rate_pct": null
     },
-    "generated_at": "2026-12-12 09:11 +0900",
+    "generated_at": "2026-12-12 10:49 +0900",
     "hook_metrics": {
       "config_watch_records": 98,
       "context_hogs_records": 1616,
@@ -991,18 +991,18 @@
           "2026-12-11",
           "2026-12-12"
         ],
-        "commits_long": 58,
-        "commits_short": 57,
-        "fix_long": 6,
+        "commits_long": 59,
+        "commits_short": 58,
+        "fix_long": 7,
         "last_commit_date": "2026-12-12",
         "name": "github-gardenning",
         "process_long": 0,
         "process_overhead_pct": 0.0,
-        "quality_fix_pct": 10.3,
+        "quality_fix_pct": 11.9,
         "scope": "global",
-        "total_commits": 58,
-        "work_long": 58,
-        "work_short": 57
+        "total_commits": 59,
+        "work_long": 59,
+        "work_short": 58
       },
       {
         "active_dates_long": [
@@ -1037,7 +1037,7 @@
           "2026-12-11"
         ],
         "commits_long": 52,
-        "commits_short": 45,
+        "commits_short": 44,
         "fix_long": 0,
         "last_commit_date": "2026-12-11",
         "name": "central-docs",
@@ -1047,7 +1047,7 @@
         "scope": "global",
         "total_commits": 52,
         "work_long": 52,
-        "work_short": 45
+        "work_short": 44
       },
       {
         "active_dates_long": [
@@ -1403,17 +1403,17 @@
           "2026-12-09",
           "2026-12-11"
         ],
-        "commits_long": 145,
+        "commits_long": 137,
         "commits_short": 4,
         "fix_long": 1,
         "last_commit_date": "2026-12-11",
         "name": "source-header",
-        "process_long": 117,
-        "process_overhead_pct": 80.7,
-        "quality_fix_pct": 3.6,
+        "process_long": 112,
+        "process_overhead_pct": 81.8,
+        "quality_fix_pct": 4.0,
         "scope": "global",
         "total_commits": 244,
-        "work_long": 28,
+        "work_long": 25,
         "work_short": 2
       },
       {
